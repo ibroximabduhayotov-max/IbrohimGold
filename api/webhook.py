@@ -10,7 +10,7 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 APP_URL = "https://ibrohim-gold-dayx.vercel.app"
-HTML_PATH = Path(__file__).parent / "app.html"
+HTML_PATH = Path(__file__).parent.parent / "app.html"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
