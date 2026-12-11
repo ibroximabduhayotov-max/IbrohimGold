@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gold Finance</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f1115);
+      --card: var(--tg-theme-secondary-bg-color, #1a1d24);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #8e96a4);
+      --accent: var(--tg-theme-button-color, #2eab6d);
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 90px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 20px; font-weight: 700; }
+    .badge { background: var(--card); padding: 4px 10px; border-radius: 12px; font-size: 12px; color: var(--hint); }
+    .balance-card { background: linear-gradient(135deg, #1f2937, #111827); border-radius: 20px; padding: 20px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.08); }
+    .balance-label { font-size: 13px; color: #9ca3af; margin-bottom: 6px; }
+    .balance-val { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: rgba(255,255,255,0.06); padding: 10px 12px; border-radius: 14px; }
+    .stat-lbl { font-size: 12px; color: #9ca3af; }
+    .stat-num { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .inc { color: var(--green); }
+    .exp { color: var(--red); }
+    .wallets { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+    .wallet { background: var(--card); padding: 10px 14px; border-radius: 14px; min-width: 115px; flex-shrink: 0; }
+    .wallet-name { font-size: 12px; color: var(--hint); }
+    .wallet-sum { font-size: 14px; font-weight: 700; margin-top: 4px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .btn { border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-inc { background: var(--green); }
+    .btn-exp { background: var(--red); }
+    .sec-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .tx { background: var(--card); padding: 12px 14px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .tx-left { display: flex; align-items: center; gap: 10px; }
+    .tx-ico { font-size: 22px; width: 38px; height: 38px; background: rgba(255,255,255,0.06); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .tx-cat { font-size: 15px; font-weight: 600; }
+    .tx-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
+    .tx-amt { font-size: 15px; font-weight: 700; }
+    .empty { text-align: center; color: var(--hint); padding: 30px 10px; font-size: 14px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: flex-end; z-index: 10; }
+    .modal.open { display: flex; }
+    .sheet { background: var(--bg); width: 100%; border-radius: 24px 24px 0 0; padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close { background: var(--card); border: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
+    input, select { width: 100%; background: var(--card); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 13px; border-radius: 12px; font-size: 16px; margin-bottom: 10px; outline: none; }
+    .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cat-btn { background: var(--card); border: 1px solid transparent; color: var(--text); padding: 10px 6px; border-radius: 12px; font-size: 13px; text-align: center; }
+    .cat-btn.active { border-color: var(--accent); background: rgba(46,171,109,0.15); }
+    .save-btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">Gold Finance</div>
+    <div class="badge">UZS • Сум</div>
+  </div>
+
+  <div class="balance-card">
+    <div class="balance-label">Общий баланс</div>
+    <div class="balance-val" id="totalBalance">0 сум</div>
+    <div class="stats">
+      <div class="stat-box"><div class="stat-lbl">Доходы</div><div class="stat-num inc" id="totalInc">+0</div></div>
+      <div class="stat-box"><div class="stat-lbl">Расходы</div><div class="stat-num exp" id="totalExp">-0</div></div>
+    </div>
+  </div>
+
+  <div class="wallets" id="walletsRow"></div>
+
+  <div class="actions">
+    <button class="btn btn-inc" onclick="openModal('inc')">+ Доход</button>
+    <button class="btn btn-exp" onclick="openModal('exp')">− Расход</button>
+  </div>
+
+  <div class="sec-title">Последние операции</div>
+  <div class="tx-list" id="txList"></div>
+
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong id="modalTitle">Новая операция</strong>
+        <button class="close" onclick="closeModal()">✕</button>
+      </div>
+      <input type="number" id="amountInput" inputmode="numeric" placeholder="Сумма (например: 50000)" />
+      <select id="walletSelect">
+        <option value="Карта">💳 Карта (Uzcard / Humo)</option>
+        <option value="Наличные">💵 Наличные</option>
+        <option value="Валюта">🏦 Копилка / Резерв</option>
+      </select>
+      <div class="cats" id="catsGrid"></div>
+      <input type="text" id="noteInput" placeholder="Комментарий (необязательно)" />
+      <button class="save-btn" onclick="saveTx()">Сохранить</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const CATS = {
+      exp: [
+        { ico: '🍔', name: 'Еда' }, { ico: '🚕', name: 'Транспорт' }, { ico: '🏠', name: 'Дом' },
+        { ico: '👕', name: 'Покупки' }, { ico: '📱', name: 'Связь' }, { ico: '📦', name: 'Прочее' }
+      ],
+      inc: [
+        { ico: '💼', name: 'Зарплата' }, { ico: '🤝', name: 'Аванс' }, { ico: '🎁', name: 'Подарок' },
+        { ico: '📈', name: 'Доход' }, { ico: '💸', name: 'Возврат' }, { ico: '✨', name: 'Другое' }
+      ]
+    };
+
+    let txs = [];
+    let curType = 'exp';
+    let curCat = CATS.exp[0];
+
+    function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+    function loadData() {
+      if (tg && tg.CloudStorage) {
+        tg.CloudStorage.getItem('gf_txs', (err, val) => {
+          if (!err && val) { try { txs = JSON.parse(val); } catch(e) {} }
+          else { try { txs = JSON.parse(localStorage.getItem('gf_txs') || '[]'); } catch(e) {} }
+          render();
+        });
+      } else {
+        try { txs = JSON.parse(localStorage.getItem('gf_txs') || '[]'); } catch(e) {}
+        render();
+      }
+    }
+
+    function persistData() {
+      const raw = JSON.stringify(txs);
+      localStorage.setItem('gf_txs', raw);
+      if (tg && tg.CloudStorage) tg.CloudStorage.setItem('gf_txs', raw);
+    }
+
+    function openModal(type) {
+      curType = type;
+      curCat = CATS[type][0];
+      document.getElementById('modalTitle').textContent = type === 'inc' ? 'Новый доход' : 'Новый расход';
+      document.getElementById('amountInput').value = '';
+      document.getElementById('noteInput').value = '';
+      renderCats();
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+    function renderCats() {
+      const grid = document.getElementById('catsGrid');
+      grid.innerHTML = '';
+      CATS[curType].forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'cat-btn' + (c.name === curCat.name ? ' active' : '');
+        b.textContent = c.ico + ' ' + c.name;
+        b.onclick = () => { curCat = c; renderCats(); };
+        grid.appendChild(b);
+      });
+    }
+
+    function saveTx() {
+      const amt = parseFloat(document.getElementById('amountInput').value);
+      if (!amt || amt <= 0) return;
+      txs.unshift({
+        id: Date.now(),
+        type: curType,
+        amount: amt,
+        wallet: document.getElementById('walletSelect').value,
+        ico: curCat.ico,
+        cat: curCat.name,
+        note: document.getElementById('noteInput').value.trim(),
+        date: new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+      });
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      persistData();
+      render();
+      closeModal();
+    }
+
+    function delTx(id) {
+      txs = txs.filter(t => t.id !== id);
+      persistData();
+      render();
+    }
+
+    function render() {
+      let inc = 0, exp = 0;
+      const wallets = { 'Карта': 0, 'Наличные': 0, 'Валюта': 0 };
+      txs.forEach(t => {
+        if (t.type === 'inc') { inc += t.amount; wallets[t.wallet] = (wallets[t.wallet] || 0) + t.amount; }
+        else { exp += t.amount; wallets[t.wallet] = (wallets[t.wallet] || 0) - t.amount; }
+      });
+      document.getElementById('totalBalance').textContent = fmt(inc - exp) + ' сум';
+      document.getElementById('totalInc').textContent = '+' + fmt(inc);
+      document.getElementById('totalExp').textContent = '-' + fmt(exp);
+
+      const wRow = document.getElementById('walletsRow');
+      wRow.innerHTML = '';
+      Object.entries(wallets).forEach(([name, sum]) => {
+        const div = document.createElement('div');
+        div.className = 'wallet';
+        div.innerHTML = `<div class="wallet-name">${name}</div><div class="wallet-sum">${fmt(sum)}</div>`;
+        wRow.appendChild(div);
+      });
+
+      const list = document.getElementById('txList');
+      list.innerHTML = '';
+      if (!txs.length) {
+        list.innerHTML = '<div class="empty">Пока нет операций. Нажми «+ Доход» или «− Расход»</div>';
+        return;
+      }
+      txs.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'tx';
+        row.onclick = () => { if (confirm('Удалить эту операцию?')) delTx(t.id); };
+        const left = document.createElement('div');
+        left.className = 'tx-left';
+        const ico = document.createElement('div');
+        ico.className = 'tx-ico';
+        ico.textContent = t.ico;
+        const info = document.createElement('div');
+        const cat = document.createElement('div');
+        cat.className = 'tx-cat';
+        cat.textContent = t.note || t.cat;
+        const sub = document.createElement('div');
+        sub.className = 'tx-sub';
+        sub.textContent = `${t.cat} • ${t.wallet} • ${t.date}`;
+        info.append(cat, sub);
+        left.append(ico, info);
+
+        const amt = document.createElement('div');
+        amt.className = 'tx-amt ' + (t.type === 'inc' ? 'inc' : 'exp');
+        amt.textContent = (t.type === 'inc' ? '+' : '-') + fmt(t.amount);
+        row.append(left, amt);
+        list.appendChild(row);
+      });
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
