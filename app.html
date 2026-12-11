@@ -79,7 +79,6 @@
     .bar-bg { height: 7px; background: #23232C; border-radius: 99px; overflow: hidden; margin-top: 7px; }
     .bar-fill { height: 100%; background: var(--gold-grad); border-radius: 99px; transition: width 0.3s; }
 
-    /* FLOATING DOCK NAV */
     .dock-wrap { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
     .dock { pointer-events: auto; width: 100%; max-width: 440px; background: rgba(18, 18, 24, 0.94); backdrop-filter: blur(18px); border: 1px solid rgba(245, 200, 76, 0.32); border-radius: 99px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,0.7); }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 99px; cursor: pointer; }
@@ -90,7 +89,6 @@
     .tab { display: none; }
     .tab.active { display: block; }
 
-    /* MODALS & DRAWER */
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: flex-end; z-index: 60; }
     .modal.open { display: flex; }
     .sheet { background: #111116; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
@@ -111,14 +109,13 @@
   </style>
 </head>
 <body>
-  <!-- TOP HEADER -->
   <div class="topbar">
     <button class="icon-btn" onclick="openModal('drawerModal')">☰</button>
     <div class="brand">👑 <span>Gold Finance</span></div>
     <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
   </div>
 
-  <!-- ==================== 1. ГЛАВНАЯ ==================== -->
+  <!-- 1. ГЛАВНАЯ -->
   <div id="tab-home" class="tab active">
     <div class="card hero-card">
       <div class="row-between">
@@ -191,8 +188,11 @@
 
     <div class="card">
       <div class="row-between" style="margin-bottom:6px">
-        <strong style="font-size:16px">Курсы валют <span class="muted">3</span></strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="editRates()">Обновить</span>
+        <div>
+          <strong style="font-size:16px">Курсы валют <span class="muted">ЦБ РУз</span></strong>
+          <div class="muted" id="ratesDateLabel" style="font-size:11px;margin-top:2px">Загрузка актуального курса...</div>
+        </div>
+        <span class="gold-txt" id="ratesRefreshBtn" style="font-size:13px;cursor:pointer" onclick="fetchLiveRates(true)">Обновить ↻</span>
       </div>
       <div id="ratesBody"></div>
     </div>
@@ -218,7 +218,7 @@
     </div>
   </div>
 
-  <!-- ==================== 2. ИСТОРИЯ ==================== -->
+  <!-- 2. ИСТОРИЯ -->
   <div id="tab-history" class="tab">
     <div class="row-between" style="margin-bottom:12px">
       <strong style="font-size:20px">История</strong>
@@ -248,7 +248,7 @@
     <div id="historyGroups"></div>
   </div>
 
-  <!-- ==================== 3. ДОЛГИ ==================== -->
+  <!-- 3. ДОЛГИ -->
   <div id="tab-debts" class="tab">
     <div class="row-between" style="margin-bottom:12px">
       <strong style="font-size:20px">Долги</strong>
@@ -264,7 +264,7 @@
     <button class="btn-gold" style="margin-top:14px" onclick="openDebtForm('out')">+ Добавить долг</button>
   </div>
 
-  <!-- ==================== 4. ЕЩЁ (ИНСТРУМЕНТЫ КАК В КАРМОН) ==================== -->
+  <!-- 4. ЕЩЁ -->
   <div id="tab-more" class="tab">
     <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
 
@@ -326,10 +326,8 @@
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="seg">
-        <div style="display:contents">
-          <button id="txTabExp" class="active" onclick="setTxType('exp')">Расход</button>
-          <button id="txTabInc" onclick="setTxType('inc')">Доход</button>
-        </div>
+        <button id="txTabExp" class="active" onclick="setTxType('exp')">Расход</button>
+        <button id="txTabInc" onclick="setTxType('inc')">Доход</button>
       </div>
       <button class="btn-dark" style="margin-bottom:10px;padding:8px" id="txTabTrf" onclick="setTxType('trf')">⇄ Перевод между счетами</button>
 
@@ -409,7 +407,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ИНСТРУМЕНТЫ (КАЛЕНДАРЬ, SPLIT, ЗАКЯТ, ЦЕЛИ, ПЛАТЕЖИ, ЛОЯЛЬНОСТЬ, БЭКАП) -->
+  <!-- MODAL: ИНСТРУМЕНТЫ -->
   <div class="modal" id="toolModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
@@ -429,7 +427,7 @@
       </div>
       <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span>💳 Счета и валюты</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();setBudget()"><span>🎯 Месячный бюджет</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();editRates()"><span>💱 Курсы валют</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();fetchLiveRates(true)"><span>💱 Обновить курс ЦБ РУз</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия</span><span class="gold-txt">›</span></div>
       <div class="card" style="margin-top:16px">
         <strong style="font-size:13px;color:var(--gold-hi)">📲 Добавить на экран «Домой»</strong>
@@ -437,7 +435,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v3.2 (Black & Gold)</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v3.3 (Black & Gold)</div>
     </div>
   </div>
 
@@ -461,7 +459,12 @@
 
     let state = {
       hideBal: false,
-      rates: { UZS: 1, USD: 12850, RUB: 138, EUR: 13900 },
+      rates: { UZS: 1, USD: 12138.78, RUB: 146.66, EUR: 13146.00 },
+      rateMeta: {
+        USD: { diff: '0', date: '' },
+        EUR: { diff: '0', date: '' },
+        RUB: { diff: '0', date: '' }
+      },
       accounts: [
         { id: 'a1', name: 'Наличные UZS', cur: 'UZS', init: 0, on: true },
         { id: 'a2', name: 'Карта UZS', cur: 'UZS', init: 0, on: true },
@@ -486,7 +489,31 @@
     let calDay = new Date().getDate();
 
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function fmtRate(n) {
+      const parts = Number(n).toFixed(2).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return parts.join(',');
+    }
     function toUZS(amt, cur) { return amt * (state.rates[cur] || 1); }
+
+    async function fetchLiveRates(manual = false) {
+      const btn = document.getElementById('ratesRefreshBtn');
+      if (btn) btn.textContent = 'Загрузка...';
+      try {
+        const res = await fetch('/api/rates');
+        const data = await res.json();
+        if (data.ok && data.rates) {
+          state.rates = Object.assign(state.rates, data.rates);
+          if (data.meta) state.rateMeta = Object.assign(state.rateMeta, data.meta);
+          saveData();
+          renderAll();
+        }
+      } catch (e) {
+        if (manual) alert('Не удалось связаться с ЦБ РУз. Проверь интернет.');
+      } finally {
+        if (btn) btn.textContent = 'Обновить ↻';
+      }
+    }
 
     function loadData() {
       try {
@@ -499,9 +526,11 @@
             try { state = Object.assign(state, JSON.parse(val)); } catch(e) {}
           }
           renderAll();
+          fetchLiveRates(false);
         });
       } else {
         renderAll();
+        fetchLiveRates(false);
       }
     }
 
@@ -557,6 +586,26 @@
       });
     }
 
+    function renderRateRow(flag, title, code) {
+      const val = fmtRate(state.rates[code] || 0);
+      const diffRaw = state.rateMeta?.[code]?.diff || '0';
+      const diffNum = parseFloat(diffRaw);
+      const diffHtml = diffNum !== 0
+        ? `<div style="font-size:11px;color:${diffNum > 0 ? 'var(--green)' : 'var(--red)'}">${diffNum > 0 ? '+' : ''}${diffRaw}</div>`
+        : '';
+      return `
+        <div class="list-row">
+          <div>
+            <div>${flag} <strong>${title}</strong></div>
+            <div class="muted" style="font-size:11px">1 ${code}</div>
+          </div>
+          <div style="text-align:right">
+            <strong class="gold-txt">${val} UZS</strong>
+            ${diffHtml}
+          </div>
+        </div>`;
+    }
+
     function renderAll() {
       const bals = getAccBalances();
       let totalUzs = 0, activeAccs = 0;
@@ -583,7 +632,6 @@
       document.getElementById('flowInc').textContent = `+${fmt(mInc)} UZS`;
       document.getElementById('flowNet').textContent = `${fmt(mInc - mExp)} UZS`;
 
-      // Счета
       const car = document.getElementById('accountsCarousel');
       car.innerHTML = '';
       state.accounts.forEach(a => {
@@ -594,10 +642,8 @@
         car.appendChild(el);
       });
 
-      // Диаграмма категорий
       renderDonut();
 
-      // Бюджет
       const bBody = document.getElementById('budgetCardBody');
       if (state.budget > 0) {
         const pct = Math.min(100, Math.round((mExp / state.budget) * 100));
@@ -606,14 +652,13 @@
         bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="setBudget()"><span>👛 Добавить бюджет</span><span class="muted">Бюджеты пока не установлены</span></div>`;
       }
 
-      // Курсы
-      document.getElementById('ratesBody').innerHTML = `
-        <div class="list-row"><span>🇺🇸 Доллар США (USD)</span><strong class="gold-txt">${fmt(state.rates.USD)} UZS</strong></div>
-        <div class="list-row"><span>🇪🇺 Евро (EUR)</span><strong class="gold-txt">${fmt(state.rates.EUR)} UZS</strong></div>
-        <div class="list-row"><span>🇷🇺 Российский рубль (RUB)</span><strong class="gold-txt">${fmt(state.rates.RUB)} UZS</strong></div>
-      `;
+      const dLabel = state.rateMeta?.USD?.date;
+      document.getElementById('ratesDateLabel').textContent = dLabel ? `Официальный курс на ${dLabel}` : 'Актуальный курс ЦБ Узбекистана';
+      document.getElementById('ratesBody').innerHTML =
+        renderRateRow('🇺🇸', 'Доллар США', 'USD') +
+        renderRateRow('🇪🇺', 'Евро', 'EUR') +
+        renderRateRow('🇷🇺', 'Российский рубль', 'RUB');
 
-      // Сводка долгов и целей
       const actDebts = state.debts.filter(d => !d.closed);
       document.getElementById('homeDebtSummary').textContent = actDebts.length ? `Активных займов: ${actDebts.length}` : 'Храните информацию о выданных или полученных займах';
       document.getElementById('homeGoalSummary').textContent = state.goals.length ? `Активных целей: ${state.goals.length}` : 'Сбор денег для финансовых целей';
@@ -667,7 +712,6 @@
         </svg>${legend}`;
     }
 
-    // ФОРМА ТРАНЗАКЦИИ
     function openTxForm(type) {
       closeModals();
       fillAccSelects();
@@ -724,7 +768,6 @@
       renderAll();
     }
 
-    // ИСТОРИЯ
     function toggleSearch() {
       const s = document.getElementById('searchInput');
       s.style.display = s.style.display === 'none' ? 'block' : 'none';
@@ -812,7 +855,6 @@
       }
     }
 
-    // ДОЛГИ
     function openDebtForm(dir) {
       closeModals();
       fillAccSelects();
@@ -904,7 +946,6 @@
       }
     }
 
-    // СЧЕТА
     function fillAccSelects() {
       const selects = ['txAcc', 'txAccTo', 'dAcc'];
       selects.forEach(id => {
@@ -961,19 +1002,8 @@
       if (v !== null) { state.budget = Math.max(0, parseFloat(v) || 0); saveData(); renderAll(); }
     }
 
-    function editRates() {
-      const usd = prompt('Курс 1 USD в UZS:', state.rates.USD);
-      if (usd) state.rates.USD = parseFloat(usd) || state.rates.USD;
-      const rub = prompt('Курс 1 RUB в UZS:', state.rates.RUB);
-      if (rub) state.rates.RUB = parseFloat(rub) || state.rates.RUB;
-      saveData(); renderAll();
-    }
+    function openNotifications() { openTool('planned'); }
 
-    function openNotifications() {
-      openTool('planned');
-    }
-
-    // ИНСТРУМЕНТЫ ИЗ ВКЛАДКИ "ЕЩЁ"
     function openTool(name) {
       closeModals();
       const title = document.getElementById('toolTitle');
