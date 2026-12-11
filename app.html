@@ -2,102 +2,442 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gold Finance" />
+  <meta name="theme-color" content="#09090B" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>Gold Finance</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #0f1115);
-      --card: var(--tg-theme-secondary-bg-color, #1a1d24);
-      --text: var(--tg-theme-text-color, #ffffff);
-      --hint: var(--tg-theme-hint-color, #8e96a4);
-      --accent: var(--tg-theme-button-color, #2eab6d);
-      --green: #22c55e;
-      --red: #ef4444;
+      --bg: #09090B;
+      --card: #131318;
+      --card2: #1B1B22;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --gold: #D4AF37;
+      --gold-hi: #F5C84C;
+      --gold-grad: linear-gradient(135deg, #F5C84C 0%, #C99A2E 100%);
+      --gold-border: rgba(245, 200, 76, 0.24);
+      --green: #22C55E;
+      --red: #EF4444;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 90px; }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .title { font-size: 20px; font-weight: 700; }
-    .badge { background: var(--card); padding: 4px 10px; border-radius: 12px; font-size: 12px; color: var(--hint); }
-    .balance-card { background: linear-gradient(135deg, #1f2937, #111827); border-radius: 20px; padding: 20px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.08); }
-    .balance-label { font-size: 13px; color: #9ca3af; margin-bottom: 6px; }
-    .balance-val { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 16px; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat-box { background: rgba(255,255,255,0.06); padding: 10px 12px; border-radius: 14px; }
-    .stat-lbl { font-size: 12px; color: #9ca3af; }
-    .stat-num { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at 50% -10%, rgba(212, 175, 55, 0.16), transparent 42%), var(--bg);
+      color: var(--text);
+      padding: calc(12px + env(safe-area-inset-top)) 15px calc(104px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; }
+    .dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; }
+    .brand span { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .card { background: var(--card); border: 1px solid var(--gold-border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+    .hero-card { background: linear-gradient(155deg, #1E190D 0%, #121217 65%, #1A150A 100%); border-color: rgba(245, 200, 76, 0.42); }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .bal-big { font-size: 30px; font-weight: 800; letter-spacing: -0.6px; margin: 6px 0 14px; background: linear-gradient(90deg, #FFF3B8, #F5C84C, #D4AF37); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .pill-gold { background: rgba(245, 200, 76, 0.14); border: 1px solid var(--gold-border); color: var(--gold-hi); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+    .flow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+    .flow-box { background: var(--card2); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.05); }
+    .flow-val { font-size: 16px; font-weight: 700; margin-top: 6px; }
+    .net-bar { background: var(--card2); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; font-size: 13px; }
     .inc { color: var(--green); }
     .exp { color: var(--red); }
-    .wallets { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
-    .wallet { background: var(--card); padding: 10px 14px; border-radius: 14px; min-width: 115px; flex-shrink: 0; }
-    .wallet-name { font-size: 12px; color: var(--hint); }
-    .wallet-sum { font-size: 14px; font-weight: 700; margin-top: 4px; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-    .btn { border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
-    .btn-inc { background: var(--green); }
-    .btn-exp { background: var(--red); }
-    .sec-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
-    .tx-list { display: flex; flex-direction: column; gap: 8px; }
-    .tx { background: var(--card); padding: 12px 14px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .tx-left { display: flex; align-items: center; gap: 10px; }
-    .tx-ico { font-size: 22px; width: 38px; height: 38px; background: rgba(255,255,255,0.06); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-    .tx-cat { font-size: 15px; font-weight: 600; }
-    .tx-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
-    .tx-amt { font-size: 15px; font-weight: 700; }
-    .empty { text-align: center; color: var(--hint); padding: 30px 10px; font-size: 14px; }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: flex-end; z-index: 10; }
+    .gold-txt { color: var(--gold-hi); }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .q-item { background: var(--card); border: 1px solid var(--gold-border); border-radius: 16px; padding: 11px 4px; text-align: center; cursor: pointer; }
+    .q-ico { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 10px; background: rgba(245, 200, 76, 0.12); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .q-lbl { font-size: 11px; color: var(--text); font-weight: 500; }
+
+    .h-scroll { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .acc-card { min-width: 124px; background: var(--card2); border: 1px solid var(--gold-border); border-radius: 15px; padding: 12px; flex-shrink: 0; }
+    .acc-name { font-size: 12px; color: var(--muted); margin: 6px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-sum { font-size: 14px; font-weight: 700; color: var(--gold-hi); }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card2); border-radius: 12px; padding: 3px; margin: 10px 0 14px; border: 1px solid var(--gold-border); }
+    .seg button { background: none; border: none; color: var(--muted); padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .seg button.active { background: var(--gold-grad); color: #09090B; }
+
+    .donut-wrap { display: flex; align-items: center; gap: 14px; }
+    .legend { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+    .leg-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    .list-row { background: var(--card2); border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+    .badge-ico { width: 38px; height: 38px; border-radius: 12px; background: rgba(245, 200, 76, 0.12); border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+
+    .bar-bg { height: 7px; background: #23232C; border-radius: 99px; overflow: hidden; margin-top: 7px; }
+    .bar-fill { height: 100%; background: var(--gold-grad); border-radius: 99px; transition: width 0.3s; }
+
+    /* FLOATING DOCK NAV */
+    .dock-wrap { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+    .dock { pointer-events: auto; width: 100%; max-width: 440px; background: rgba(18, 18, 24, 0.94); backdrop-filter: blur(18px); border: 1px solid rgba(245, 200, 76, 0.32); border-radius: 99px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,0.7); }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 99px; cursor: pointer; }
+    .nav-btn.active { color: var(--gold-hi); background: rgba(245, 200, 76, 0.12); font-weight: 700; }
+    .nav-ico { font-size: 17px; }
+    .plus-fab { width: 48px; height: 48px; border-radius: 50%; background: var(--gold-grad); border: none; color: #09090B; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 6px; box-shadow: 0 4px 16px rgba(245, 200, 76, 0.4); cursor: pointer; }
+
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* MODALS & DRAWER */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: flex-end; z-index: 60; }
     .modal.open { display: flex; }
-    .sheet { background: var(--bg); width: 100%; border-radius: 24px 24px 0 0; padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
-    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .close { background: var(--card); border: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
-    input, select { width: 100%; background: var(--card); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 13px; border-radius: 12px; font-size: 16px; margin-bottom: 10px; outline: none; }
-    .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .cat-btn { background: var(--card); border: 1px solid transparent; color: var(--text); padding: 10px 6px; border-radius: 12px; font-size: 13px; text-align: center; }
-    .cat-btn.active { border-color: var(--accent); background: rgba(46,171,109,0.15); }
-    .save-btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 700; }
+    .sheet { background: #111116; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
+    .drawer-modal { align-items: stretch; justify-content: flex-start; }
+    .drawer { background: #101015; width: 84%; max-width: 330px; height: 100%; padding: calc(18px + env(safe-area-inset-top)) 16px 24px; border-right: 1px solid var(--gold-border); overflow-y: auto; }
+    .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); font-size: 15px; cursor: pointer; }
+    input, select { width: 100%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); padding: 13px; border-radius: 13px; font-size: 15px; margin-bottom: 10px; outline: none; }
+    .btn-gold { width: 100%; background: var(--gold-grad); color: #09090B; border: none; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn-dark { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--gold-border); padding: 13px; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .cats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+    .cat-chip { background: var(--card2); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 9px 4px; border-radius: 11px; font-size: 12px; text-align: center; cursor: pointer; }
+    .cat-chip.active { border-color: var(--gold-hi); background: rgba(245, 200, 76, 0.18); color: var(--gold-hi); font-weight: 700; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 10px; }
+    .cal-day { background: var(--card2); border-radius: 10px; padding: 8px 2px; font-size: 12px; border: 1px solid transparent; cursor: pointer; }
+    .cal-day.has-tx { border-color: var(--gold-border); }
+    .cal-day.sel { background: var(--gold-grad); color: #09090B; font-weight: 700; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="top">
-    <div class="title">Gold Finance</div>
-    <div class="badge">UZS • Сум</div>
+  <!-- TOP HEADER -->
+  <div class="topbar">
+    <button class="icon-btn" onclick="openModal('drawerModal')">☰</button>
+    <div class="brand">👑 <span>Gold Finance</span></div>
+    <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
   </div>
 
-  <div class="balance-card">
-    <div class="balance-label">Общий баланс</div>
-    <div class="balance-val" id="totalBalance">0 сум</div>
-    <div class="stats">
-      <div class="stat-box"><div class="stat-lbl">Доходы</div><div class="stat-num inc" id="totalInc">+0</div></div>
-      <div class="stat-box"><div class="stat-lbl">Расходы</div><div class="stat-num exp" id="totalExp">-0</div></div>
+  <!-- ==================== 1. ГЛАВНАЯ ==================== -->
+  <div id="tab-home" class="tab active">
+    <div class="card hero-card">
+      <div class="row-between">
+        <span class="muted">Общий баланс</span>
+        <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="toggleHide()">👁</button>
+      </div>
+      <div class="bal-big" id="heroBalance">0 UZS</div>
+      <div class="row-between">
+        <span class="muted" id="accCountLabel">Включено счетов: 4</span>
+        <button class="pill-gold" onclick="openModal('accountsModal')">Управлять</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <strong style="font-size:16px">Денежный поток</strong>
+        <button class="pill-gold" id="homeMonthBtn" onclick="cycleMonth(1)">декабрь 2026 г. ▾</button>
+      </div>
+      <div class="flow-grid">
+        <div class="flow-box">
+          <div class="row-between"><span class="muted">Расходы</span><span class="exp">↗</span></div>
+          <div class="flow-val exp" id="flowExp">-0 UZS</div>
+        </div>
+        <div class="flow-box">
+          <div class="row-between"><span class="muted">Доходы</span><span class="inc">↙</span></div>
+          <div class="flow-val inc" id="flowInc">+0 UZS</div>
+        </div>
+      </div>
+      <div class="net-bar">
+        <span class="muted">Чистый баланс:</span>
+        <strong id="flowNet" class="gold-txt">0 UZS</strong>
+      </div>
+    </div>
+
+    <div style="font-size:15px;font-weight:700;margin:14px 0 8px">Быстрый ввод</div>
+    <div class="quick-grid">
+      <div class="q-item" onclick="openTxForm('trf')"><div class="q-ico">⇄</div><div class="q-lbl">Перевод</div></div>
+      <div class="q-item" onclick="openTxForm('exp')"><div class="q-ico">↗</div><div class="q-lbl">Расход</div></div>
+      <div class="q-item" onclick="openTxForm('inc')"><div class="q-ico">↙</div><div class="q-lbl">Доход</div></div>
+      <div class="q-item" onclick="openDebtForm('out')"><div class="q-ico">🤝</div><div class="q-lbl">Новый долг</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px">
+        <strong style="font-size:16px">Счета <span class="muted" id="accBadge">4</span></strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openModal('accountsModal')">Все</span>
+      </div>
+      <div class="h-scroll" id="accountsCarousel"></div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <strong style="font-size:16px">Категории</strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('history')">История</span>
+      </div>
+      <div class="seg">
+        <button id="catTabExp" class="active" onclick="setCatChart('exp')">Расход</button>
+        <button id="catTabInc" onclick="setCatChart('inc')">Доходы</button>
+      </div>
+      <div class="donut-wrap" id="donutArea"></div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <strong style="font-size:16px">Бюджеты</strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="setBudget()">Изменить</span>
+      </div>
+      <div id="budgetCardBody" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:6px">
+        <strong style="font-size:16px">Курсы валют <span class="muted">3</span></strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="editRates()">Обновить</span>
+      </div>
+      <div id="ratesBody"></div>
+    </div>
+
+    <div class="card" onclick="switchTab('debts')" style="cursor:pointer">
+      <div class="row-between">
+        <div>
+          <strong style="font-size:15px">🤝 Долги и займы</strong>
+          <div class="muted" id="homeDebtSummary" style="margin-top:3px">Храните информацию о выданных и взятых займах</div>
+        </div>
+        <span class="gold-txt">›</span>
+      </div>
+    </div>
+
+    <div class="card" onclick="openTool('goals')" style="cursor:pointer">
+      <div class="row-between">
+        <div>
+          <strong style="font-size:15px">🎯 Финансовые цели</strong>
+          <div class="muted" id="homeGoalSummary" style="margin-top:3px">Накопления на важные покупки</div>
+        </div>
+        <span class="gold-txt">›</span>
+      </div>
     </div>
   </div>
 
-  <div class="wallets" id="walletsRow"></div>
+  <!-- ==================== 2. ИСТОРИЯ ==================== -->
+  <div id="tab-history" class="tab">
+    <div class="row-between" style="margin-bottom:12px">
+      <strong style="font-size:20px">История</strong>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" onclick="toggleSearch()">🔍</button>
+        <button class="icon-btn" onclick="openModal('filterModal')">⚙️</button>
+      </div>
+    </div>
+    <input type="text" id="searchInput" placeholder="Поиск по описанию или категории..." style="display:none" oninput="renderHistory()" />
 
-  <div class="actions">
-    <button class="btn btn-inc" onclick="openModal('inc')">+ Доход</button>
-    <button class="btn btn-exp" onclick="openModal('exp')">− Расход</button>
+    <div class="row-between" style="margin-bottom:10px">
+      <button class="icon-btn" onclick="cycleMonth(-1)">‹</button>
+      <strong id="histMonthLabel" class="gold-txt">Декабрь 2026</strong>
+      <button class="icon-btn" onclick="cycleMonth(1)">›</button>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px">
+        <span class="muted">Ежемесячный баланс</span>
+        <strong id="histNet">0 UZS</strong>
+      </div>
+      <div class="flow-grid" style="margin:0">
+        <div class="flow-box"><div class="muted">Расходы</div><div class="flow-val exp" id="histExp">-0 UZS</div></div>
+        <div class="flow-box"><div class="muted">Доходы</div><div class="flow-val inc" id="histInc">+0 UZS</div></div>
+      </div>
+    </div>
+    <div id="historyGroups"></div>
   </div>
 
-  <div class="sec-title">Последние операции</div>
-  <div class="tx-list" id="txList"></div>
-
-  <div class="modal" id="modal">
-    <div class="sheet">
-      <div class="sheet-head">
-        <strong id="modalTitle">Новая операция</strong>
-        <button class="close" onclick="closeModal()">✕</button>
+  <!-- ==================== 3. ДОЛГИ ==================== -->
+  <div id="tab-debts" class="tab">
+    <div class="row-between" style="margin-bottom:12px">
+      <strong style="font-size:20px">Долги</strong>
+      <button class="pill-gold" id="debtArchiveBtn" onclick="toggleDebtArchive()">Архив (0)</button>
+    </div>
+    <div class="card">
+      <div class="flow-grid" style="margin:0">
+        <div class="flow-box"><div class="muted">↗ Выданные долги</div><div class="flow-val gold-txt" id="debtOutSum">0 UZS</div></div>
+        <div class="flow-box"><div class="muted">↙ Взятые долги</div><div class="flow-val exp" id="debtInSum">0 UZS</div></div>
       </div>
-      <input type="number" id="amountInput" inputmode="numeric" placeholder="Сумма (например: 50000)" />
-      <select id="walletSelect">
-        <option value="Карта">💳 Карта (Uzcard / Humo)</option>
-        <option value="Наличные">💵 Наличные</option>
-        <option value="Валюта">🏦 Копилка / Резерв</option>
+    </div>
+    <div id="debtsContainer"></div>
+    <button class="btn-gold" style="margin-top:14px" onclick="openDebtForm('out')">+ Добавить долг</button>
+  </div>
+
+  <!-- ==================== 4. ЕЩЁ (ИНСТРУМЕНТЫ КАК В КАРМОН) ==================== -->
+  <div id="tab-more" class="tab">
+    <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
+
+    <div class="list-row" onclick="openTool('calendar')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📅</div><div><strong>Календарь</strong><div class="muted">Транзакции и календарь в одном месте</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('split')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🧾</div><div><strong>Gold Split</strong><div class="muted">Разделите общий счёт поровну между участниками</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('zakat')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🕌</div><div><strong>Калькулятор закята</strong><div class="muted">Расчёты по исламским принципам (2.5%)</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('goals')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🎯</div><div><strong>Цели</strong><div class="muted">Сбор денег для финансовых целей</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('planned')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🗓️</div><div><strong>Планирование платежей</strong><div class="muted">График будущих и регулярных платежей</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('loyalty')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💳</div><div><strong>Карты лояльности</strong><div class="muted">Бонусные карты магазинов в одном месте</div></div></div><span class="gold-txt">›</span>
+    </div>
+    <div class="list-row" onclick="openTool('backup')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">⇅</div><div><strong>Импорт или экспорт данных</strong><div class="muted">Перенос между Telegram и экраном «Домой»</div></div></div><span class="gold-txt">›</span>
+    </div>
+  </div>
+
+  <!-- FLOATING DOCK -->
+  <div class="dock-wrap">
+    <div class="dock">
+      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="nav-ico">🏠</span>Главная</button>
+      <button class="nav-btn" id="nav-history" onclick="switchTab('history')"><span class="nav-ico">🕒</span>История</button>
+      <button class="plus-fab" onclick="openModal('createMenuModal')">+</button>
+      <button class="nav-btn" id="nav-debts" onclick="switchTab('debts')"><span class="nav-ico">🤝</span>Долги</button>
+      <button class="nav-btn" id="nav-more" onclick="switchTab('more')"><span class="nav-ico">⊞</span>Ещё</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ВЫБОР ДЕЙСТВИЯ ПО КНОПКЕ + -->
+  <div class="modal" id="createMenuModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:14px">
+        <strong style="font-size:18px;color:var(--gold-hi)">Создать новую запись</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="list-row" onclick="openTxForm('exp')">
+        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📝</div><div><strong>Добавить транзакцию</strong><div class="muted">Расход, доход или перевод между счетами</div></div></div><span class="gold-txt">›</span>
+      </div>
+      <div class="list-row" onclick="openDebtForm('out')">
+        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💰</div><div><strong>Добавить долг</strong><div class="muted">Одолжить деньги или записать взятый займ</div></div></div><span class="gold-txt">›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: СОЗДАТЬ ТРАНЗАКЦИЮ -->
+  <div class="modal" id="txModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:10px">
+        <strong style="font-size:17px;color:var(--gold-hi)">Создать транзакцию</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="seg">
+        <div style="display:contents">
+          <button id="txTabExp" class="active" onclick="setTxType('exp')">Расход</button>
+          <button id="txTabInc" onclick="setTxType('inc')">Доход</button>
+        </div>
+      </div>
+      <button class="btn-dark" style="margin-bottom:10px;padding:8px" id="txTabTrf" onclick="setTxType('trf')">⇄ Перевод между счетами</button>
+
+      <input type="number" id="txAmt" inputmode="decimal" placeholder="Сумма *" />
+      <select id="txAcc"></select>
+      <select id="txAccTo" style="display:none"></select>
+      <div id="txCatWrap">
+        <div class="muted" style="margin-bottom:6px">Выберите категорию *</div>
+        <div class="cats-grid" id="txCatsGrid"></div>
+      </div>
+      <input type="text" id="txNote" placeholder="Описание (например, обед с другом)" />
+      <input type="datetime-local" id="txDate" />
+      <button class="btn-gold" onclick="saveTx()">Создать</button>
+    </div>
+  </div>
+
+  <!-- MODAL: СОЗДАТЬ ЗАЙМ / ДОЛГ -->
+  <div class="modal" id="debtModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:10px">
+        <strong style="font-size:17px;color:var(--gold-hi)">Создать займ</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="seg">
+        <button id="dTabOut" class="active" onclick="setDebtDir('out')">Одолжить</button>
+        <button id="dTabIn" onclick="setDebtDir('in')">Занять</button>
+      </div>
+      <input type="text" id="dPerson" placeholder="Имя заемщика / кредитора *" maxlength="32" />
+      <input type="tel" id="dPhone" placeholder="Номер телефона (+998...)" />
+      <input type="number" id="dAmt" inputmode="decimal" placeholder="Сумма *" />
+      <select id="dAcc"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><span class="muted" style="font-size:11px">От *</span><input type="date" id="dFrom" /></div>
+        <div><span class="muted" style="font-size:11px">До (срок)</span><input type="date" id="dTo" /></div>
+      </div>
+      <input type="text" id="dNote" placeholder="Описание (например, обед с другом)" />
+      <button class="btn-gold" onclick="saveDebt()">Создать</button>
+    </div>
+  </div>
+
+  <!-- MODAL: УПРАВЛЕНИЕ СЧЕТАМИ -->
+  <div class="modal" id="accountsModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:12px">
+        <strong style="font-size:17px;color:var(--gold-hi)">Выберите карту / счёт</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div id="accountsManageList"></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gold-border)">
+        <strong style="font-size:14px;display:block;margin-bottom:8px">+ Добавить аккаунт</strong>
+        <input type="text" id="newAccName" placeholder="Название (например: Uzcard, Humo, Сейф)" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <select id="newAccCur"><option value="UZS">UZS</option><option value="USD">USD</option><option value="RUB">RUB</option><option value="EUR">EUR</option></select>
+          <input type="number" id="newAccBal" placeholder="Начальный баланс" />
+        </div>
+        <button class="btn-gold" onclick="addAccount()">Добавить счёт</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ФИЛЬТРЫ ИСТОРИИ -->
+  <div class="modal" id="filterModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:12px">
+        <span class="muted" style="cursor:pointer" onclick="resetFilters()">Очистить</span>
+        <strong style="color:var(--gold-hi)">Фильтры</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <select id="fType">
+        <option value="all">Все типы операций</option>
+        <option value="exp">Только расходы</option>
+        <option value="inc">Только доходы</option>
+        <option value="trf">Только переводы</option>
       </select>
-      <div class="cats" id="catsGrid"></div>
-      <input type="text" id="noteInput" placeholder="Комментарий (необязательно)" />
-      <button class="save-btn" onclick="saveTx()">Сохранить</button>
+      <select id="fAcc"><option value="all">Все счета</option></select>
+      <button class="btn-gold" onclick="closeModals();renderHistory()">Применить</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ИНСТРУМЕНТЫ (КАЛЕНДАРЬ, SPLIT, ЗАКЯТ, ЦЕЛИ, ПЛАТЕЖИ, ЛОЯЛЬНОСТЬ, БЭКАП) -->
+  <div class="modal" id="toolModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:12px">
+        <strong id="toolTitle" style="font-size:17px;color:var(--gold-hi)">Инструмент</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div id="toolBody"></div>
+    </div>
+  </div>
+
+  <!-- DRAWER: БОКОВОЕ МЕНЮ НАСТРОЕК -->
+  <div class="modal drawer-modal" id="drawerModal" onclick="if(event.target===this)closeModals()">
+    <div class="drawer">
+      <div class="row-between" style="margin-bottom:16px">
+        <strong style="font-size:18px;color:var(--gold-hi)">👑 Меню</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span>💳 Счета и валюты</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();setBudget()"><span>🎯 Месячный бюджет</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();editRates()"><span>💱 Курсы валют</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия</span><span class="gold-txt">›</span></div>
+      <div class="card" style="margin-top:16px">
+        <strong style="font-size:13px;color:var(--gold-hi)">📲 Добавить на экран «Домой»</strong>
+        <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.45">
+          Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
+        </p>
+      </div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v3.2 (Black & Gold)</div>
     </div>
   </div>
 
@@ -105,142 +445,683 @@
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
     const CATS = {
       exp: [
-        { ico: '🍔', name: 'Еда' }, { ico: '🚕', name: 'Транспорт' }, { ico: '🏠', name: 'Дом' },
-        { ico: '👕', name: 'Покупки' }, { ico: '📱', name: 'Связь' }, { ico: '📦', name: 'Прочее' }
+        { i: '🍔', n: 'Еда' }, { i: '🚕', n: 'Транспорт' }, { i: '💳', n: 'Оплата долга' },
+        { i: '🏠', n: 'Дом' }, { i: '👕', n: 'Покупки' }, { i: '📱', n: 'Связь' },
+        { i: '🎓', n: 'Учёба' }, { i: '💊', n: 'Здоровье' }, { i: '📦', n: 'Прочее' }
       ],
       inc: [
-        { ico: '💼', name: 'Зарплата' }, { ico: '🤝', name: 'Аванс' }, { ico: '🎁', name: 'Подарок' },
-        { ico: '📈', name: 'Доход' }, { ico: '💸', name: 'Возврат' }, { ico: '✨', name: 'Другое' }
+        { i: '💼', n: 'Зарплата' }, { i: '🤝', n: 'Аванс' }, { i: '💰', n: 'Продажи' },
+        { i: '🎁', n: 'Подарок' }, { i: '↩️', n: 'Возврат' }, { i: '✨', n: 'Другое' }
       ]
     };
+    const CHART_COLORS = ['#F5C84C','#3B82F6','#22C55E','#EF4444','#A855F7','#F97316','#14B8A6'];
 
-    let txs = [];
-    let curType = 'exp';
-    let curCat = CATS.exp[0];
+    let state = {
+      hideBal: false,
+      rates: { UZS: 1, USD: 12850, RUB: 138, EUR: 13900 },
+      accounts: [
+        { id: 'a1', name: 'Наличные UZS', cur: 'UZS', init: 0, on: true },
+        { id: 'a2', name: 'Карта UZS', cur: 'UZS', init: 0, on: true },
+        { id: 'a3', name: 'Наличные USD', cur: 'USD', init: 0, on: true },
+        { id: 'a4', name: 'Наличные RUB', cur: 'RUB', init: 0, on: true }
+      ],
+      txs: [],
+      debts: [],
+      goals: [],
+      planned: [],
+      loyalty: [],
+      budget: 0
+    };
+
+    let selYear = new Date().getFullYear();
+    let selMonth = new Date().getMonth();
+    let chartMode = 'exp';
+    let txType = 'exp';
+    let selCat = CATS.exp[0];
+    let debtDir = 'out';
+    let showArchivedDebts = false;
+    let calDay = new Date().getDate();
 
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function toUZS(amt, cur) { return amt * (state.rates[cur] || 1); }
 
     function loadData() {
+      try {
+        const local = localStorage.getItem('gf_gold_v3');
+        if (local) state = Object.assign(state, JSON.parse(local));
+      } catch(e) {}
       if (tg && tg.CloudStorage) {
-        tg.CloudStorage.getItem('gf_txs', (err, val) => {
-          if (!err && val) { try { txs = JSON.parse(val); } catch(e) {} }
-          else { try { txs = JSON.parse(localStorage.getItem('gf_txs') || '[]'); } catch(e) {} }
-          render();
+        tg.CloudStorage.getItem('gf_gold_v3', (err, val) => {
+          if (!err && val) {
+            try { state = Object.assign(state, JSON.parse(val)); } catch(e) {}
+          }
+          renderAll();
         });
       } else {
-        try { txs = JSON.parse(localStorage.getItem('gf_txs') || '[]'); } catch(e) {}
-        render();
+        renderAll();
       }
     }
 
-    function persistData() {
-      const raw = JSON.stringify(txs);
-      localStorage.setItem('gf_txs', raw);
-      if (tg && tg.CloudStorage) tg.CloudStorage.setItem('gf_txs', raw);
+    function saveData() {
+      const raw = JSON.stringify(state);
+      localStorage.setItem('gf_gold_v3', raw);
+      if (tg && tg.CloudStorage) tg.CloudStorage.setItem('gf_gold_v3', raw);
     }
 
-    function openModal(type) {
-      curType = type;
-      curCat = CATS[type][0];
-      document.getElementById('modalTitle').textContent = type === 'inc' ? 'Новый доход' : 'Новый расход';
-      document.getElementById('amountInput').value = '';
-      document.getElementById('noteInput').value = '';
-      renderCats();
-      document.getElementById('modal').classList.add('open');
-    }
-
-    function closeModal() { document.getElementById('modal').classList.remove('open'); }
-
-    function renderCats() {
-      const grid = document.getElementById('catsGrid');
-      grid.innerHTML = '';
-      CATS[curType].forEach(c => {
-        const b = document.createElement('button');
-        b.className = 'cat-btn' + (c.name === curCat.name ? ' active' : '');
-        b.textContent = c.ico + ' ' + c.name;
-        b.onclick = () => { curCat = c; renderCats(); };
-        grid.appendChild(b);
+    function getAccBalances() {
+      const map = {};
+      state.accounts.forEach(a => map[a.id] = Number(a.init) || 0);
+      state.txs.forEach(t => {
+        if (t.type === 'inc' && map[t.accId] !== undefined) map[t.accId] += t.amount;
+        if (t.type === 'exp' && map[t.accId] !== undefined) map[t.accId] -= t.amount;
+        if (t.type === 'trf') {
+          if (map[t.accId] !== undefined) map[t.accId] -= t.amount;
+          if (map[t.toAccId] !== undefined) {
+            const fromAcc = state.accounts.find(x => x.id === t.accId);
+            const toAcc = state.accounts.find(x => x.id === t.toAccId);
+            const conv = fromAcc && toAcc ? (toUZS(t.amount, fromAcc.cur) / (state.rates[toAcc.cur] || 1)) : t.amount;
+            map[t.toAccId] += conv;
+          }
+        }
       });
+      return map;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.getElementById('nav-' + name).classList.add('active');
+      renderAll();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+
+    function toggleHide() { state.hideBal = !state.hideBal; saveData(); renderAll(); }
+
+    function cycleMonth(step) {
+      selMonth += step;
+      if (selMonth > 11) { selMonth = 0; selYear++; }
+      if (selMonth < 0) { selMonth = 11; selYear--; }
+      renderAll();
+    }
+
+    function monthTxs() {
+      return state.txs.filter(t => {
+        const d = new Date(t.date);
+        return d.getFullYear() === selYear && d.getMonth() === selMonth;
+      });
+    }
+
+    function renderAll() {
+      const bals = getAccBalances();
+      let totalUzs = 0, activeAccs = 0;
+      state.accounts.forEach(a => {
+        if (a.on) { totalUzs += toUZS(bals[a.id] || 0, a.cur); activeAccs++; }
+      });
+
+      document.getElementById('heroBalance').textContent = state.hideBal ? '•••••• UZS' : `${fmt(totalUzs)} UZS`;
+      document.getElementById('accCountLabel').textContent = `Включено счетов: ${activeAccs}`;
+      document.getElementById('accBadge').textContent = state.accounts.length;
+
+      const mLabel = `${MONTHS[selMonth].toLowerCase()} ${selYear} г. ▾`;
+      document.getElementById('homeMonthBtn').textContent = mLabel;
+      document.getElementById('histMonthLabel').textContent = `${MONTHS[selMonth]} ${selYear}`;
+
+      let mInc = 0, mExp = 0;
+      monthTxs().forEach(t => {
+        const a = state.accounts.find(x => x.id === t.accId);
+        const uzs = toUZS(t.amount, a ? a.cur : 'UZS');
+        if (t.type === 'inc') mInc += uzs;
+        if (t.type === 'exp') mExp += uzs;
+      });
+      document.getElementById('flowExp').textContent = `-${fmt(mExp)} UZS`;
+      document.getElementById('flowInc').textContent = `+${fmt(mInc)} UZS`;
+      document.getElementById('flowNet').textContent = `${fmt(mInc - mExp)} UZS`;
+
+      // Счета
+      const car = document.getElementById('accountsCarousel');
+      car.innerHTML = '';
+      state.accounts.forEach(a => {
+        const b = bals[a.id] || 0;
+        const el = document.createElement('div');
+        el.className = 'acc-card';
+        el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${a.name}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+        car.appendChild(el);
+      });
+
+      // Диаграмма категорий
+      renderDonut();
+
+      // Бюджет
+      const bBody = document.getElementById('budgetCardBody');
+      if (state.budget > 0) {
+        const pct = Math.min(100, Math.round((mExp / state.budget) * 100));
+        bBody.innerHTML = `<div class="row-between muted"><span>Потрачено: ${fmt(mExp)}</span><span>Лимит: ${fmt(state.budget)} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${pct>90?'#EF4444':'var(--gold-grad)'}"></div></div>`;
+      } else {
+        bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="setBudget()"><span>👛 Добавить бюджет</span><span class="muted">Бюджеты пока не установлены</span></div>`;
+      }
+
+      // Курсы
+      document.getElementById('ratesBody').innerHTML = `
+        <div class="list-row"><span>🇺🇸 Доллар США (USD)</span><strong class="gold-txt">${fmt(state.rates.USD)} UZS</strong></div>
+        <div class="list-row"><span>🇪🇺 Евро (EUR)</span><strong class="gold-txt">${fmt(state.rates.EUR)} UZS</strong></div>
+        <div class="list-row"><span>🇷🇺 Российский рубль (RUB)</span><strong class="gold-txt">${fmt(state.rates.RUB)} UZS</strong></div>
+      `;
+
+      // Сводка долгов и целей
+      const actDebts = state.debts.filter(d => !d.closed);
+      document.getElementById('homeDebtSummary').textContent = actDebts.length ? `Активных займов: ${actDebts.length}` : 'Храните информацию о выданных или полученных займах';
+      document.getElementById('homeGoalSummary').textContent = state.goals.length ? `Активных целей: ${state.goals.length}` : 'Сбор денег для финансовых целей';
+      document.getElementById('notifDot').style.display = (actDebts.length || state.planned.length) ? 'block' : 'none';
+
+      renderAccountsModal(bals);
+      renderHistory();
+      renderDebts();
+    }
+
+    function setCatChart(mode) {
+      chartMode = mode;
+      document.getElementById('catTabExp').classList.toggle('active', mode === 'exp');
+      document.getElementById('catTabInc').classList.toggle('active', mode === 'inc');
+      renderDonut();
+    }
+
+    function renderDonut() {
+      const area = document.getElementById('donutArea');
+      const items = monthTxs().filter(t => t.type === chartMode);
+      const map = {};
+      let total = 0;
+      items.forEach(t => {
+        const a = state.accounts.find(x => x.id === t.accId);
+        const u = toUZS(t.amount, a ? a.cur : 'UZS');
+        map[t.cat] = (map[t.cat] || 0) + u;
+        total += u;
+      });
+      if (!total) {
+        area.innerHTML = `<div class="empty" style="width:100%">Нет операций за ${MONTHS[selMonth].toLowerCase()}</div>`;
+        return;
+      }
+      const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+      let offset = 0;
+      const r = 42, c = 2 * Math.PI * r;
+      let circles = '';
+      let legend = '<div class="legend">';
+      entries.slice(0, 5).forEach(([cat, val], idx) => {
+        const pct = val / total;
+        const dash = pct * c;
+        const col = CHART_COLORS[idx % CHART_COLORS.length];
+        circles += `<circle cx="52" cy="52" r="${r}" fill="transparent" stroke="${col}" stroke-width="11" stroke-dasharray="${dash} ${c}" stroke-dashoffset="${-offset}" />`;
+        offset += dash;
+        legend += `<div class="leg-row"><span><span class="leg-dot" style="background:${col}"></span>${cat} (${Math.round(pct*100)}%)</span><strong>${fmt(val)}</strong></div>`;
+      });
+      legend += '</div>';
+      area.innerHTML = `
+        <svg width="104" height="104" viewBox="0 0 104 104" style="transform:rotate(-90deg);flex-shrink:0">
+          <circle cx="52" cy="52" r="${r}" fill="transparent" stroke="#22222A" stroke-width="11"/>
+          ${circles}
+        </svg>${legend}`;
+    }
+
+    // ФОРМА ТРАНЗАКЦИИ
+    function openTxForm(type) {
+      closeModals();
+      fillAccSelects();
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('txDate').value = now.toISOString().slice(0, 16);
+      document.getElementById('txAmt').value = '';
+      document.getElementById('txNote').value = '';
+      setTxType(type);
+      openModal('txModal');
+    }
+
+    function setTxType(t) {
+      txType = t;
+      document.getElementById('txTabExp').classList.toggle('active', t === 'exp');
+      document.getElementById('txTabInc').classList.toggle('active', t === 'inc');
+      document.getElementById('txAccTo').style.display = t === 'trf' ? 'block' : 'none';
+      document.getElementById('txCatWrap').style.display = t === 'trf' ? 'none' : 'block';
+      if (t !== 'trf') {
+        selCat = CATS[t][0];
+        const g = document.getElementById('txCatsGrid');
+        g.innerHTML = '';
+        CATS[t].forEach(c => {
+          const b = document.createElement('div');
+          b.className = 'cat-chip' + (c.n === selCat.n ? ' active' : '');
+          b.textContent = `${c.i} ${c.n}`;
+          b.onclick = () => { selCat = c; setTxType(t); };
+          g.appendChild(b);
+        });
+      }
     }
 
     function saveTx() {
-      const amt = parseFloat(document.getElementById('amountInput').value);
-      if (!amt || amt <= 0) return;
-      txs.unshift({
+      const amt = parseFloat(document.getElementById('txAmt').value);
+      if (!amt || amt <= 0) return alert('Введи сумму');
+      const accId = document.getElementById('txAcc').value;
+      const toAccId = document.getElementById('txAccTo').value;
+      if (txType === 'trf' && accId === toAccId) return alert('Выбери разные счета');
+      const fromAcc = state.accounts.find(a => a.id === accId);
+      const toAcc = state.accounts.find(a => a.id === toAccId);
+      state.txs.unshift({
         id: Date.now(),
-        type: curType,
+        type: txType,
         amount: amt,
-        wallet: document.getElementById('walletSelect').value,
-        ico: curCat.ico,
-        cat: curCat.name,
-        note: document.getElementById('noteInput').value.trim(),
-        date: new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+        accId,
+        toAccId: txType === 'trf' ? toAccId : '',
+        ico: txType === 'trf' ? '⇄' : selCat.i,
+        cat: txType === 'trf' ? `${fromAcc?.name} → ${toAcc?.name}` : selCat.n,
+        note: document.getElementById('txNote').value.trim(),
+        date: document.getElementById('txDate').value || new Date().toISOString()
       });
-      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      persistData();
-      render();
-      closeModal();
+      saveData();
+      closeModals();
+      renderAll();
     }
 
-    function delTx(id) {
-      txs = txs.filter(t => t.id !== id);
-      persistData();
-      render();
+    // ИСТОРИЯ
+    function toggleSearch() {
+      const s = document.getElementById('searchInput');
+      s.style.display = s.style.display === 'none' ? 'block' : 'none';
+      if (s.style.display === 'block') s.focus();
     }
 
-    function render() {
+    function resetFilters() {
+      document.getElementById('fType').value = 'all';
+      document.getElementById('fAcc').value = 'all';
+      document.getElementById('searchInput').value = '';
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const ft = document.getElementById('fType')?.value || 'all';
+      const fa = document.getElementById('fAcc')?.value || 'all';
+      let list = monthTxs().filter(t => {
+        if (ft !== 'all' && t.type !== ft) return false;
+        if (fa !== 'all' && t.accId !== fa) return false;
+        if (q && !(t.cat.toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+
       let inc = 0, exp = 0;
-      const wallets = { 'Карта': 0, 'Наличные': 0, 'Валюта': 0 };
-      txs.forEach(t => {
-        if (t.type === 'inc') { inc += t.amount; wallets[t.wallet] = (wallets[t.wallet] || 0) + t.amount; }
-        else { exp += t.amount; wallets[t.wallet] = (wallets[t.wallet] || 0) - t.amount; }
-      });
-      document.getElementById('totalBalance').textContent = fmt(inc - exp) + ' сум';
-      document.getElementById('totalInc').textContent = '+' + fmt(inc);
-      document.getElementById('totalExp').textContent = '-' + fmt(exp);
-
-      const wRow = document.getElementById('walletsRow');
-      wRow.innerHTML = '';
-      Object.entries(wallets).forEach(([name, sum]) => {
-        const div = document.createElement('div');
-        div.className = 'wallet';
-        div.innerHTML = `<div class="wallet-name">${name}</div><div class="wallet-sum">${fmt(sum)}</div>`;
-        wRow.appendChild(div);
+      const groups = {};
+      list.forEach(t => {
+        const a = state.accounts.find(x => x.id === t.accId);
+        const u = toUZS(t.amount, a ? a.cur : 'UZS');
+        if (t.type === 'inc') inc += u;
+        if (t.type === 'exp') exp += u;
+        const dObj = new Date(t.date);
+        const key = dObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+        if (!groups[key]) groups[key] = { items: [], sum: 0 };
+        groups[key].items.push(t);
+        groups[key].sum += (t.type === 'inc' ? u : t.type === 'exp' ? -u : 0);
       });
 
-      const list = document.getElementById('txList');
-      list.innerHTML = '';
-      if (!txs.length) {
-        list.innerHTML = '<div class="empty">Пока нет операций. Нажми «+ Доход» или «− Расход»</div>';
+      document.getElementById('histExp').textContent = `-${fmt(exp)} UZS`;
+      document.getElementById('histInc').textContent = `+${fmt(inc)} UZS`;
+      document.getElementById('histNet').textContent = `${fmt(inc - exp)} UZS`;
+
+      const box = document.getElementById('historyGroups');
+      box.innerHTML = '';
+      const keys = Object.keys(groups);
+      if (!keys.length) {
+        box.innerHTML = '<div class="empty">Операций за этот период нет</div>';
         return;
       }
-      txs.forEach(t => {
-        const row = document.createElement('div');
-        row.className = 'tx';
-        row.onclick = () => { if (confirm('Удалить эту операцию?')) delTx(t.id); };
-        const left = document.createElement('div');
-        left.className = 'tx-left';
-        const ico = document.createElement('div');
-        ico.className = 'tx-ico';
-        ico.textContent = t.ico;
-        const info = document.createElement('div');
-        const cat = document.createElement('div');
-        cat.className = 'tx-cat';
-        cat.textContent = t.note || t.cat;
-        const sub = document.createElement('div');
-        sub.className = 'tx-sub';
-        sub.textContent = `${t.cat} • ${t.wallet} • ${t.date}`;
-        info.append(cat, sub);
-        left.append(ico, info);
-
-        const amt = document.createElement('div');
-        amt.className = 'tx-amt ' + (t.type === 'inc' ? 'inc' : 'exp');
-        amt.textContent = (t.type === 'inc' ? '+' : '-') + fmt(t.amount);
-        row.append(left, amt);
-        list.appendChild(row);
+      keys.forEach(day => {
+        const g = groups[day];
+        const card = document.createElement('div');
+        card.className = 'card';
+        let html = `<div class="row-between" style="margin-bottom:8px"><strong>${day}</strong><span class="muted">${fmt(g.sum)} UZS</span></div>`;
+        g.items.forEach(t => {
+          const a = state.accounts.find(x => x.id === t.accId);
+          const time = new Date(t.date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
+          const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
+          html += `
+            <div class="list-row" onclick="deleteTx(${t.id})">
+              <div style="display:flex;gap:10px;align-items:center">
+                <div class="badge-ico">${t.ico}</div>
+                <div>
+                  <strong style="font-size:14px">${t.cat}</strong>
+                  <div class="muted" style="font-size:11px">${a ? a.name : ''}</div>
+                  ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic">"${t.note}"</div>` : ''}
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div class="${cls}" style="font-weight:700;font-size:14px">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
+                <div class="muted" style="font-size:10px">${time}</div>
+              </div>
+            </div>`;
+        });
+        card.innerHTML = html;
+        box.appendChild(card);
       });
+    }
+
+    function deleteTx(id) {
+      if (confirm('Удалить эту транзакцию?')) {
+        state.txs = state.txs.filter(t => t.id !== id);
+        saveData(); renderAll();
+      }
+    }
+
+    // ДОЛГИ
+    function openDebtForm(dir) {
+      closeModals();
+      fillAccSelects();
+      document.getElementById('dPerson').value = '';
+      document.getElementById('dPhone').value = '';
+      document.getElementById('dAmt').value = '';
+      document.getElementById('dNote').value = '';
+      document.getElementById('dFrom').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('dTo').value = '';
+      setDebtDir(dir);
+      openModal('debtModal');
+    }
+
+    function setDebtDir(d) {
+      debtDir = d;
+      document.getElementById('dTabOut').classList.toggle('active', d === 'out');
+      document.getElementById('dTabIn').classList.toggle('active', d === 'in');
+    }
+
+    function saveDebt() {
+      const person = document.getElementById('dPerson').value.trim();
+      const amount = parseFloat(document.getElementById('dAmt').value);
+      if (!person || !amount || amount <= 0) return alert('Укажи имя и сумму');
+      state.debts.unshift({
+        id: Date.now(),
+        dir: debtDir,
+        person,
+        phone: document.getElementById('dPhone').value.trim(),
+        amount,
+        accId: document.getElementById('dAcc').value,
+        from: document.getElementById('dFrom').value,
+        to: document.getElementById('dTo').value,
+        note: document.getElementById('dNote').value.trim(),
+        closed: false
+      });
+      saveData(); closeModals(); renderAll();
+    }
+
+    function toggleDebtArchive() {
+      showArchivedDebts = !showArchivedDebts;
+      renderDebts();
+    }
+
+    function renderDebts() {
+      let outSum = 0, inSum = 0;
+      const archCount = state.debts.filter(d => d.closed).length;
+      document.getElementById('debtArchiveBtn').textContent = showArchivedDebts ? 'Активные' : `Архив (${archCount})`;
+
+      state.debts.filter(d => !d.closed).forEach(d => {
+        const a = state.accounts.find(x => x.id === d.accId);
+        const u = toUZS(d.amount, a ? a.cur : 'UZS');
+        if (d.dir === 'out') outSum += u; else inSum += u;
+      });
+      document.getElementById('debtOutSum').textContent = `${fmt(outSum)} UZS`;
+      document.getElementById('debtInSum').textContent = `${fmt(inSum)} UZS`;
+
+      const list = state.debts.filter(d => d.closed === showArchivedDebts);
+      const box = document.getElementById('debtsContainer');
+      box.innerHTML = '';
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">${showArchivedDebts ? 'Архив пуст' : 'Храните всю информацию о выданных или полученных займах в одном месте'}</div>`;
+        return;
+      }
+      list.forEach(d => {
+        const a = state.accounts.find(x => x.id === d.accId);
+        const row = document.createElement('div');
+        row.className = 'card';
+        row.innerHTML = `
+          <div class="row-between">
+            <div>
+              <strong>${d.person}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
+              <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.to ? '• До ' + d.to : ''}</div>
+              ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:2px">"${d.note}"</div>` : ''}
+            </div>
+            <div style="text-align:right">
+              <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:700">${fmt(d.amount)} ${a ? a.cur : 'UZS'}</div>
+              ${!d.closed ? `<button class="pill-gold" style="margin-top:6px" onclick="closeDebt(${d.id})">Закрыть</button>` : ''}
+            </div>
+          </div>`;
+        box.appendChild(row);
+      });
+    }
+
+    function closeDebt(id) {
+      const d = state.debts.find(x => x.id === id);
+      if (d && confirm(`Отметить долг (${d.person}) как погашенный?`)) {
+        d.closed = true;
+        saveData(); renderAll();
+      }
+    }
+
+    // СЧЕТА
+    function fillAccSelects() {
+      const selects = ['txAcc', 'txAccTo', 'dAcc'];
+      selects.forEach(id => {
+        const s = document.getElementById(id);
+        s.innerHTML = '';
+        state.accounts.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = `${a.name} (${a.cur})`;
+          s.appendChild(opt);
+        });
+      });
+      const fa = document.getElementById('fAcc');
+      fa.innerHTML = '<option value="all">Все счета</option>';
+      state.accounts.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id; opt.textContent = a.name; fa.appendChild(opt);
+      });
+    }
+
+    function renderAccountsModal(bals) {
+      const box = document.getElementById('accountsManageList');
+      box.innerHTML = '';
+      state.accounts.forEach(a => {
+        const r = document.createElement('div');
+        r.className = 'list-row';
+        r.innerHTML = `<div><strong>${a.name}</strong><div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div></div><button class="pill-gold" onclick="toggleAccOn('${a.id}')">${a.on ? 'Включён' : 'Скрыт'}</button>`;
+        box.appendChild(r);
+      });
+    }
+
+    function toggleAccOn(id) {
+      const a = state.accounts.find(x => x.id === id);
+      if (a) { a.on = !a.on; saveData(); renderAll(); }
+    }
+
+    function addAccount() {
+      const name = document.getElementById('newAccName').value.trim();
+      if (!name) return;
+      state.accounts.push({
+        id: 'a' + Date.now(),
+        name,
+        cur: document.getElementById('newAccCur').value,
+        init: parseFloat(document.getElementById('newAccBal').value) || 0,
+        on: true
+      });
+      document.getElementById('newAccName').value = '';
+      document.getElementById('newAccBal').value = '';
+      saveData(); renderAll();
+    }
+
+    function setBudget() {
+      const v = prompt('Месячный лимит расходов в UZS (0 чтобы убрать):', state.budget || '');
+      if (v !== null) { state.budget = Math.max(0, parseFloat(v) || 0); saveData(); renderAll(); }
+    }
+
+    function editRates() {
+      const usd = prompt('Курс 1 USD в UZS:', state.rates.USD);
+      if (usd) state.rates.USD = parseFloat(usd) || state.rates.USD;
+      const rub = prompt('Курс 1 RUB в UZS:', state.rates.RUB);
+      if (rub) state.rates.RUB = parseFloat(rub) || state.rates.RUB;
+      saveData(); renderAll();
+    }
+
+    function openNotifications() {
+      openTool('planned');
+    }
+
+    // ИНСТРУМЕНТЫ ИЗ ВКЛАДКИ "ЕЩЁ"
+    function openTool(name) {
+      closeModals();
+      const title = document.getElementById('toolTitle');
+      const body = document.getElementById('toolBody');
+      if (name === 'split') {
+        title.textContent = '🧾 Gold Split — разделить счёт';
+        body.innerHTML = `
+          <input type="number" id="spTotal" placeholder="Общая сумма счёта (UZS)" oninput="calcSplit()" />
+          <input type="number" id="spPeople" value="2" placeholder="Количество человек" oninput="calcSplit()" />
+          <input type="number" id="spTip" value="0" placeholder="Чаевые / обслуживание (%)" oninput="calcSplit()" />
+          <div class="card" style="text-align:center"><div class="muted">С каждого человека:</div><div class="bal-big" id="spRes" style="margin:6px 0">0 UZS</div></div>`;
+      } else if (name === 'zakat') {
+        title.textContent = '🕌 Калькулятор закята (2.5%)';
+        body.innerHTML = `
+          <input type="number" id="zkCash" placeholder="Наличные и деньги на картах (UZS)" oninput="calcZakat()" />
+          <input type="number" id="zkGold" placeholder="Золото, товар и инвестиции (UZS)" oninput="calcZakat()" />
+          <input type="number" id="zkDebt" placeholder="Ваши срочные долги к вычету (UZS)" oninput="calcZakat()" />
+          <div class="card"><div class="muted">Нисаб ≈ 85 г золота (~85 000 000 UZS)</div><div class="bal-big" id="zkRes" style="font-size:24px;margin:8px 0 0">Закят: 0 UZS</div></div>`;
+      } else if (name === 'calendar') {
+        title.textContent = `📅 Календарь — ${MONTHS[selMonth]} ${selYear}`;
+        renderCalendarTool(body);
+      } else if (name === 'goals') {
+        title.textContent = '🎯 Финансовые цели';
+        renderGoalsTool(body);
+      } else if (name === 'planned') {
+        title.textContent = '🗓️ Планирование платежей';
+        renderPlannedTool(body);
+      } else if (name === 'loyalty') {
+        title.textContent = '💳 Карты лояльности';
+        renderLoyaltyTool(body);
+      } else if (name === 'backup') {
+        title.textContent = '⇅ Импорт и экспорт данных';
+        body.innerHTML = `
+          <p class="muted" style="margin-bottom:10px">Скопируй код данных из Telegram и вставь в приложении на экране «Домой» (или наоборот), чтобы перенести все записи.</p>
+          <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">Скопировать код резервной копии</button>
+          <button class="btn-dark" onclick="pasteBackup()">Вставить код и восстановить</button>`;
+      }
+      openModal('toolModal');
+    }
+
+    function calcSplit() {
+      const tot = parseFloat(document.getElementById('spTotal').value) || 0;
+      const ppl = Math.max(1, parseInt(document.getElementById('spPeople').value) || 1);
+      const tip = parseFloat(document.getElementById('spTip').value) || 0;
+      document.getElementById('spRes').textContent = `${fmt((tot * (1 + tip / 100)) / ppl)} UZS`;
+    }
+
+    function calcZakat() {
+      const net = (parseFloat(document.getElementById('zkCash').value) || 0) + (parseFloat(document.getElementById('zkGold').value) || 0) - (parseFloat(document.getElementById('zkDebt').value) || 0);
+      const zakat = net >= 85000000 ? net * 0.025 : 0;
+      document.getElementById('zkRes').textContent = net >= 85000000 ? `Закят: ${fmt(zakat)} UZS` : 'Ниже порога Нисаба (0 UZS)';
+    }
+
+    function renderCalendarTool(body) {
+      const daysInMonth = new Date(selYear, selMonth + 1, 0).getDate();
+      const txDays = new Set(monthTxs().map(t => new Date(t.date).getDate()));
+      let grid = '<div class="cal-grid">';
+      for (let d = 1; d <= daysInMonth; d++) {
+        grid += `<div class="cal-day ${txDays.has(d)?'has-tx':''} ${calDay===d?'sel':''}" onclick="calDay=${d};renderCalendarTool(document.getElementById('toolBody'))">${d}</div>`;
+      }
+      grid += '</div><div style="margin-top:12px">';
+      const dayItems = monthTxs().filter(t => new Date(t.date).getDate() === calDay);
+      if (!dayItems.length) grid += `<div class="empty">За ${calDay} число операций нет</div>`;
+      dayItems.forEach(t => {
+        grid += `<div class="list-row"><span>${t.ico} ${t.cat} ${t.note?'('+t.note+')':''}</span><strong class="${t.type==='inc'?'inc':'exp'}">${fmt(t.amount)}</strong></div>`;
+      });
+      grid += '</div>';
+      body.innerHTML = grid;
+    }
+
+    function renderGoalsTool(body) {
+      let html = `<input type="text" id="gName" placeholder="Название цели (например: Новый ноутбук)" /><input type="number" id="gTarget" placeholder="Нужная сумма (UZS)" /><button class="btn-gold" onclick="addGoal()">Создать цель</button>`;
+      state.goals.forEach(g => {
+        const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+        html += `<div class="card" style="margin-top:10px"><div class="row-between"><strong>${g.name}</strong><button class="pill-gold" onclick="topupGoal(${g.id})">+ Пополнить</button></div><div class="muted" style="margin-top:4px">${fmt(g.saved)} / ${fmt(g.target)} UZS (${pct}%)</div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+      });
+      body.innerHTML = html;
+    }
+
+    function addGoal() {
+      const name = document.getElementById('gName').value.trim();
+      const target = parseFloat(document.getElementById('gTarget').value);
+      if (!name || !target) return;
+      state.goals.push({ id: Date.now(), name, target, saved: 0 });
+      saveData(); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
+    }
+
+    function topupGoal(id) {
+      const g = state.goals.find(x => x.id === id);
+      const add = parseFloat(prompt('Сколько добавить в копилку цели (UZS)?'));
+      if (g && add > 0) { g.saved += add; saveData(); renderAll(); renderGoalsTool(document.getElementById('toolBody')); }
+    }
+
+    function renderPlannedTool(body) {
+      let html = `<input type="text" id="pName" placeholder="Платеж (например: Контракт, Интернет, Аренда)" /><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="number" id="pAmt" placeholder="Сумма UZS" /><input type="date" id="pDate" /></div><button class="btn-gold" onclick="addPlanned()">Добавить в график</button>`;
+      state.planned.forEach(p => {
+        html += `<div class="list-row"><div><strong>${p.name}</strong><div class="muted">${p.date || ''}</div></div><div><strong class="gold-txt">${fmt(p.amount)}</strong> <span onclick="delPlanned(${p.id})" style="color:var(--red);margin-left:8px">✕</span></div></div>`;
+      });
+      body.innerHTML = html;
+    }
+
+    function addPlanned() {
+      const name = document.getElementById('pName').value.trim();
+      const amount = parseFloat(document.getElementById('pAmt').value);
+      if (!name || !amount) return;
+      state.planned.push({ id: Date.now(), name, amount, date: document.getElementById('pDate').value });
+      saveData(); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
+    }
+
+    function delPlanned(id) {
+      state.planned = state.planned.filter(x => x.id !== id);
+      saveData(); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
+    }
+
+    function renderLoyaltyTool(body) {
+      let html = `<input type="text" id="lShop" placeholder="Магазин (Korzinka, Makro, Havas...)" /><input type="text" id="lCode" placeholder="Номер бонусной карты" /><button class="btn-gold" onclick="addLoyalty()">Сохранить карту</button>`;
+      state.loyalty.forEach(l => {
+        html += `<div class="list-row"><div><strong>${l.shop}</strong><div class="gold-txt" style="font-size:15px;letter-spacing:1px">${l.code}</div></div><span onclick="delLoyalty(${l.id})" style="color:var(--red)">✕</span></div>`;
+      });
+      body.innerHTML = html;
+    }
+
+    function addLoyalty() {
+      const shop = document.getElementById('lShop').value.trim();
+      const code = document.getElementById('lCode').value.trim();
+      if (!shop || !code) return;
+      state.loyalty.push({ id: Date.now(), shop, code });
+      saveData(); renderLoyaltyTool(document.getElementById('toolBody'));
+    }
+
+    function delLoyalty(id) {
+      state.loyalty = state.loyalty.filter(x => x.id !== id);
+      saveData(); renderLoyaltyTool(document.getElementById('toolBody'));
+    }
+
+    function copyBackup() {
+      const raw = JSON.stringify(state);
+      if (navigator.clipboard) navigator.clipboard.writeText(raw);
+      prompt('Скопируй этот код:', raw);
+    }
+
+    function pasteBackup() {
+      const raw = prompt('Вставь код резервной копии:');
+      if (!raw) return;
+      try {
+        const obj = JSON.parse(raw);
+        if (obj.accounts && obj.txs) { state = obj; saveData(); renderAll(); alert('Данные успешно восстановлены!'); }
+      } catch(e) { alert('Неверный формат кода'); }
     }
 
     loadData();
