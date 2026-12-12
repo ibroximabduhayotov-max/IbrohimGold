@@ -35,8 +35,9 @@
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; }
     .dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; }
-    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .brand span { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .sync-badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 600; }
 
     .card { background: var(--card); border: 1px solid var(--gold-border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
     .hero-card { background: linear-gradient(155deg, #1E190D 0%, #121217 65%, #1A150A 100%); border-color: rgba(245, 200, 76, 0.42); }
@@ -106,17 +107,29 @@
     .cal-day.has-tx { border-color: var(--gold-border); }
     .cal-day.sel { background: var(--gold-grad); color: #09090B; font-weight: 700; }
     .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 13px; }
+    .key-box { background: #0B0B0F; border: 1px dashed var(--gold); border-radius: 12px; padding: 11px; text-align: center; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 18px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold-hi); margin: 8px 0; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <button class="icon-btn" onclick="openModal('drawerModal')">☰</button>
-    <div class="brand">👑 <span>Gold Finance</span></div>
+    <div class="brand" onclick="openTool('cloud')">👑 <span>Gold Finance</span> <span class="sync-badge" id="syncBadge">☁️</span></div>
     <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
   </div>
 
   <!-- 1. ГЛАВНАЯ -->
   <div id="tab-home" class="tab active">
+    <div id="linkBanner" class="card" style="display:none;border-color:var(--gold)">
+      <div class="row-between" style="margin-bottom:6px">
+        <strong style="font-size:14px;color:var(--gold-hi)">🔗 Связать с Telegram-ботом</strong>
+        <span class="muted" style="cursor:pointer;padding:2px 6px" onclick="dismissLinkBanner()">✕</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">
+        Введи ключ из бота (команда <b>/key</b>), чтобы записи из Telegram за доли секунды появлялись здесь.
+      </div>
+      <button class="pill-gold" style="width:100%;padding:9px" onclick="openTool('cloud')">Ввести ключ GF-XXXX-XXXX</button>
+    </div>
+
     <div class="card hero-card">
       <div class="row-between">
         <span class="muted">Общий баланс</span>
@@ -268,6 +281,9 @@
   <div id="tab-more" class="tab">
     <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
 
+    <div class="list-row" onclick="openTool('cloud')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong>Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
+    </div>
     <div class="list-row" onclick="openTool('calendar')">
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📅</div><div><strong>Календарь</strong><div class="muted">Транзакции и календарь в одном месте</div></div></div><span class="gold-txt">›</span>
     </div>
@@ -287,7 +303,7 @@
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💳</div><div><strong>Карты лояльности</strong><div class="muted">Бонусные карты магазинов в одном месте</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('backup')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">⇅</div><div><strong>Импорт или экспорт данных</strong><div class="muted">Перенос между Telegram и экраном «Домой»</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">⇅</div><div><strong>Резервная копия JSON</strong><div class="muted">Экспорт или импорт файла данных вручную</div></div></div><span class="gold-txt">›</span>
     </div>
   </div>
 
@@ -425,17 +441,18 @@
         <strong style="font-size:18px;color:var(--gold-hi)">👑 Меню</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
+      <div class="list-row" onclick="closeModals();openTool('cloud')"><span>🔑 Ключ и синхронизация</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span>💳 Счета и валюты</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();setBudget()"><span>🎯 Месячный бюджет</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();fetchLiveRates(true)"><span>💱 Обновить курс ЦБ РУз</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия JSON</span><span class="gold-txt">›</span></div>
       <div class="card" style="margin-top:16px">
         <strong style="font-size:13px;color:var(--gold-hi)">📲 Добавить на экран «Домой»</strong>
         <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.45">
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v3.3 (Black & Gold)</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v4.0 (Cloud Sync)</div>
     </div>
   </div>
 
@@ -457,7 +474,10 @@
     };
     const CHART_COLORS = ['#F5C84C','#3B82F6','#22C55E','#EF4444','#A855F7','#F97316','#14B8A6'];
 
+    let walletKey = '';
     let state = {
+      walletKey: '',
+      updatedAt: 0,
       hideBal: false,
       rates: { UZS: 1, USD: 12138.78, RUB: 146.66, EUR: 13146.00 },
       rateMeta: {
@@ -487,6 +507,7 @@
     let debtDir = 'out';
     let showArchivedDebts = false;
     let calDay = new Date().getDate();
+    let isSyncing = false;
 
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
     function fmtRate(n) {
@@ -495,6 +516,114 @@
       return parts.join(',');
     }
     function toUZS(amt, cur) { return amt * (state.rates[cur] || 1); }
+
+    function setSyncStatus(ok, label) {
+      const b = document.getElementById('syncBadge');
+      if (!b) return;
+      b.textContent = label || (ok ? '☁️' : '⏳');
+      b.style.color = ok ? 'var(--green)' : 'var(--gold-hi)';
+    }
+
+    function dismissLinkBanner() {
+      localStorage.setItem('gf_banner_dismissed', '1');
+      document.getElementById('linkBanner').style.display = 'none';
+    }
+
+    async function pushCloud() {
+      if (!walletKey || isSyncing) return;
+      isSyncing = true;
+      setSyncStatus(false, '↻');
+      try {
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: walletKey, state })
+        });
+        const data = await res.json();
+        if (data.ok && data.updatedAt) {
+          state.updatedAt = data.updatedAt;
+          localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+          setSyncStatus(true, '☁️');
+        }
+      } catch (e) {
+        setSyncStatus(false, '!');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullCloud(silent = true) {
+      if (!walletKey || isSyncing) return;
+      try {
+        const res = await fetch(`/api/sync?key=${encodeURIComponent(walletKey)}`);
+        const data = await res.json();
+        if (data.ok && data.state) {
+          const cloud = data.state;
+          const localHasData = (state.txs && state.txs.length > 0) || (state.debts && state.debts.length > 0);
+          const cloudHasData = (cloud.txs && cloud.txs.length > 0) || (cloud.debts && cloud.debts.length > 0);
+
+          if (!cloudHasData && localHasData) {
+            await pushCloud();
+          } else if ((cloud.updatedAt || 0) > (state.updatedAt || 0)) {
+            state = Object.assign(state, cloud);
+            state.walletKey = walletKey;
+            localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+            renderAll();
+          }
+          setSyncStatus(true, '☁️');
+        }
+      } catch (e) {
+        if (!silent) alert('Ошибка связи с облаком');
+      }
+    }
+
+    async function initCloudWallet() {
+      const params = new URLSearchParams(window.location.search);
+      const urlKey = (params.get('key') || '').trim().toUpperCase();
+      const savedKey = (localStorage.getItem('gf_wallet_key') || '').trim().toUpperCase();
+      const tgUserId = tg?.initDataUnsafe?.user?.id;
+
+      if (/^GF-\d{4}-\d{4}$/.test(urlKey)) {
+        walletKey = urlKey;
+        localStorage.setItem('gf_wallet_key', walletKey);
+        localStorage.setItem('gf_linked_done', '1');
+        await pullCloud(true);
+        return;
+      }
+
+      if (tgUserId) {
+        try {
+          const res = await fetch(`/api/tg-auth?tg_id=${tgUserId}`);
+          const data = await res.json();
+          if (data.ok && data.walletKey) {
+            walletKey = data.walletKey;
+            localStorage.setItem('gf_wallet_key', walletKey);
+            localStorage.setItem('gf_linked_done', '1');
+            await pullCloud(true);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      if (/^GF-\d{4}-\d{4}$/.test(savedKey)) {
+        walletKey = savedKey;
+        await pullCloud(true);
+      } else {
+        try {
+          const res = await fetch('/api/new-wallet', { method: 'POST' });
+          const data = await res.json();
+          if (data.ok && data.walletKey) {
+            walletKey = data.walletKey;
+            localStorage.setItem('gf_wallet_key', walletKey);
+            await pushCloud();
+          }
+        } catch (e) {}
+      }
+
+      if (!tgUserId && !localStorage.getItem('gf_linked_done') && !localStorage.getItem('gf_banner_dismissed')) {
+        document.getElementById('linkBanner').style.display = 'block';
+      }
+    }
 
     async function fetchLiveRates(manual = false) {
       const btn = document.getElementById('ratesRefreshBtn');
@@ -515,30 +644,33 @@
       }
     }
 
-    function loadData() {
+    async function loadData() {
       try {
         const local = localStorage.getItem('gf_gold_v3');
         if (local) state = Object.assign(state, JSON.parse(local));
-      } catch(e) {}
-      if (tg && tg.CloudStorage) {
-        tg.CloudStorage.getItem('gf_gold_v3', (err, val) => {
-          if (!err && val) {
-            try { state = Object.assign(state, JSON.parse(val)); } catch(e) {}
-          }
-          renderAll();
-          fetchLiveRates(false);
-        });
-      } else {
-        renderAll();
-        fetchLiveRates(false);
-      }
+      } catch (e) {}
+      renderAll();
+      await initCloudWallet();
+      renderAll();
+      fetchLiveRates(false);
     }
 
     function saveData() {
+      state.walletKey = walletKey;
+      state.updatedAt = Date.now();
       const raw = JSON.stringify(state);
       localStorage.setItem('gf_gold_v3', raw);
       if (tg && tg.CloudStorage) tg.CloudStorage.setItem('gf_gold_v3', raw);
+      pushCloud();
     }
+
+    setInterval(() => {
+      if (!document.hidden && walletKey) pullCloud(true);
+    }, 4000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && walletKey) pullCloud(true);
+    });
 
     function getAccBalances() {
       const map = {};
@@ -607,6 +739,9 @@
     }
 
     function renderAll() {
+      const moreSub = document.getElementById('moreKeySub');
+      if (moreSub) moreSub.textContent = walletKey ? `Ключ: ${walletKey}` : 'Синхронизация и перенос на новый телефон';
+
       const bals = getAccBalances();
       let totalUzs = 0, activeAccs = 0;
       state.accounts.forEach(a => {
@@ -1008,7 +1143,23 @@
       closeModals();
       const title = document.getElementById('toolTitle');
       const body = document.getElementById('toolBody');
-      if (name === 'split') {
+      if (name === 'cloud') {
+        title.textContent = '🔑 Облачный кабинет и ключ';
+        body.innerHTML = `
+          <div class="card">
+            <div class="muted">Твой личный ключ кошелька:</div>
+            <div class="key-box" id="curKeyDisplay">${walletKey || 'Загрузка...'}</div>
+            <button class="btn-gold" onclick="copyWalletKey()">Скопировать ключ</button>
+          </div>
+          <div class="card">
+            <strong style="font-size:14px;display:block;margin-bottom:6px">Войти по другому ключу</strong>
+            <div class="muted" style="font-size:12px;margin-bottom:8px">
+              Вставь ключ из Telegram-бота (<b>/key</b>) или со старого телефона, чтобы открыть свой кошелёк здесь.
+            </div>
+            <input type="text" id="switchKeyInput" placeholder="GF-XXXX-XXXX" autocapitalize="characters" />
+            <button class="btn-dark" onclick="switchWalletByKey()">Подключить кошелёк</button>
+          </div>`;
+      } else if (name === 'split') {
         title.textContent = '🧾 Gold Split — разделить счёт';
         body.innerHTML = `
           <input type="number" id="spTotal" placeholder="Общая сумма счёта (UZS)" oninput="calcSplit()" />
@@ -1035,13 +1186,44 @@
         title.textContent = '💳 Карты лояльности';
         renderLoyaltyTool(body);
       } else if (name === 'backup') {
-        title.textContent = '⇅ Импорт и экспорт данных';
+        title.textContent = '⇅ Резервная копия JSON';
         body.innerHTML = `
-          <p class="muted" style="margin-bottom:10px">Скопируй код данных из Telegram и вставь в приложении на экране «Домой» (или наоборот), чтобы перенести все записи.</p>
-          <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">Скопировать код резервной копии</button>
-          <button class="btn-dark" onclick="pasteBackup()">Вставить код и восстановить</button>`;
+          <p class="muted" style="margin-bottom:10px">Дополнительный локальный архив данных в текстовом виде.</p>
+          <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">Скопировать JSON-архив</button>
+          <button class="btn-dark" onclick="pasteBackup()">Восстановить из JSON</button>`;
       }
       openModal('toolModal');
+    }
+
+    function copyWalletKey() {
+      if (!walletKey) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(walletKey);
+      alert(`Ключ ${walletKey} скопирован!`);
+    }
+
+    async function switchWalletByKey() {
+      const k = (document.getElementById('switchKeyInput').value || '').trim().toUpperCase();
+      if (!/^GF-\d{4}-\d{4}$/.test(k)) return alert('Введи ключ в формате GF-XXXX-XXXX');
+      try {
+        const res = await fetch(`/api/sync?key=${encodeURIComponent(k)}`);
+        const data = await res.json();
+        if (data.ok && data.state) {
+          walletKey = k;
+          localStorage.setItem('gf_wallet_key', walletKey);
+          localStorage.setItem('gf_linked_done', '1');
+          state = Object.assign(state, data.state);
+          state.walletKey = walletKey;
+          localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+          document.getElementById('linkBanner').style.display = 'none';
+          closeModals();
+          renderAll();
+          alert(`Кошелёк ${walletKey} успешно подключён!`);
+        } else {
+          alert('Кошелёк с таким ключом не найден. Проверь цифры в боте (/key).');
+        }
+      } catch (e) {
+        alert('Не удалось подключиться к серверу');
+      }
     }
 
     function calcSplit() {
@@ -1150,7 +1332,7 @@
       if (!raw) return;
       try {
         const obj = JSON.parse(raw);
-        if (obj.accounts && obj.txs) { state = obj; saveData(); renderAll(); alert('Данные успешно восстановлены!'); }
+        if (obj.accounts && obj.txs) { state = Object.assign(state, obj); saveData(); renderAll(); alert('Данные успешно восстановлены!'); }
       } catch(e) { alert('Неверный формат кода'); }
     }
 
