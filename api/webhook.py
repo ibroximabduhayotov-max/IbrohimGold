@@ -201,7 +201,7 @@ def fmt_num(n: float) -> str:
     return f"{round(n):,}".replace(",", " ")
 
 
-def _parse_amount(num_raw: str, mult_raw: str) -> float:
+def _parse_amount(num_raw: str, mult_raw: str = "") -> float:
     s = num_raw.replace(" ", "")
     if "," in s and "." in s:
         if s.rfind(".") > s.rfind(","):
@@ -218,21 +218,73 @@ def _parse_amount(num_raw: str, mult_raw: str) -> float:
     return val
 
 
+def _detect_subcat(cat: str, low: str) -> str:
+    if cat == "📱 Связь и подписки":
+        if re.search(r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)", low):
+            return "Яндекс Плюс"
+        if re.search(r"кинопоиск|kinopoisk", low):
+            return "Кинопоиск"
+        if re.search(r"netflix|нетфликс", low):
+            return "Netflix"
+        if re.search(r"youtube|ютуб|spotify|спотифай|apple\s*music", low):
+            return "YouTube / Музыка"
+        if re.search(r"telegram|телеграм|chatgpt|gpt|gemini|icloud", low):
+            return "Telegram / AI"
+        if re.search(r"вайфай|wi-?fi|домашн\w*\s*интернет|узонлайн|uzonline|sarkor|turon", low):
+            return "Интернет / Wi-Fi"
+        if re.search(r"сим|тариф|баланс|мобил|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс", low):
+            return "Сим-карта / Тариф"
+        return "Подписка / Тариф"
+    if cat == "🎓 Учёба":
+        if re.search(r"контракт|контакт\s+уч[её]б", low):
+            return "Контракт"
+        if re.search(r"ручк|тетрад|карандаш|блокнот|канцтовар|распечатк", low):
+            return "Канцтовары"
+    if cat == "🇨🇳 Китай и Карго":
+        if re.search(r"карго|cargo|доставк|вес", low):
+            return "Оплата карго"
+        return "Товар из Китая"
+    return ""
+
+
 def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
-    clean = re.sub(r"\*\d{4}", " ", text.strip())
-    m = re.search(
-        r"(?<!\d)(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d])",
-        clean,
+    raw_text = text.strip()
+    card_match = re.search(r"\*{1,4}(\d{4})", raw_text)
+    card_last4 = card_match.group(1) if card_match else ""
+
+    amt_field = re.search(
+        r"(?:Сумма|Summa|Miqdor)\s*:\s*(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)",
+        raw_text,
         re.IGNORECASE,
     )
-    if not m:
-        return None
 
-    num_val = _parse_amount(m.group(1), (m.group(2) or "").lower())
+    if amt_field:
+        num_val = _parse_amount(amt_field.group(1))
+        span_start, span_end = amt_field.span()
+    else:
+        no_bal = re.sub(
+            r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?\s*\d[\d\s.,]*",
+            " ",
+            raw_text,
+            flags=re.IGNORECASE,
+        )
+        sanitized = re.sub(r"\*{1,4}\d{4}", " ", no_bal)
+        sanitized = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", sanitized)
+        sanitized = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", sanitized)
+        m = re.search(
+            r"(?<!\d)(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d])",
+            sanitized,
+            re.IGNORECASE,
+        )
+        if not m:
+            return None
+        num_val = _parse_amount(m.group(1), (m.group(2) or "").lower())
+        span_start, span_end = 0, 0
+
     if num_val <= 0:
         return None
 
-    low = clean.lower()
+    low = raw_text.lower()
 
     if re.search(r"\$|usd|доллар|бакс", low):
         cur = "USD"
@@ -245,14 +297,14 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     is_bank_notif = bool(
         re.search(
-            r"\b(spisanie|списание|oplata|оплата|pokupka|покупка|popolnenie|пополнение|zachislenie|зачисление|uzcard|humo|card|karta|balans|ostatok|остаток)\b",
+            r"\b(spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|uzcard|humo|visauzum|card|karta|карта|balans|ostatok|остаток|доступно|qoldiq|miqdor|summa|сумма)\b",
             low,
         )
     )
 
-    is_inc = clean.startswith("+") or bool(
+    is_inc = raw_text.startswith("+") or bool(
         re.search(
-            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|popolnenie|пополнение|zachislenie|зачисление)\b",
+            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|popolnenie|пополнение|zachislenie|зачисление|kirimi|kirim)\b",
             low,
         )
     )
@@ -261,18 +313,24 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
     want_card = is_bank_notif or bool(
         re.search(r"\b(карт\w*|uzcard|humo|visa|mastercard|безнал\w*|терминал\w*)\b", low)
     )
-    want_cash = bool(re.search(r"\b(налич\w*|кеш|кэш|нал)\b", low))
+    want_cash = bool(re.search(r"\b(налич\w*|кеш|кэш|нал)\b", low)) and not is_bank_notif
 
     chosen_acc = None
-    for a in accounts:
-        aname = a.get("name", "").lower()
-        if a.get("cur") == cur:
-            if want_cash and "налич" in aname:
+    if card_last4:
+        for a in accounts:
+            if card_last4 in a.get("name", ""):
                 chosen_acc = a
                 break
-            if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa")):
-                chosen_acc = a
-                break
+    if not chosen_acc:
+        for a in accounts:
+            aname = a.get("name", "").lower()
+            if a.get("cur") == cur:
+                if want_cash and "налич" in aname:
+                    chosen_acc = a
+                    break
+                if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa", "hamkor", "tez", "uzum")):
+                    chosen_acc = a
+                    break
     if not chosen_acc:
         for a in accounts:
             if a.get("cur") == cur:
@@ -283,16 +341,43 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     if tx_type == "exp":
         cat_rules = [
-            ("🚕", "Транспорт", r"такси|яндекс|yandex|метро|автобус|bus|avtobus|atto|атто|toshshahartrans|бензин|проезд|транспорт|дорог|парковк"),
-            ("🍔", "Еда", r"еда|обед|ужин|завтрак|кофе|кафе|ресторан|продукт|хлеб|вода|чай|шаурм|плов|самс|корзинк|korzinka|макро|makro|хавас|havas|safia|evos|oqtepa|bellissimo|kfc"),
+            (
+                "📱",
+                "Связь и подписки",
+                r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)|кинопоиск|kinopoisk|netflix|нетфликс|абонент\w*|подписк\w*|тариф\w*|симк\w*|сим[\s-]*карт\w*|связь|баланс|мобил\w*|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс|вайфай|wi-?fi|интернет|узонлайн|uzonline|youtube\s*prem|ютуб\s*прем|spotify|телеграм\s*прем",
+            ),
+            (
+                "🎓",
+                "Учёба",
+                r"контракт\w*|контакт\s+уч[её]б\w*|учеб\w*|учёб\w*|универ\w*|институт\w*|курс\w*|книг\w*|тетрад\w*|ручк\w*|карандаш\w*|блокнот\w*|канцтовар\w*|распечатк\w*",
+            ),
+            (
+                "🇨🇳",
+                "Китай и Карго",
+                r"кита[йяею]\w*|карго|cargo|pinduoduo|пиндуодуо|taobao|таобао|aliexpress|алиэкспресс|посылк\w*",
+            ),
+            (
+                "👕",
+                "Одежда",
+                r"одежд\w*|обув\w*|куртк\w*|кроссовк\w*|ботинк\w*|туфл\w*|брюк\w*|штан\w*|джинс\w*|рубашк\w*|футболк\w*|свитер\w*|костюм\w*|шапк\w*|носк\w*",
+            ),
+            (
+                "🚕",
+                "Транспорт",
+                r"такси|яндекс|yandex|метро|автобус|bus|avtobus|atto|атто|toshshahartrans|бензин|проезд|транспорт|дорог|парковк",
+            ),
+            (
+                "🍔",
+                "Еда",
+                r"еда|обед|ужин|завтрак|перекус|кофе|кафе|ресторан|столов\w*|продукт\w*|хлеб\w*|нон|лепешк\w*|напит\w*|вода|сув|кол[ауы]|пепси|сок\w*|чай|шаурм\w*|плов|самс\w*|лагман|манты|бургер|пицц\w*|корзинк\w*|korzinka|макро|makro|хавас|havas|safia|evos|oqtepa|bellissimo|kfc",
+            ),
+            ("💸", "Переводы", r"\bp2p\b|perevod|перевод"),
             ("💳", "Оплата долга", r"долг|кредит|рассрочк"),
-            ("🏠", "Дом", r"дом|квартир|аренд|коммунал|свет|газ|интернет|вайфай|ремонт"),
-            ("👕", "Покупки", r"одежд|обув|покупк|магазин|телефон|техник|подарок|uzum"),
-            ("📱", "Связь", r"связь|баланс|сим|тариф|мобил|beeline|ucell|uzmobile|mobiuz"),
-            ("🎓", "Учёба", r"учеб|учёб|универ|контракт|курс|книг|тетрад"),
+            ("🏠", "Дом", r"дом|квартир|аренд|коммунал|свет|газ|ремонт|мебел|посуд"),
             ("💊", "Здоровье", r"аптек|лекарств|врач|больниц|здоров|стоматолог"),
+            ("🛍", "Покупки", r"покупк\w*|магазин|телефон|техник|подарок|uzum"),
         ]
-        ico, cat = "📦", "Прочее"
+        ico, cat = "🧩", "Прочее"
     else:
         cat_rules = [
             ("💼", "Зарплата", r"зарплат|зп"),
@@ -308,9 +393,23 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
             ico, cat = r_ico, r_cat
             break
 
-    note_txt = clean[: m.start()] + " " + clean[m.end() :]
+    subcat = _detect_subcat(cat, low) if tx_type == "exp" else ""
+
     note_txt = re.sub(
-        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|spisanie|списание|oplata|оплата|pokupka|покупка|popolnenie|пополнение|zachislenie|зачисление|balans|ostatok|остаток|uzcard|humo|card|karta|tashkent|uzb|на|за|по|в|из|со)\b",
+        r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?.*$",
+        "",
+        raw_text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if amt_field:
+        note_txt = note_txt[:span_start] + " " + note_txt[span_end:]
+    else:
+        note_txt = re.sub(r"\d[\d\s.,]*", " ", note_txt)
+    note_txt = re.sub(r"\*{1,4}\d{4}", " ", note_txt)
+    note_txt = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", note_txt)
+    note_txt = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", note_txt)
+    note_txt = re.sub(
+        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|miqdor|summa|сумма|uzcard|humo|card|karta|карта|tashkent|uzb|uz|на|за|по|в|из|со|и|типа|столько|то|суммы|либо)\b",
         " ",
         note_txt,
         flags=re.IGNORECASE,
@@ -319,6 +418,14 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
     note_txt = re.sub(r"\s+", " ", note_txt).strip()
     if note_txt:
         note_txt = note_txt[0].upper() + note_txt[1:]
+
+    if subcat:
+        if note_txt and subcat.lower() not in note_txt.lower():
+            final_note = f"{subcat} • {note_txt}"
+        else:
+            final_note = note_txt or subcat
+    else:
+        final_note = note_txt
 
     return {
         "id": int(time.time() * 1000),
@@ -330,7 +437,8 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
         "toAccId": "",
         "ico": ico,
         "cat": cat,
-        "note": note_txt,
+        "subcat": subcat,
+        "note": final_note,
         "date": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M"),
     }
 
@@ -374,10 +482,12 @@ async def cmd_start(message: types.Message):
         f"👑 **Добро пожаловать в Gold Finance!**\n\n"
         f"Твой личный облачный кабинет активирован.\n"
         f"🔑 **Ключ кошелька:** `{wallet_key}`\n\n"
-        f"✍️ **Быстрый учёт:** напиши сообщение или перешли уведомление о списании с карты:\n"
-        f"• `расход на такси 20.000 сум наличными`\n"
-        f"• `автобус 2500 карта`\n"
-        f"• `доход зарплата 5000000`",
+        f"✍️ **Примеры быстрого учёта:**\n"
+        f"• `контракт за учёбу 3500000 наличные`\n"
+        f"• `хлеб и напиток 15000`\n"
+        f"• `одежда куртка 450000 картой`\n"
+        f"• `карго Китай 85000`\n"
+        f"• `яндекс подписка 25000` или `тариф 45000`",
         reply_markup=wallet_kb(wallet_key),
         parse_mode="Markdown",
     )
@@ -388,7 +498,7 @@ async def cmd_key(message: types.Message):
     wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
     await message.answer(
         f"🔑 Твой личный ключ кошелька:\n`{wallet_key}`\n\n"
-        f"Нажми на него, чтобы скопировать и вставить в приложении на экране «Домой».",
+        f"Нажми на него, чтобы скопировать и вставить в приложении.",
         reply_markup=wallet_kb(wallet_key),
         parse_mode="Markdown",
     )
@@ -419,9 +529,10 @@ async def text_tx_handler(message: types.Message):
 
     if not parsed:
         await message.answer(
-            "Напиши сумму и назначение, например:\n"
-            "`автобус 2500 карта` или `такси 20.000 сум наличными`\n\n"
-            "Также можешь переслать сюда уведомление от банковского бота о списании.",
+            "Укажи сумму и назначение, например:\n"
+            "• `контракт за учёбу 3500000 наличные`\n"
+            "• `напиток и хлеб 12000`\n"
+            "• `яндекс подписка 25000 картой`",
             reply_markup=wallet_kb(wallet_key),
             parse_mode="Markdown",
         )
@@ -435,6 +546,7 @@ async def text_tx_handler(message: types.Message):
         "toAccId": "",
         "ico": parsed["ico"],
         "cat": parsed["cat"],
+        "subcat": parsed.get("subcat", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
@@ -443,11 +555,12 @@ async def text_tx_handler(message: types.Message):
 
     sign = "+" if parsed["type"] == "inc" else "-"
     title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
+    sub_tag = f" ({parsed['subcat']})" if parsed.get("subcat") else ""
     note_line = f"\n📝 Заметка: _{parsed['note']}_" if parsed["note"] else ""
 
     await message.answer(
         f"✅ **{title}!**\n"
-        f"{parsed['ico']} Категория: **{parsed['cat']}**\n"
+        f"{parsed['ico']} Категория: **{parsed['cat']}{sub_tag}**\n"
         f"💵 Сумма: **{sign}{fmt_num(parsed['amount'])} {parsed['accCur']}**\n"
         f"💳 Счёт: **{parsed['accName']}**"
         f"{note_line}",
@@ -513,6 +626,7 @@ async def api_sms(request: Request):
         "toAccId": "",
         "ico": parsed["ico"],
         "cat": parsed["cat"],
+        "subcat": parsed.get("subcat", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
