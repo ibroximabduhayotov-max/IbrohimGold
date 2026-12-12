@@ -1,26 +1,145 @@
-import json
 import os
-import struct
+import re
+import json
 import time
-import urllib.request
+import random
+import struct
 import zlib
+import asyncio
+import urllib.request
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from aiogram import Bot, Dispatcher, types
-from aiogram.filters import CommandStart
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import CommandStart, Command
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    WebAppInfo,
+    MenuButtonWebApp,
+    CallbackQuery,
+)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 APP_URL = "https://ibrohim-gold-dayx.vercel.app"
 HTML_PATH = Path(__file__).parent.parent / "app.html"
+
+REDIS_URL = (
+    os.getenv("KV_REST_API_URL")
+    or os.getenv("STORAGE_REST_API_URL")
+    or os.getenv("UPSTASH_REDIS_REST_URL")
+)
+REDIS_TOKEN = (
+    os.getenv("KV_REST_API_TOKEN")
+    or os.getenv("STORAGE_REST_API_TOKEN")
+    or os.getenv("UPSTASH_REDIS_REST_TOKEN")
+)
+
+TZ_TASHKENT = timezone(timedelta(hours=5))
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 app = FastAPI()
 
 _ICON_CACHE: bytes | None = None
-_RATES_CACHE: dict = {"ts": 0.0, "payload": None}
+_RATES_CACHE: dict | None = None
+
+
+def _redis_cmd_sync(cmd: list):
+    if not REDIS_URL or not REDIS_TOKEN:
+        return None
+    req = urllib.request.Request(
+        REDIS_URL,
+        data=json.dumps(cmd).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {REDIS_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+        return payload.get("result")
+
+
+async def redis_get(key: str):
+    return await asyncio.to_thread(_redis_cmd_sync, ["GET", key])
+
+
+async def redis_set(key: str, value: str):
+    return await asyncio.to_thread(_redis_cmd_sync, ["SET", key, value])
+
+
+def default_wallet_state(wallet_key: str) -> dict:
+    return {
+        "walletKey": wallet_key,
+        "updatedAt": int(time.time() * 1000),
+        "hideBal": False,
+        "rates": {"UZS": 1, "USD": 12138.78, "RUB": 146.66, "EUR": 13146.00},
+        "rateMeta": {
+            "USD": {"diff": "0", "date": ""},
+            "EUR": {"diff": "0", "date": ""},
+            "RUB": {"diff": "0", "date": ""},
+        },
+        "accounts": [
+            {"id": "a1", "name": "Наличные UZS", "cur": "UZS", "init": 0, "on": True},
+            {"id": "a2", "name": "Карта UZS", "cur": "UZS", "init": 0, "on": True},
+            {"id": "a3", "name": "Наличные USD", "cur": "USD", "init": 0, "on": True},
+            {"id": "a4", "name": "Наличные RUB", "cur": "RUB", "init": 0, "on": True},
+        ],
+        "txs": [],
+        "debts": [],
+        "goals": [],
+        "planned": [],
+        "loyalty": [],
+        "budget": 0,
+    }
+
+
+def generate_wallet_key() -> str:
+    return f"GF-{random.randint(1000, 9999)}-{random.randint(1000, 9999)}"
+
+
+async def get_or_create_tg_wallet_key(tg_id: int | str) -> str:
+    tg_map_key = f"gf:tg:{tg_id}"
+    existing = await redis_get(tg_map_key)
+    if existing and str(existing).startswith("GF-"):
+        return str(existing)
+    for _ in range(8):
+        candidate = generate_wallet_key()
+        if not await redis_get(f"gf:wallet:{candidate}"):
+            await redis_set(tg_map_key, candidate)
+            await redis_set(
+                f"gf:wallet:{candidate}",
+                json.dumps(default_wallet_state(candidate), ensure_ascii=False),
+            )
+            return candidate
+    fallback = generate_wallet_key()
+    await redis_set(tg_map_key, fallback)
+    return fallback
+
+
+async def load_wallet(wallet_key: str) -> dict:
+    raw = await redis_get(f"gf:wallet:{wallet_key}")
+    if raw:
+        try:
+            data = json.loads(raw)
+            data["walletKey"] = wallet_key
+            return data
+        except Exception:
+            pass
+    fresh = default_wallet_state(wallet_key)
+    await redis_set(f"gf:wallet:{wallet_key}", json.dumps(fresh, ensure_ascii=False))
+    return fresh
+
+
+async def save_wallet(wallet_key: str, data: dict) -> dict:
+    data["walletKey"] = wallet_key
+    data["updatedAt"] = int(time.time() * 1000)
+    await redis_set(f"gf:wallet:{wallet_key}", json.dumps(data, ensure_ascii=False))
+    return data
+
 
 def get_gold_icon_png() -> bytes:
     global _ICON_CACHE
@@ -41,69 +160,287 @@ def get_gold_icon_png() -> bytes:
                 raw.extend((9, 9, 11, 255))
 
     def chunk(tag: bytes, data: bytes) -> bytes:
-        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return (
+            struct.pack("!I", len(data))
+            + tag
+            + data
+            + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
 
     ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-    _ICON_CACHE = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+    _ICON_CACHE = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+        + chunk(b"IEND", b"")
+    )
     return _ICON_CACHE
 
-def fetch_cbu_rates(force: bool = False) -> dict:
-    now = time.time()
-    if not force and _RATES_CACHE["payload"] and (now - _RATES_CACHE["ts"] < 900):
-        return _RATES_CACHE["payload"]
 
-    rates = {"UZS": 1.0, "USD": 12140.0, "EUR": 13150.0, "RUB": 146.5}
-    diffs = {"USD": 0.0, "EUR": 0.0, "RUB": 0.0}
-    rate_date = ""
+def _fetch_cbu_sync() -> dict:
+    req = urllib.request.Request(
+        "https://cbu.uz/ru/arkhiv-kursov-valyut/json/",
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        items = json.loads(resp.read().decode("utf-8"))
+    rates = {"UZS": 1.0}
+    meta = {}
+    for item in items:
+        ccy = item.get("Ccy")
+        if ccy in ("USD", "EUR", "RUB"):
+            rates[ccy] = float(item.get("Rate", 0))
+            meta[ccy] = {
+                "diff": str(item.get("Diff", "0")),
+                "date": str(item.get("Date", "")),
+            }
+    return {"ok": True, "rates": rates, "meta": meta}
 
-    try:
-        req = urllib.request.Request(
-            "https://cbu.uz/ru/arkhiv-kursov-valyut/json/",
-            headers={"User-Agent": "Mozilla/5.0"}
+
+def fmt_num(n: float) -> str:
+    return f"{round(n):,}".replace(",", " ")
+
+
+def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
+    clean = text.strip()
+    m = re.search(
+        r"(?<!\d)(\d+(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d])",
+        clean,
+        re.IGNORECASE,
+    )
+    if not m:
+        return None
+
+    num_raw = m.group(1)
+    mult_raw = (m.group(2) or "").lower()
+
+    if re.search(r"[\s.,]\d{3}$", num_raw) and not re.search(r"[.,]\d{1,2}$", num_raw):
+        num_val = float(re.sub(r"[\s.,]", "", num_raw))
+    else:
+        num_val = float(num_raw.replace(" ", "").replace(",", "."))
+
+    if mult_raw:
+        num_val *= 1000.0
+    if num_val <= 0:
+        return None
+
+    low = clean.lower()
+
+    if re.search(r"\$|usd|доллар|бакс", low):
+        cur = "USD"
+    elif re.search(r"€|eur|евро", low):
+        cur = "EUR"
+    elif re.search(r"₽|rub|рубл", low):
+        cur = "RUB"
+    else:
+        cur = "UZS"
+
+    is_inc = clean.startswith("+") or bool(
+        re.search(
+            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*)\b",
+            low,
         )
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            items = json.loads(resp.read().decode("utf-8"))
-        for item in items:
-            ccy = item.get("Ccy")
-            if ccy in ("USD", "EUR", "RUB"):
-                rates[ccy] = float(item.get("Rate", rates[ccy]))
-                diffs[ccy] = float(item.get("Diff", 0.0))
-                if not rate_date:
-                    rate_date = item.get("Date", "")
-        payload = {"ok": True, "rates": rates, "diffs": diffs, "date": rate_date}
-        _RATES_CACHE["ts"] = now
-        _RATES_CACHE["payload"] = payload
-        return payload
-    except Exception:
-        if _RATES_CACHE["payload"]:
-            return _RATES_CACHE["payload"]
-        return {"ok": False, "rates": rates, "diffs": diffs, "date": rate_date}
+    )
+    tx_type = "inc" if is_inc else "exp"
+
+    want_card = bool(
+        re.search(r"\b(карт\w*|uzcard|humo|visa|mastercard|безнал\w*|терминал\w*)\b", low)
+    )
+    want_cash = bool(re.search(r"\b(налич\w*|кеш|кэш|нал)\b", low))
+
+    chosen_acc = None
+    for a in accounts:
+        aname = a.get("name", "").lower()
+        if a.get("cur") == cur:
+            if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa")):
+                chosen_acc = a
+                break
+            if want_cash and "налич" in aname:
+                chosen_acc = a
+                break
+    if not chosen_acc:
+        for a in accounts:
+            if a.get("cur") == cur:
+                chosen_acc = a
+                break
+    if not chosen_acc and accounts:
+        chosen_acc = accounts[0]
+
+    if tx_type == "exp":
+        cat_rules = [
+            ("🚕", "Транспорт", r"такси|яндекс|метро|автобус|бензин|проезд|транспорт|дорог|парковк"),
+            ("🍔", "Еда", r"еда|обед|ужин|завтрак|кофе|кафе|ресторан|продукт|хлеб|вода|чай|шаурм|плов|самс|корзинк|макро|хавас|safia"),
+            ("💳", "Оплата долга", r"долг|кредит|рассрочк"),
+            ("🏠", "Дом", r"дом|квартир|аренд|коммунал|свет|газ|интернет|вайфай|ремонт"),
+            ("👕", "Покупки", r"одежд|обув|покупк|магазин|телефон|техник|подарок"),
+            ("📱", "Связь", r"связь|баланс|сим|тариф|мобил|beeline|ucell|uzmobile|mobiuz"),
+            ("🎓", "Учёба", r"учеб|учёб|универ|контракт|курс|книг|тетрад"),
+            ("💊", "Здоровье", r"аптек|лекарств|врач|больниц|здоров|стоматолог"),
+        ]
+        ico, cat = "📦", "Прочее"
+    else:
+        cat_rules = [
+            ("💼", "Зарплата", r"зарплат|зп"),
+            ("🤝", "Аванс", r"аванс"),
+            ("💰", "Продажи", r"продаж|продал|клиент"),
+            ("🎁", "Подарок", r"подар"),
+            ("↩️", "Возврат", r"возврат|вернул"),
+        ]
+        ico, cat = "✨", "Другое"
+
+    for r_ico, r_cat, pattern in cat_rules:
+        if re.search(pattern, low):
+            ico, cat = r_ico, r_cat
+            break
+
+    note_txt = clean[: m.start()] + " " + clean[m.end() :]
+    note_txt = re.sub(
+        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|на|за|по|в|из|со)\b",
+        " ",
+        note_txt,
+        flags=re.IGNORECASE,
+    )
+    note_txt = re.sub(r"[\$€₽+\-.,:;!?]+", " ", note_txt)
+    note_txt = re.sub(r"\s+", " ", note_txt).strip()
+    if note_txt:
+        note_txt = note_txt[0].upper() + note_txt[1:]
+
+    return {
+        "id": int(time.time() * 1000),
+        "type": tx_type,
+        "amount": num_val,
+        "accId": chosen_acc["id"] if chosen_acc else "a1",
+        "accName": chosen_acc["name"] if chosen_acc else "Наличные UZS",
+        "accCur": chosen_acc["cur"] if chosen_acc else cur,
+        "toAccId": "",
+        "ico": ico,
+        "cat": cat,
+        "note": note_txt,
+        "date": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M"),
+    }
+
+
+def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            InlineKeyboardButton(
+                text="👑 Открыть Gold Finance",
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}"),
+            )
+        ]
+    ]
+    if undo_tx_id:
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="↩️ Отменить эту запись",
+                    callback_data=f"undo:{wallet_key}:{undo_tx_id}",
+                )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
 
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
     try:
         await bot.set_chat_menu_button(
             chat_id=message.chat.id,
-            menu_button=MenuButtonWebApp(text="Gold Finance", web_app=WebAppInfo(url=APP_URL))
+            menu_button=MenuButtonWebApp(
+                text="Gold Finance",
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}"),
+            ),
         )
     except Exception:
         pass
 
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="👑 Открыть Gold Finance", web_app=WebAppInfo(url=APP_URL))
-    ]])
     await message.answer(
-        "Добро пожаловать в **Gold Finance**!\nОткрой чёрно-золотой кошелёк кнопкой ниже или в меню слева:",
-        reply_markup=kb,
-        parse_mode="Markdown"
+        f"👑 **Добро пожаловать в Gold Finance!**\n\n"
+        f"Твой личный облачный кабинет активирован.\n"
+        f"🔑 **Ключ кошелька:** `{wallet_key}`\n"
+        f"_(Используй этот ключ, чтобы связать приложение на экране «Домой» iPhone или перенести данные на новый телефон)_\n\n"
+        f"✍️ **Быстрый учёт прямо в чате:** просто напиши сообщение:\n"
+        f"• `расход на такси 20.000 сум наличными`\n"
+        f"• `обед 45000 карта`\n"
+        f"• `доход зарплата 5000000`",
+        reply_markup=wallet_kb(wallet_key),
+        parse_mode="Markdown",
     )
 
-@dp.message()
-async def fallback_handler(message: types.Message):
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="👑 Открыть Gold Finance", web_app=WebAppInfo(url=APP_URL))
-    ]])
-    await message.answer("Управляй счетами, историей, долгами и бюджетом в приложении:", reply_markup=kb)
+
+@dp.message(Command("key"))
+async def cmd_key(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    await message.answer(
+        f"🔑 Твой личный ключ кошелька:\n`{wallet_key}`\n\n"
+        f"Нажми на него, чтобы скопировать и вставить в приложении на экране «Домой».",
+        reply_markup=wallet_kb(wallet_key),
+        parse_mode="Markdown",
+    )
+
+
+@dp.callback_query(F.data.startswith("undo:"))
+async def cb_undo(query: CallbackQuery):
+    parts = query.data.split(":")
+    if len(parts) != 3:
+        return await query.answer("Ошибка отмены")
+    _, wallet_key, tx_id_str = parts
+    wallet = await load_wallet(wallet_key)
+    before = len(wallet.get("txs", []))
+    wallet["txs"] = [t for t in wallet.get("txs", []) if str(t.get("id")) != tx_id_str]
+    if len(wallet["txs"]) < before:
+        await save_wallet(wallet_key, wallet)
+        await query.message.edit_text("🗑 **Операция отменена и удалена из кошелька.**", parse_mode="Markdown")
+        await query.answer("Удалено")
+    else:
+        await query.answer("Запись уже была удалена")
+
+
+@dp.message(F.text)
+async def text_tx_handler(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    wallet = await load_wallet(wallet_key)
+    parsed = parse_transaction_text(message.text, wallet.get("accounts", []))
+
+    if not parsed:
+        await message.answer(
+            "Напиши сумму и назначение, например:\n"
+            "`расход на такси 20.000 сум наличными`\n\n"
+            "Или открой кошелёк кнопкой ниже:",
+            reply_markup=wallet_kb(wallet_key),
+            parse_mode="Markdown",
+        )
+        return
+
+    tx_record = {
+        "id": parsed["id"],
+        "type": parsed["type"],
+        "amount": parsed["amount"],
+        "accId": parsed["accId"],
+        "toAccId": "",
+        "ico": parsed["ico"],
+        "cat": parsed["cat"],
+        "note": parsed["note"],
+        "date": parsed["date"],
+    }
+    wallet.setdefault("txs", []).insert(0, tx_record)
+    await save_wallet(wallet_key, wallet)
+
+    sign = "+" if parsed["type"] == "inc" else "-"
+    title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
+    note_line = f"\n📝 Заметка: _{parsed['note']}_" if parsed["note"] else ""
+
+    await message.answer(
+        f"✅ **{title}!**\n"
+        f"{parsed['ico']} Категория: **{parsed['cat']}**\n"
+        f"💵 Сумма: **{sign}{fmt_num(parsed['amount'])} {parsed['accCur']}**\n"
+        f"💳 Счёт: **{parsed['accName']}**"
+        f"{note_line}",
+        reply_markup=wallet_kb(wallet_key, undo_tx_id=parsed["id"]),
+        parse_mode="Markdown",
+    )
+
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/app", response_class=HTMLResponse)
@@ -112,29 +449,96 @@ async def web_app():
         return HTML_PATH.read_text(encoding="utf-8")
     return "<h1>Файл app.html не найден</h1>"
 
+
+@app.get("/api/tg-auth")
+async def api_tg_auth(tg_id: str):
+    if not tg_id or not tg_id.isdigit():
+        return JSONResponse({"ok": False, "error": "invalid tg_id"}, status_code=400)
+    wallet_key = await get_or_create_tg_wallet_key(tg_id)
+    wallet = await load_wallet(wallet_key)
+    return {"ok": True, "walletKey": wallet_key, "state": wallet}
+
+
+@app.post("/api/new-wallet")
+async def api_new_wallet():
+    for _ in range(8):
+        candidate = generate_wallet_key()
+        if not await redis_get(f"gf:wallet:{candidate}"):
+            fresh = default_wallet_state(candidate)
+            await save_wallet(candidate, fresh)
+            return {"ok": True, "walletKey": candidate, "state": fresh}
+    fallback = generate_wallet_key()
+    fresh = default_wallet_state(fallback)
+    await save_wallet(fallback, fresh)
+    return {"ok": True, "walletKey": fallback, "state": fresh}
+
+
+@app.get("/api/sync")
+async def api_sync_get(key: str):
+    clean_key = (key or "").strip().upper()
+    if not re.match(r"^GF-\d{4}-\d{4}$", clean_key):
+        return JSONResponse({"ok": False, "error": "invalid key"}, status_code=400)
+    raw = await redis_get(f"gf:wallet:{clean_key}")
+    if not raw:
+        return JSONResponse({"ok": False, "error": "not found"}, status_code=404)
+    return {"ok": True, "state": json.loads(raw)}
+
+
+@app.post("/api/sync")
+async def api_sync_post(request: Request):
+    body = await request.json()
+    clean_key = (body.get("key") or "").strip().upper()
+    incoming = body.get("state")
+    if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not isinstance(incoming, dict):
+        return JSONResponse({"ok": False, "error": "bad payload"}, status_code=400)
+    saved = await save_wallet(clean_key, incoming)
+    return {"ok": True, "updatedAt": saved["updatedAt"]}
+
+
 @app.get("/api/rates")
-async def get_rates(force: int = 0):
-    return JSONResponse(fetch_cbu_rates(force=bool(force)))
+async def get_rates():
+    global _RATES_CACHE
+    now = time.time()
+    if _RATES_CACHE and (now - _RATES_CACHE["ts"] < 1800):
+        return _RATES_CACHE["data"]
+    try:
+        data = await asyncio.to_thread(_fetch_cbu_sync)
+        _RATES_CACHE = {"ts": now, "data": data}
+        return data
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
 
 @app.get("/manifest.json")
 async def manifest():
-    return JSONResponse({
-        "name": "Gold Finance",
-        "short_name": "Gold Finance",
-        "start_url": "/",
-        "display": "standalone",
-        "background_color": "#09090B",
-        "theme_color": "#09090B",
-        "icons": [{"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]
-    })
+    return JSONResponse(
+        {
+            "name": "Gold Finance",
+            "short_name": "Gold Finance",
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": "#09090B",
+            "theme_color": "#09090B",
+            "icons": [
+                {
+                    "src": "/apple-touch-icon.png",
+                    "sizes": "180x180",
+                    "type": "image/png",
+                }
+            ],
+        }
+    )
+
 
 @app.get("/apple-touch-icon.png")
 async def apple_icon():
     return Response(content=get_gold_icon_png(), media_type="image/png")
 
+
 @app.get("/health")
 async def health():
-    return {"ok": True}
+    return {"ok": True, "redis": bool(REDIS_URL and REDIS_TOKEN)}
+
 
 @app.post("/api/webhook")
 async def telegram_webhook(request: Request):
