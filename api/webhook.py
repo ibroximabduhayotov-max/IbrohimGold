@@ -90,6 +90,7 @@ def default_wallet_state(wallet_key: str) -> dict:
         ],
         "txs": [],
         "debts": [],
+        "deletedIds": [],
         "goals": [],
         "planned": [],
         "loyalty": [],
@@ -126,6 +127,7 @@ async def load_wallet(wallet_key: str) -> dict:
         try:
             data = json.loads(raw)
             data["walletKey"] = wallet_key
+            data.setdefault("deletedIds", [])
             return data
         except Exception:
             pass
@@ -134,9 +136,29 @@ async def load_wallet(wallet_key: str) -> dict:
     return fresh
 
 
-async def save_wallet(wallet_key: str, data: dict) -> dict:
+async def save_wallet(wallet_key: str, data: dict, existing: dict | None = None) -> dict:
+    del_set = set(str(x) for x in data.get("deletedIds", []))
+    if existing:
+        del_set.update(str(x) for x in existing.get("deletedIds", []))
+    # Если запись была восстановлена через кнопку «Отменить», её ID уже убран из incoming deletedIds
+    active_ids = {str(t.get("id")) for t in data.get("txs", [])} | {
+        str(d.get("id")) for d in data.get("debts", [])
+    }
+    if existing:
+        existing_ids = {str(t.get("id")) for t in existing.get("txs", [])} | {
+            str(d.get("id")) for d in existing.get("debts", [])
+        }
+        # Удаляем из del_set только то, что явно восстановил свежий клиент
+        if int(data.get("updatedAt") or 0) >= int(existing.get("updatedAt") or 0):
+            restored = active_ids - existing_ids
+            del_set -= restored
+
+    data["deletedIds"] = list(del_set)[-500:]
+    data["txs"] = [t for t in data.get("txs", []) if str(t.get("id")) not in del_set]
+    data["debts"] = [d for d in data.get("debts", []) if str(d.get("id")) not in del_set]
     data["walletKey"] = wallet_key
-    data["updatedAt"] = int(time.time() * 1000)
+    now_ms = int(time.time() * 1000)
+    data["updatedAt"] = max(now_ms, int(data.get("updatedAt") or 0))
     await redis_set(f"gf:wallet:{wallet_key}", json.dumps(data, ensure_ascii=False))
     return data
 
@@ -219,7 +241,7 @@ def _parse_amount(num_raw: str, mult_raw: str = "") -> float:
 
 
 def _detect_subcat(cat: str, low: str) -> str:
-    if cat == "📱 Связь и подписки":
+    if cat == "Связь и подписки":
         if re.search(r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)", low):
             return "Яндекс Плюс"
         if re.search(r"кинопоиск|kinopoisk", low):
@@ -235,12 +257,12 @@ def _detect_subcat(cat: str, low: str) -> str:
         if re.search(r"сим|тариф|баланс|мобил|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс", low):
             return "Сим-карта / Тариф"
         return "Подписка / Тариф"
-    if cat == "🎓 Учёба":
+    if cat == "Учёба":
         if re.search(r"контракт|контакт\s+уч[её]б", low):
             return "Контракт"
         if re.search(r"ручк|тетрад|карандаш|блокнот|канцтовар|распечатк", low):
-            return "Канцтовары"
-    if cat == "🇨🇳 Китай и Карго":
+            return "Тетрадь и ручка"
+    if cat == "Китай и Карго":
         if re.search(r"карго|cargo|доставк|вес", low):
             return "Оплата карго"
         return "Товар из Китая"
@@ -513,8 +535,11 @@ async def cb_undo(query: CallbackQuery):
     wallet = await load_wallet(wallet_key)
     before = len(wallet.get("txs", []))
     wallet["txs"] = [t for t in wallet.get("txs", []) if str(t.get("id")) != tx_id_str]
+    del_ids = set(str(x) for x in wallet.get("deletedIds", []))
+    del_ids.add(tx_id_str)
+    wallet["deletedIds"] = list(del_ids)[-500:]
     if len(wallet["txs"]) < before:
-        await save_wallet(wallet_key, wallet)
+        await save_wallet(wallet_key, wallet, existing=wallet)
         await query.message.edit_text("🗑 **Операция отменена и удалена из кошелька.**", parse_mode="Markdown")
         await query.answer("Удалено")
     else:
@@ -551,7 +576,7 @@ async def text_tx_handler(message: types.Message):
         "date": parsed["date"],
     }
     wallet.setdefault("txs", []).insert(0, tx_record)
-    await save_wallet(wallet_key, wallet)
+    await save_wallet(wallet_key, wallet, existing=wallet)
 
     sign = "+" if parsed["type"] == "inc" else "-"
     title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
@@ -631,7 +656,7 @@ async def api_sms(request: Request):
         "date": parsed["date"],
     }
     wallet.setdefault("txs", []).insert(0, tx_record)
-    await save_wallet(clean_key, wallet)
+    await save_wallet(clean_key, wallet, existing=wallet)
     return {"ok": True, "tx": tx_record}
 
 
@@ -643,7 +668,9 @@ async def api_sync_get(key: str):
     raw = await redis_get(f"gf:wallet:{clean_key}")
     if not raw:
         return JSONResponse({"ok": False, "error": "not found"}, status_code=404)
-    return {"ok": True, "state": json.loads(raw)}
+    data = json.loads(raw)
+    data.setdefault("deletedIds", [])
+    return {"ok": True, "state": data}
 
 
 @app.post("/api/sync")
@@ -653,8 +680,19 @@ async def api_sync_post(request: Request):
     incoming = body.get("state")
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not isinstance(incoming, dict):
         return JSONResponse({"ok": False, "error": "bad payload"}, status_code=400)
-    saved = await save_wallet(clean_key, incoming)
-    return {"ok": True, "updatedAt": saved["updatedAt"]}
+
+    raw_existing = await redis_get(f"gf:wallet:{clean_key}")
+    existing = json.loads(raw_existing) if raw_existing else None
+
+    if existing:
+        ex_ts = int(existing.get("updatedAt") or 0)
+        in_ts = int(incoming.get("updatedAt") or 0)
+        # Если пришёл устаревший снимок из второго окна — не даём затереть актуальное состояние
+        if in_ts and ex_ts and in_ts < ex_ts:
+            return {"ok": True, "stale": True, "state": existing, "updatedAt": ex_ts}
+
+    saved = await save_wallet(clean_key, incoming, existing=existing)
+    return {"ok": True, "updatedAt": saved["updatedAt"], "state": saved}
 
 
 @app.get("/api/rates")
