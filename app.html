@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Gold Finance" />
   <meta name="theme-color" content="#09090B" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>Gold Finance</title>
@@ -39,7 +42,7 @@
     .dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; }
     .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .brand span { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .sync-badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 600; }
+    .sync-badge { font-size: 10px; padding: 3px 8px; border-radius: 99px; background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 600; cursor: pointer; }
 
     .card { background: var(--card); border: 1px solid var(--gold-border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
     .hero-card { background: linear-gradient(155deg, #1E190D 0%, #121217 65%, #1A150A 100%); border-color: rgba(245, 200, 76, 0.42); }
@@ -71,7 +74,6 @@
 
     .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card2); border-radius: 12px; padding: 3px; margin: 10px 0 12px; border: 1px solid var(--gold-border); gap: 3px; }
     .seg-3 { grid-template-columns: repeat(3, 1fr); }
-    .seg-4 { grid-template-columns: repeat(4, 1fr); }
     .seg button { background: none; border: none; color: var(--muted); padding: 8px 4px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .seg button.active { background: var(--gold-grad); color: #09090B; }
 
@@ -99,7 +101,7 @@
 
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: flex-end; z-index: 60; }
     .modal.open { display: flex; }
-    .sheet { background: #111116; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
+    .sheet { background: #111116; width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
     .drawer-modal { align-items: stretch; justify-content: flex-start; }
     .drawer { background: #101015; width: 84%; max-width: 330px; height: 100%; padding: calc(18px + env(safe-area-inset-top)) 16px 24px; border-right: 1px solid var(--gold-border); overflow-y: auto; }
     .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); font-size: 15px; cursor: pointer; flex-shrink: 0; }
@@ -114,8 +116,14 @@
     .btn-danger { width: 100%; background: rgba(239, 68, 68, 0.16); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.45); padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
     .cats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
-    .cat-chip { background: var(--card2); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 9px 4px; border-radius: 11px; font-size: 12px; text-align: center; cursor: pointer; user-select: none; }
+    .cat-chip { background: var(--card2); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 9px 4px; border-radius: 11px; font-size: 11.5px; text-align: center; cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cat-chip.active { border-color: var(--gold-hi); background: rgba(245, 200, 76, 0.18); color: var(--gold-hi); font-weight: 700; }
+
+    .subcats-box { background: rgba(245, 200, 76, 0.06); border: 1px solid var(--gold-border); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+    .subcats-flex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .sub-chip { background: var(--card2); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 6px 10px; border-radius: 99px; font-size: 12px; cursor: pointer; }
+    .sub-chip.active { background: var(--gold-grad); color: #09090B; border-color: var(--gold-hi); font-weight: 700; }
+
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 10px; }
     .cal-day { background: var(--card2); border-radius: 10px; padding: 8px 2px; font-size: 12px; border: 1px solid transparent; cursor: pointer; }
     .cal-day.has-tx { border-color: var(--gold-border); }
@@ -123,7 +131,6 @@
     .empty { text-align: center; color: var(--muted); padding: 22px 10px; font-size: 13px; }
     .key-box { background: #0B0B0F; border: 1px dashed var(--gold); border-radius: 12px; padding: 11px; text-align: center; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 18px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold-hi); margin: 8px 0; }
 
-    /* СТАТИСТИКА И ДИАГРАММЫ */
     .diag-card { background: linear-gradient(145deg, #1D180C 0%, #14141A 100%); border: 1px solid rgba(245, 200, 76, 0.4); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
     .diag-item { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; line-height: 1.4; margin-top: 8px; }
     .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 156px; padding: 18px 2px 4px; border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -135,11 +142,9 @@
     .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 6px; font-weight: 600; }
     .bar-col.peak .bar-lbl { color: var(--gold-hi); }
 
-    /* МГНОВЕННЫЙ TOAST С ОТМЕНОЙ */
     .toast { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 432px; margin: 0 auto; background: #1E1D24; border: 1px solid var(--gold); border-radius: 14px; padding: 11px 14px; display: none; justify-content: space-between; align-items: center; z-index: 80; box-shadow: 0 10px 28px rgba(0,0,0,0.85); font-size: 13px; }
     .toast.show { display: flex; }
 
-    /* КОНВЕРТЕР БИРЖИ */
     .fx-conv { background: var(--card2); border-radius: 14px; padding: 10px; margin-top: 10px; border: 1px solid rgba(245, 200, 76, 0.18); }
     .fx-row { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 8px; }
     .fx-row input, .fx-row select { margin-bottom: 6px; padding: 10px; font-size: 15px; }
@@ -150,7 +155,7 @@
 <body>
   <div class="topbar">
     <button class="icon-btn" onclick="openModal('drawerModal')">☰</button>
-    <div class="brand" onclick="openTool('cloud')">👑 <span>Gold Finance</span> <span class="sync-badge" id="syncBadge">☁️</span></div>
+    <div class="brand" onclick="openTool('cloud')">👑 <span>Gold Finance</span> <span class="sync-badge" id="syncBadge" onclick="event.stopPropagation();manualSyncNow()">☁️</span></div>
     <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
   </div>
 
@@ -266,7 +271,7 @@
       <div class="row-between">
         <div>
           <strong style="font-size:15px">📊 Статистика и диагностика</strong>
-          <div class="muted" style="margin-top:3px">Диаграммы по дням недели, месяцам, годам и долгам</div>
+          <div class="muted" style="margin-top:3px">Диаграммы по дням недели, месяцам, годам и подпискам</div>
         </div>
         <span class="gold-txt">›</span>
       </div>
@@ -302,7 +307,7 @@
         <button class="icon-btn" onclick="openModal('filterModal')">⚙️</button>
       </div>
     </div>
-    <input type="text" id="searchInput" placeholder="Поиск по описанию или категории..." style="display:none" oninput="renderHistory()" />
+    <input type="text" id="searchInput" placeholder="Поиск по описанию, подписке или категории..." style="display:none" oninput="renderHistory()" />
 
     <div class="row-between" style="margin-bottom:10px">
       <button class="icon-btn" onclick="cycleMonth(-1)">‹</button>
@@ -380,6 +385,11 @@
       <strong style="font-size:15px;display:block;margin-bottom:8px" id="statsBreakdownTitle">Структура по категориям</strong>
       <div id="statsBreakdownList"></div>
     </div>
+
+    <div class="card" id="statsSubcatCard" style="display:none">
+      <strong style="font-size:15px;display:block;margin-bottom:8px">📱 Внутри «Связь и подписки»</strong>
+      <div id="statsSubcatList"></div>
+    </div>
   </div>
 
   <!-- 5. ЕЩЁ -->
@@ -387,7 +397,7 @@
     <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
 
     <div class="list-row" onclick="switchTab('stats')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong>Статистика и диагностика</strong><div class="muted">Анализ по дням недели, месяцам, годам и долгам</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong>Статистика и диагностика</strong><div class="muted">Анализ по дням недели, месяцам, годам и подпискам</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('cloud')">
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong>Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
@@ -467,8 +477,12 @@
       <div id="txCatWrap">
         <div class="muted" style="margin-bottom:6px">Выберите категорию *</div>
         <div class="cats-grid" id="txCatsGrid"></div>
+        <div class="subcats-box" id="txSubcatsBox" style="display:none">
+          <div class="muted" style="font-size:11px;color:var(--gold-hi)" id="txSubcatsTitle">Уточните внутри категории:</div>
+          <div class="subcats-flex" id="txSubcatsGrid"></div>
+        </div>
       </div>
-      <input type="text" id="txNote" placeholder="Описание (например, напиток в магазине)" />
+      <input type="text" id="txNote" placeholder="Комментарий (например, хлеб и напиток)" />
       <input type="datetime-local" id="txDate" />
       <button class="btn-gold" id="txSaveBtn" onclick="saveTx()">Создать</button>
     </div>
@@ -578,7 +592,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.0</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.3</div>
     </div>
   </div>
 
@@ -593,15 +607,47 @@
 
     const CATS = {
       exp: [
-        { i: '🍔', n: 'Еда' }, { i: '🚕', n: 'Транспорт' }, { i: '💳', n: 'Оплата долга' },
-        { i: '🏠', n: 'Дом' }, { i: '👕', n: 'Покупки' }, { i: '📱', n: 'Связь' },
-        { i: '🎓', n: 'Учёба' }, { i: '💊', n: 'Здоровье' }, { i: '📦', n: 'Прочее' }
+        { i: '🍔', n: 'Еда' },
+        { i: '🚕', n: 'Транспорт' },
+        { i: '🎓', n: 'Учёба' },
+        { i: '👕', n: 'Одежда' },
+        { i: '🇨🇳', n: 'Китай и Карго' },
+        { i: '📱', n: 'Связь и подписки' },
+        { i: '🏠', n: 'Дом' },
+        { i: '💳', n: 'Оплата долга' },
+        { i: '💊', n: 'Здоровье' },
+        { i: '🛍', n: 'Покупки' },
+        { i: '💇‍♂️', n: 'Уход и спорт' },
+        { i: '🧩', n: 'Прочее' }
       ],
       inc: [
         { i: '💼', n: 'Зарплата' }, { i: '🤝', n: 'Аванс' }, { i: '💰', n: 'Продажи' },
         { i: '🎁', n: 'Подарок' }, { i: '↩️', n: 'Возврат' }, { i: '✨', n: 'Другое' }
       ]
     };
+
+    const SUBCATS = {
+      'Связь и подписки': [
+        { i: '📶', n: 'Сим-карта / Тариф' },
+        { i: '🌐', n: 'Интернет / Wi-Fi' },
+        { i: '🟡', n: 'Яндекс Плюс' },
+        { i: '🎬', n: 'Кинопоиск' },
+        { i: '🍿', n: 'Netflix' },
+        { i: '▶️', n: 'YouTube / Музыка' },
+        { i: '💎', n: 'Telegram / AI' },
+        { i: '🔄', n: 'Другая подписка' }
+      ],
+      'Учёба': [
+        { i: '📄', n: 'Контракт' },
+        { i: '📓', n: 'Тетрадь и ручка' },
+        { i: '📚', n: 'Книги / Курсы' }
+      ],
+      'Китай и Карго': [
+        { i: '📦', n: 'Товар из Китая' },
+        { i: '🚚', n: 'Оплата карго' }
+      ]
+    };
+
     const CHART_COLORS = ['#F5C84C','#3B82F6','#22C55E','#EF4444','#A855F7','#F97316','#14B8A6'];
 
     let walletKey = '';
@@ -623,6 +669,7 @@
       ],
       txs: [],
       debts: [],
+      deletedIds: [],
       goals: [],
       planned: [],
       loyalty: [],
@@ -635,18 +682,17 @@
     let chartMode = 'exp';
     let txType = 'exp';
     let selCat = CATS.exp[0];
+    let selSubcat = '';
     let debtDir = 'out';
     let showArchivedDebts = false;
     let calDay = new Date().getDate();
 
-    // Состояние статистики
-    let statsMetric = 'exp';   // 'exp' | 'inc' | 'debt'
-    let statsPeriod = 'dow';   // 'dow' | 'month' | 'year'
+    let statsMetric = 'exp';
+    let statsPeriod = 'dow';
     let statsYear = new Date().getFullYear();
     let statsMonth = new Date().getMonth();
     let statsSelBucket = null;
 
-    // Защита от гонки запросов и дублей
     let isSyncing = false;
     let pushQueued = false;
     let pushTimer = null;
@@ -667,6 +713,13 @@
       return parts.join(',');
     }
     function toUZS(amt, cur) { return amt * (state.rates[cur] || 1); }
+
+    function applyDeletedIds() {
+      const del = new Set((state.deletedIds || []).map(String));
+      if (!del.size) return;
+      state.txs = (state.txs || []).filter(t => !del.has(String(t.id)));
+      state.debts = (state.debts || []).filter(d => !del.has(String(d.id)));
+    }
 
     function showToast(text, undoFn) {
       const bar = document.getElementById('toastBar');
@@ -699,13 +752,27 @@
       document.getElementById('linkBanner').style.display = 'none';
     }
 
-    function schedulePushCloud() {
+    async function manualSyncNow() {
       if (!walletKey) return;
-      if (pushTimer) clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => {
+      setSyncStatus(false, '↻');
+      await pullCloud(false);
+      showToast('Синхронизировано с облаком');
+    }
+
+    function schedulePushCloud(immediate = false) {
+      if (!walletKey) return;
+      if (pushTimer) {
+        clearTimeout(pushTimer);
         pushTimer = null;
+      }
+      if (immediate) {
         pushCloud();
-      }, 300);
+      } else {
+        pushTimer = setTimeout(() => {
+          pushTimer = null;
+          pushCloud();
+        }, 120);
+      }
     }
 
     async function pushCloud() {
@@ -720,12 +787,20 @@
       try {
         const res = await fetch('/api/sync', {
           method: 'POST',
+          cache: 'no-store',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ key: walletKey, state })
         });
         const data = await res.json();
-        if (data.ok && data.updatedAt) {
-          if (!pushQueued) {
+        if (data.ok) {
+          if (data.stale && data.state && !pushQueued) {
+            state = Object.assign(state, data.state);
+            state.walletKey = walletKey;
+            applyDeletedIds();
+            localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+            renderAll();
+          } else if (data.updatedAt && !pushQueued) {
             state.updatedAt = data.updatedAt;
             localStorage.setItem('gf_gold_v3', JSON.stringify(state));
           }
@@ -746,21 +821,32 @@
       if (!walletKey || isSyncing || pushQueued || pushTimer) return;
       const reqStart = Date.now();
       try {
-        const res = await fetch(`/api/sync?key=${encodeURIComponent(walletKey)}`);
+        const res = await fetch(`/api/sync?key=${encodeURIComponent(walletKey)}&_t=${reqStart}`, {
+          cache: 'no-store'
+        });
         const data = await res.json();
         if (lastLocalMutation > reqStart || isSyncing || pushQueued) return;
         if (data.ok && data.state) {
           const cloud = data.state;
-          const localHasData = (state.txs && state.txs.length > 0) || (state.debts && state.debts.length > 0);
-          const cloudHasData = (cloud.txs && cloud.txs.length > 0) || (cloud.debts && cloud.debts.length > 0);
+          const cloudUpdated = Number(cloud.updatedAt || 0);
+          const localUpdated = Number(state.updatedAt || 0);
 
-          if (!cloudHasData && localHasData) {
+          if (cloudUpdated === 0 && localUpdated > 0) {
             await pushCloud();
-          } else if ((cloud.updatedAt || 0) > (state.updatedAt || 0)) {
+          } else if (cloudUpdated > localUpdated) {
             state = Object.assign(state, cloud);
             state.walletKey = walletKey;
+            applyDeletedIds();
             localStorage.setItem('gf_gold_v3', JSON.stringify(state));
             renderAll();
+          } else if (Array.isArray(cloud.deletedIds) && cloud.deletedIds.length) {
+            const mergedDel = new Set([...(state.deletedIds || []).map(String), ...cloud.deletedIds.map(String)]);
+            if (mergedDel.size > (state.deletedIds || []).length) {
+              state.deletedIds = Array.from(mergedDel).slice(-500);
+              applyDeletedIds();
+              localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+              renderAll();
+            }
           }
           setSyncStatus(true, '☁️');
         }
@@ -785,7 +871,7 @@
 
       if (tgUserId) {
         try {
-          const res = await fetch(`/api/tg-auth?tg_id=${tgUserId}`);
+          const res = await fetch(`/api/tg-auth?tg_id=${tgUserId}&_t=${Date.now()}`, { cache: 'no-store' });
           const data = await res.json();
           if (data.ok && data.walletKey) {
             walletKey = data.walletKey;
@@ -802,7 +888,7 @@
         await pullCloud(true);
       } else {
         try {
-          const res = await fetch('/api/new-wallet', { method: 'POST' });
+          const res = await fetch('/api/new-wallet', { method: 'POST', cache: 'no-store' });
           const data = await res.json();
           if (data.ok && data.walletKey) {
             walletKey = data.walletKey;
@@ -821,7 +907,7 @@
       const btn = document.getElementById('ratesRefreshBtn');
       if (btn) btn.textContent = '...';
       try {
-        const res = await fetch('/api/rates');
+        const res = await fetch(`/api/rates?_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.ok && data.rates) {
           const changed =
@@ -834,7 +920,7 @@
           renderHeroOnly();
           if (changed) {
             localStorage.setItem('gf_gold_v3', JSON.stringify(state));
-            schedulePushCloud();
+            schedulePushCloud(false);
           }
           if (manual) showToast('Курсы ЦБ РУз обновлены');
         }
@@ -848,7 +934,10 @@
     async function loadData() {
       try {
         const local = localStorage.getItem('gf_gold_v3');
-        if (local) state = Object.assign(state, JSON.parse(local));
+        if (local) {
+          state = Object.assign(state, JSON.parse(local));
+          applyDeletedIds();
+        }
       } catch (e) {}
       renderAll();
       await initCloudWallet();
@@ -856,21 +945,27 @@
       fetchLiveRates(false);
     }
 
-    function saveData() {
+    function saveData(immediate = false) {
+      applyDeletedIds();
       lastLocalMutation = Date.now();
       state.walletKey = walletKey;
       state.updatedAt = lastLocalMutation;
-      const raw = JSON.stringify(state);
-      localStorage.setItem('gf_gold_v3', raw);
-      schedulePushCloud();
+      localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+      schedulePushCloud(immediate);
     }
 
     setInterval(() => {
       if (!document.hidden && walletKey) pullCloud(true);
-    }, 6000);
+    }, 3000);
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && walletKey) pullCloud(true);
+    });
+    window.addEventListener('focus', () => {
+      if (walletKey) pullCloud(true);
+    });
+    window.addEventListener('pageshow', () => {
+      if (walletKey) pullCloud(true);
     });
 
     function getAccBalances() {
@@ -906,7 +1001,7 @@
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 
-    function toggleHide() { state.hideBal = !state.hideBal; saveData(); renderHeroOnly(); }
+    function toggleHide() { state.hideBal = !state.hideBal; saveData(true); renderHeroOnly(); }
 
     function cycleMonth(step) {
       selMonth += step;
@@ -1052,6 +1147,8 @@
     }
 
     function renderDonut() {
+      document.getElementById('catTabExp').classList.toggle('active', chartMode === 'exp');
+      document.getElementById('catTabInc').classList.toggle('active', chartMode === 'inc');
       const area = document.getElementById('donutArea');
       const items = monthTxs().filter(t => t.type === chartMode);
       const map = {};
@@ -1098,6 +1195,7 @@
       const btn = document.getElementById('txSaveBtn');
       if (btn) btn.disabled = false;
       selCat = null;
+      selSubcat = '';
       setTxType(type);
       openModal('txModal');
     }
@@ -1109,7 +1207,10 @@
       document.getElementById('txAccTo').style.display = t === 'trf' ? 'block' : 'none';
       document.getElementById('txCatWrap').style.display = t === 'trf' ? 'none' : 'block';
       if (t !== 'trf') {
-        if (!CATS[t].some(c => c.n === selCat?.n)) selCat = CATS[t][0];
+        if (!CATS[t].some(c => c.n === selCat?.n)) {
+          selCat = CATS[t][0];
+          selSubcat = '';
+        }
         renderTxCats();
       }
     }
@@ -1121,8 +1222,37 @@
         const b = document.createElement('div');
         b.className = 'cat-chip' + (c.n === selCat.n ? ' active' : '');
         b.textContent = `${c.i} ${c.n}`;
-        b.onclick = () => { selCat = c; renderTxCats(); };
+        b.onclick = () => {
+          selCat = c;
+          selSubcat = '';
+          renderTxCats();
+        };
         g.appendChild(b);
+      });
+      renderTxSubcats();
+    }
+
+    function renderTxSubcats() {
+      const box = document.getElementById('txSubcatsBox');
+      const grid = document.getElementById('txSubcatsGrid');
+      const subs = txType === 'exp' ? SUBCATS[selCat?.n] : null;
+      if (!subs || !subs.length) {
+        box.style.display = 'none';
+        grid.innerHTML = '';
+        return;
+      }
+      box.style.display = 'block';
+      document.getElementById('txSubcatsTitle').textContent = `Внутри «${selCat.n}» (необязательно):`;
+      grid.innerHTML = '';
+      subs.forEach(s => {
+        const chip = document.createElement('div');
+        chip.className = 'sub-chip' + (selSubcat === s.n ? ' active' : '');
+        chip.textContent = `${s.i} ${s.n}`;
+        chip.onclick = () => {
+          selSubcat = selSubcat === s.n ? '' : s.n;
+          renderTxSubcats();
+        };
+        grid.appendChild(chip);
       });
     }
 
@@ -1140,6 +1270,12 @@
 
       const fromAcc = state.accounts.find(a => a.id === accId);
       const toAcc = state.accounts.find(a => a.id === toAccId);
+      const rawNote = document.getElementById('txNote').value.trim();
+      let finalNote = rawNote;
+      if (txType === 'exp' && selSubcat) {
+        finalNote = rawNote ? `${selSubcat} • ${rawNote}` : selSubcat;
+      }
+
       state.txs.unshift({
         id: Date.now() + Math.floor(Math.random() * 1000),
         type: txType,
@@ -1148,10 +1284,11 @@
         toAccId: txType === 'trf' ? toAccId : '',
         ico: txType === 'trf' ? '⇄' : selCat.i,
         cat: txType === 'trf' ? `${fromAcc?.name} → ${toAcc?.name}` : selCat.n,
-        note: document.getElementById('txNote').value.trim(),
+        subcat: txType === 'exp' ? selSubcat : '',
+        note: finalNote,
         date: document.getElementById('txDate').value || new Date().toISOString()
       });
-      saveData();
+      saveData(true);
       closeModals();
       renderAll();
       showToast('Запись добавлена');
@@ -1178,7 +1315,7 @@
       let list = monthTxs().filter(t => {
         if (ft !== 'all' && t.type !== ft) return false;
         if (fa !== 'all' && t.accId !== fa) return false;
-        if (q && !(t.cat.toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
+        if (q && !(t.cat.toLowerCase().includes(q) || (t.subcat || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
         return true;
       });
 
@@ -1262,13 +1399,18 @@
       const idx = state.txs.findIndex(t => String(t.id) === String(id));
       if (idx === -1) return;
       const removed = state.txs[idx];
+      const strId = String(removed.id);
+      if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+      if (!state.deletedIds.includes(strId)) state.deletedIds.push(strId);
+      if (state.deletedIds.length > 500) state.deletedIds = state.deletedIds.slice(-500);
       state.txs.splice(idx, 1);
       closeModals();
-      saveData();
+      saveData(true);
       renderAll();
       showToast('Операция удалена', () => {
+        state.deletedIds = (state.deletedIds || []).filter(x => x !== strId);
         state.txs.splice(Math.min(idx, state.txs.length), 0, removed);
-        saveData();
+        saveData(true);
         renderAll();
         showToast('Запись восстановлена');
       });
@@ -1317,7 +1459,7 @@
         note: document.getElementById('dNote').value.trim(),
         closed: false
       });
-      saveData();
+      saveData(true);
       closeModals();
       renderAll();
       showToast('Долг добавлен');
@@ -1376,11 +1518,11 @@
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
       d.closed = true;
-      saveData();
+      saveData(true);
       renderAll();
       showToast(`Долг (${d.person}) закрыт`, () => {
         d.closed = false;
-        saveData();
+        saveData(true);
         renderAll();
         showToast('Возвращено в активные');
       });
@@ -1390,12 +1532,17 @@
       const idx = state.debts.findIndex(x => String(x.id) === String(id));
       if (idx === -1) return;
       const removed = state.debts[idx];
+      const strId = String(removed.id);
+      if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+      if (!state.deletedIds.includes(strId)) state.deletedIds.push(strId);
+      if (state.deletedIds.length > 500) state.deletedIds = state.deletedIds.slice(-500);
       state.debts.splice(idx, 1);
-      saveData();
+      saveData(true);
       renderAll();
       showToast(`Долг (${removed.person}) удалён`, () => {
+        state.deletedIds = (state.deletedIds || []).filter(x => x !== strId);
         state.debts.splice(Math.min(idx, state.debts.length), 0, removed);
-        saveData();
+        saveData(true);
         renderAll();
         showToast('Долг восстановлен');
       });
@@ -1445,7 +1592,6 @@
         navRow.style.display = 'none';
       }
 
-      // Собираем записи под выбранную метрику и период
       let rawItems = [];
       if (statsMetric === 'debt') {
         rawItems = state.debts.map(d => {
@@ -1483,13 +1629,12 @@
         return true;
       });
 
-      // Формируем столбцы (buckets)
       let buckets = [];
       if (statsPeriod === 'dow') {
         buckets = DOW_SHORT.map((lbl, idx) => ({ key: idx, lbl, full: DOW_FULL[idx], sum: 0, items: [] }));
         filtered.forEach(it => {
-          const jsDay = new Date(it.dateStr).getDay(); // 0=Вс .. 6=Сб
-          const monIdx = (jsDay + 6) % 7;              // 0=Пн .. 6=Вс
+          const jsDay = new Date(it.dateStr).getDay();
+          const monIdx = (jsDay + 6) % 7;
           buckets[monIdx].sum += it.uzs;
           buckets[monIdx].items.push(it);
         });
@@ -1521,12 +1666,10 @@
       const total = filtered.reduce((s, x) => s + x.uzs, 0);
       document.getElementById('statsTotalVal').textContent = `${fmt(total)} UZS`;
 
-      // Находим пик
       let peak = buckets[0];
       buckets.forEach(b => { if (b.sum > (peak?.sum || 0)) peak = b; });
       const maxVal = Math.max(1, peak?.sum || 0);
 
-      // Разбивка по категориям / людям
       const catMap = {};
       filtered.forEach(it => {
         if (!catMap[it.group]) catMap[it.group] = { name: it.group, ico: it.ico, sum: 0, count: 0 };
@@ -1535,7 +1678,6 @@
       });
       const catList = Object.values(catMap).sort((a, b) => b.sum - a.sum);
 
-      // Блок «Финансовый диагноз»
       const diagBox = document.getElementById('statsDiagnosisBox');
       const metricName = statsMetric === 'exp' ? 'расходов' : statsMetric === 'inc' ? 'доходов' : 'долгов';
       if (!total) {
@@ -1555,7 +1697,6 @@
         `;
       }
 
-      // Отрисовка столбчатой диаграммы
       const chartEl = document.getElementById('statsBarChart');
       chartEl.innerHTML = buckets.map(b => {
         const hPct = b.sum > 0 ? Math.max(8, Math.round((b.sum / maxVal) * 100)) : 4;
@@ -1569,7 +1710,6 @@
           </div>`;
       }).join('');
 
-      // Детали выбранного столбца
       const detBox = document.getElementById('statsBucketDetails');
       const hint = document.getElementById('statsBarHint');
       if (statsSelBucket !== null) {
@@ -1591,7 +1731,6 @@
         detBox.innerHTML = '';
       }
 
-      // Список категорий / контрагентов
       document.getElementById('statsBreakdownTitle').textContent = statsMetric === 'debt' ? 'Разбивка по людям' : 'Структура по категориям';
       const brList = document.getElementById('statsBreakdownList');
       if (!catList.length) {
@@ -1608,6 +1747,34 @@
               <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
             </div>`;
         }).join('');
+      }
+
+      const subCard = document.getElementById('statsSubcatCard');
+      const subListEl = document.getElementById('statsSubcatList');
+      const subItems = filtered.filter(it => it.group === 'Связь и подписки');
+      if (statsMetric === 'exp' && subItems.length > 0) {
+        const subMap = {};
+        let subTot = 0;
+        subItems.forEach(it => {
+          const label = it.raw?.subcat || (it.raw?.note ? it.raw.note.split('•')[0].trim() : 'Тариф / Подписка');
+          subMap[label] = (subMap[label] || 0) + it.uzs;
+          subTot += it.uzs;
+        });
+        const sortedSubs = Object.entries(subMap).sort((a, b) => b[1] - a[1]);
+        subCard.style.display = 'block';
+        subListEl.innerHTML = sortedSubs.map(([name, val]) => {
+          const pct = Math.round((val / Math.max(1, subTot)) * 100);
+          return `
+            <div style="margin-top:8px">
+              <div class="row-between" style="font-size:13px">
+                <span><strong>${name}</strong> <span class="muted">(${pct}%)</span></span>
+                <strong class="gold-txt">${fmt(val)} UZS</strong>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        }).join('');
+      } else {
+        subCard.style.display = 'none';
       }
     }
 
@@ -1650,7 +1817,7 @@
 
     function toggleAccOn(id) {
       const a = state.accounts.find(x => x.id === id);
-      if (a) { a.on = !a.on; saveData(); renderAll(); }
+      if (a) { a.on = !a.on; saveData(true); renderAll(); }
     }
 
     function addAccount() {
@@ -1665,7 +1832,7 @@
       });
       document.getElementById('newAccName').value = '';
       document.getElementById('newAccBal').value = '';
-      saveData(); renderAll();
+      saveData(true); renderAll();
       showToast('Счёт добавлен');
     }
 
@@ -1683,7 +1850,7 @@
     function applyBudgetModal() {
       const v = parseFloat(document.getElementById('budgetInputVal').value) || 0;
       state.budget = Math.max(0, v);
-      saveData();
+      saveData(true);
       closeModals();
       renderAll();
       showToast('Бюджет обновлён');
@@ -1758,7 +1925,7 @@
       const k = (document.getElementById('switchKeyInput').value || '').trim().toUpperCase();
       if (!/^GF-\d{4}-\d{4}$/.test(k)) return showToast('Формат ключа: GF-XXXX-XXXX');
       try {
-        const res = await fetch(`/api/sync?key=${encodeURIComponent(k)}`);
+        const res = await fetch(`/api/sync?key=${encodeURIComponent(k)}&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.ok && data.state) {
           walletKey = k;
@@ -1766,6 +1933,7 @@
           localStorage.setItem('gf_linked_done', '1');
           state = Object.assign(state, data.state);
           state.walletKey = walletKey;
+          applyDeletedIds();
           localStorage.setItem('gf_gold_v3', JSON.stringify(state));
           document.getElementById('linkBanner').style.display = 'none';
           closeModals();
@@ -1823,7 +1991,7 @@
       const target = parseFloat(document.getElementById('gTarget').value);
       if (!name || !target) return;
       state.goals.push({ id: Date.now(), name, target, saved: 0 });
-      saveData(); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
+      saveData(true); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
       showToast('Цель создана');
     }
 
@@ -1831,7 +1999,7 @@
       const g = state.goals.find(x => x.id === id);
       if (g && add > 0) {
         g.saved += add;
-        saveData();
+        saveData(true);
         renderAll();
         renderGoalsTool(document.getElementById('toolBody'));
         showToast(`+${fmt(add)} UZS в цель «${g.name}»`);
@@ -1851,13 +2019,13 @@
       const amount = parseFloat(document.getElementById('pAmt').value);
       if (!name || !amount) return;
       state.planned.push({ id: Date.now(), name, amount, date: document.getElementById('pDate').value });
-      saveData(); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
+      saveData(true); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
       showToast('Платёж запланирован');
     }
 
     function delPlanned(id) {
       state.planned = state.planned.filter(x => x.id !== id);
-      saveData(); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
+      saveData(true); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
     }
 
     function renderLoyaltyTool(body) {
@@ -1873,13 +2041,13 @@
       const code = document.getElementById('lCode').value.trim();
       if (!shop || !code) return;
       state.loyalty.push({ id: Date.now(), shop, code });
-      saveData(); renderLoyaltyTool(document.getElementById('toolBody'));
+      saveData(true); renderLoyaltyTool(document.getElementById('toolBody'));
       showToast('Карта сохранена');
     }
 
     function delLoyalty(id) {
       state.loyalty = state.loyalty.filter(x => x.id !== id);
-      saveData(); renderLoyaltyTool(document.getElementById('toolBody'));
+      saveData(true); renderLoyaltyTool(document.getElementById('toolBody'));
     }
 
     function copyBackup() {
@@ -1897,7 +2065,8 @@
         const obj = JSON.parse(raw);
         if (obj.accounts && obj.txs) {
           state = Object.assign(state, obj);
-          saveData();
+          applyDeletedIds();
+          saveData(true);
           closeModals();
           renderAll();
           showToast('Данные восстановлены');
