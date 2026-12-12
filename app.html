@@ -24,16 +24,18 @@
       --gold-border: rgba(245, 200, 76, 0.24);
       --green: #22C55E;
       --red: #EF4444;
+      --blue: #3B82F6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
       background: radial-gradient(circle at 50% -10%, rgba(212, 175, 55, 0.16), transparent 42%), var(--bg);
       color: var(--text);
-      padding: calc(12px + env(safe-area-inset-top)) 15px calc(104px + env(safe-area-inset-bottom));
+      padding: calc(12px + env(safe-area-inset-top)) 15px calc(108px + env(safe-area-inset-bottom));
       min-height: 100vh;
     }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; }
+    .icon-btn:active { transform: scale(0.95); }
     .dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; }
     .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .brand span { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -41,10 +43,11 @@
 
     .card { background: var(--card); border: 1px solid var(--gold-border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
     .hero-card { background: linear-gradient(155deg, #1E190D 0%, #121217 65%, #1A150A 100%); border-color: rgba(245, 200, 76, 0.42); }
-    .row-between { display: flex; justify-content: space-between; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 13px; }
     .bal-big { font-size: 30px; font-weight: 800; letter-spacing: -0.6px; margin: 6px 0 14px; background: linear-gradient(90deg, #FFF3B8, #F5C84C, #D4AF37); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .pill-gold { background: rgba(245, 200, 76, 0.14); border: 1px solid var(--gold-border); color: var(--gold-hi); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .pill-red { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: var(--red); padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
 
     .flow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
     .flow-box { background: var(--card2); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.05); }
@@ -56,6 +59,7 @@
 
     .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     .q-item { background: var(--card); border: 1px solid var(--gold-border); border-radius: 16px; padding: 11px 4px; text-align: center; cursor: pointer; }
+    .q-item:active { transform: scale(0.96); }
     .q-ico { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 10px; background: rgba(245, 200, 76, 0.12); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 16px; }
     .q-lbl { font-size: 11px; color: var(--text); font-weight: 500; }
 
@@ -65,8 +69,10 @@
     .acc-name { font-size: 12px; color: var(--muted); margin: 6px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .acc-sum { font-size: 14px; font-weight: 700; color: var(--gold-hi); }
 
-    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card2); border-radius: 12px; padding: 3px; margin: 10px 0 14px; border: 1px solid var(--gold-border); }
-    .seg button { background: none; border: none; color: var(--muted); padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card2); border-radius: 12px; padding: 3px; margin: 10px 0 12px; border: 1px solid var(--gold-border); gap: 3px; }
+    .seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg button { background: none; border: none; color: var(--muted); padding: 8px 4px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .seg button.active { background: var(--gold-grad); color: #09090B; }
 
     .donut-wrap { display: flex; align-items: center; gap: 14px; }
@@ -75,13 +81,14 @@
     .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 
     .list-row { background: var(--card2); border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+    .list-row:active { opacity: 0.85; }
     .badge-ico { width: 38px; height: 38px; border-radius: 12px; background: rgba(245, 200, 76, 0.12); border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
 
     .bar-bg { height: 7px; background: #23232C; border-radius: 99px; overflow: hidden; margin-top: 7px; }
-    .bar-fill { height: 100%; background: var(--gold-grad); border-radius: 99px; transition: width 0.3s; }
+    .bar-fill { height: 100%; background: var(--gold-grad); border-radius: 99px; }
 
     .dock-wrap { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
-    .dock { pointer-events: auto; width: 100%; max-width: 440px; background: rgba(18, 18, 24, 0.94); backdrop-filter: blur(18px); border: 1px solid rgba(245, 200, 76, 0.32); border-radius: 99px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,0.7); }
+    .dock { pointer-events: auto; width: 100%; max-width: 440px; background: rgba(18, 18, 24, 0.96); backdrop-filter: blur(14px); border: 1px solid rgba(245, 200, 76, 0.32); border-radius: 99px; padding: 6px 10px; display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,0.7); }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 99px; cursor: pointer; }
     .nav-btn.active { color: var(--gold-hi); background: rgba(245, 200, 76, 0.12); font-weight: 700; }
     .nav-ico { font-size: 17px; }
@@ -95,14 +102,17 @@
     .sheet { background: #111116; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
     .drawer-modal { align-items: stretch; justify-content: flex-start; }
     .drawer { background: #101015; width: 84%; max-width: 330px; height: 100%; padding: calc(18px + env(safe-area-inset-top)) 16px 24px; border-right: 1px solid var(--gold-border); overflow-y: auto; }
-    .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); font-size: 15px; cursor: pointer; }
-    input, select { width: 100%; max-width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); padding: 13px; border-radius: 13px; font-size: 15px; margin-bottom: 10px; outline: none; display: block; }
+    .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); font-size: 15px; cursor: pointer; flex-shrink: 0; }
+    input, select { width: 100%; max-width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); padding: 13px; border-radius: 13px; font-size: 16px; margin-bottom: 10px; outline: none; display: block; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 46px; }
     .date-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 2px; }
     .date-col { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-    .date-col input[type="date"] { padding: 11px 10px; font-size: 13px; margin-bottom: 8px; }
+    .date-col input[type="date"] { padding: 11px 10px; font-size: 14px; margin-bottom: 8px; }
     .btn-gold { width: 100%; background: var(--gold-grad); color: #09090B; border: none; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn-gold:disabled { opacity: 0.55; pointer-events: none; }
     .btn-dark { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--gold-border); padding: 13px; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-danger { width: 100%; background: rgba(239, 68, 68, 0.16); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.45); padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
     .cats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
     .cat-chip { background: var(--card2); border: 1px solid rgba(255,255,255,0.08); color: var(--text); padding: 9px 4px; border-radius: 11px; font-size: 12px; text-align: center; cursor: pointer; user-select: none; }
     .cat-chip.active { border-color: var(--gold-hi); background: rgba(245, 200, 76, 0.18); color: var(--gold-hi); font-weight: 700; }
@@ -110,8 +120,31 @@
     .cal-day { background: var(--card2); border-radius: 10px; padding: 8px 2px; font-size: 12px; border: 1px solid transparent; cursor: pointer; }
     .cal-day.has-tx { border-color: var(--gold-border); }
     .cal-day.sel { background: var(--gold-grad); color: #09090B; font-weight: 700; }
-    .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 13px; }
+    .empty { text-align: center; color: var(--muted); padding: 22px 10px; font-size: 13px; }
     .key-box { background: #0B0B0F; border: 1px dashed var(--gold); border-radius: 12px; padding: 11px; text-align: center; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 18px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold-hi); margin: 8px 0; }
+
+    /* СТАТИСТИКА И ДИАГРАММЫ */
+    .diag-card { background: linear-gradient(145deg, #1D180C 0%, #14141A 100%); border: 1px solid rgba(245, 200, 76, 0.4); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .diag-item { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; line-height: 1.4; margin-top: 8px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 156px; padding: 18px 2px 4px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; cursor: pointer; }
+    .bar-val { font-size: 9px; color: var(--muted); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .bar-stick { width: 100%; max-width: 28px; min-height: 4px; border-radius: 7px 7px 3px 3px; background: rgba(245, 200, 76, 0.35); transition: height 0.2s ease; }
+    .bar-col.peak .bar-stick { background: var(--gold-grad); box-shadow: 0 0 12px rgba(245, 200, 76, 0.35); }
+    .bar-col.sel .bar-stick { outline: 2px solid #FFF; }
+    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+    .bar-col.peak .bar-lbl { color: var(--gold-hi); }
+
+    /* МГНОВЕННЫЙ TOAST С ОТМЕНОЙ */
+    .toast { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 432px; margin: 0 auto; background: #1E1D24; border: 1px solid var(--gold); border-radius: 14px; padding: 11px 14px; display: none; justify-content: space-between; align-items: center; z-index: 80; box-shadow: 0 10px 28px rgba(0,0,0,0.85); font-size: 13px; }
+    .toast.show { display: flex; }
+
+    /* КОНВЕРТЕР БИРЖИ */
+    .fx-conv { background: var(--card2); border-radius: 14px; padding: 10px; margin-top: 10px; border: 1px solid rgba(245, 200, 76, 0.18); }
+    .fx-row { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 8px; }
+    .fx-row input, .fx-row select { margin-bottom: 6px; padding: 10px; font-size: 15px; }
+    .fx-res-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 12px; margin-top: 4px; }
+    .fx-pill { background: #121217; border-radius: 10px; padding: 7px 4px; border: 1px solid rgba(255,255,255,0.06); }
   </style>
 </head>
 <body>
@@ -129,7 +162,7 @@
         <span class="muted" style="cursor:pointer;padding:2px 6px" onclick="dismissLinkBanner()">✕</span>
       </div>
       <div class="muted" style="font-size:12px;margin-bottom:10px">
-        Введи ключ из бота (команда <b>/key</b>), чтобы записи из Telegram за доли секунды появлялись здесь.
+        Введи ключ из бота (команда <b>/key</b>), чтобы записи из Telegram сразу появлялись здесь.
       </div>
       <button class="pill-gold" style="width:100%;padding:9px" onclick="openTool('cloud')">Ввести ключ GF-XXXX-XXXX</button>
     </div>
@@ -172,7 +205,7 @@
       <div class="q-item" onclick="openTxForm('trf')"><div class="q-ico">⇄</div><div class="q-lbl">Перевод</div></div>
       <div class="q-item" onclick="openTxForm('exp')"><div class="q-ico">↗</div><div class="q-lbl">Расход</div></div>
       <div class="q-item" onclick="openTxForm('inc')"><div class="q-ico">↙</div><div class="q-lbl">Доход</div></div>
-      <div class="q-item" onclick="openDebtForm('out')"><div class="q-ico">🤝</div><div class="q-lbl">Новый долг</div></div>
+      <div class="q-item" onclick="switchTab('stats')"><div class="q-ico">📊</div><div class="q-lbl">Диагноз</div></div>
     </div>
 
     <div class="card">
@@ -186,7 +219,7 @@
     <div class="card">
       <div class="row-between">
         <strong style="font-size:16px">Категории</strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('history')">История</span>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('stats')">Статистика ›</span>
       </div>
       <div class="seg">
         <button id="catTabExp" class="active" onclick="setCatChart('exp')">Расход</button>
@@ -198,7 +231,7 @@
     <div class="card">
       <div class="row-between">
         <strong style="font-size:16px">Бюджеты</strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="setBudget()">Изменить</span>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openBudgetModal()">Изменить</span>
       </div>
       <div id="budgetCardBody" style="margin-top:8px"></div>
     </div>
@@ -206,12 +239,37 @@
     <div class="card">
       <div class="row-between" style="margin-bottom:6px">
         <div>
-          <strong style="font-size:16px">Курсы валют <span class="muted">ЦБ РУз</span></strong>
-          <div class="muted" id="ratesDateLabel" style="font-size:11px;margin-top:2px">Загрузка актуального курса...</div>
+          <strong style="font-size:16px">Биржа и курсы <span class="muted">ЦБ РУз</span></strong>
+          <div class="muted" id="ratesDateLabel" style="font-size:11px;margin-top:2px">Актуальный курс</div>
         </div>
-        <span class="gold-txt" id="ratesRefreshBtn" style="font-size:13px;cursor:pointer" onclick="fetchLiveRates(true)">Обновить ↻</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="pill-gold" style="padding:4px 9px;font-size:11px" onclick="toggleFxConv()">Конвертер</span>
+          <span class="gold-txt" id="ratesRefreshBtn" style="font-size:13px;cursor:pointer" onclick="fetchLiveRates(true)">↻</span>
+        </div>
       </div>
       <div id="ratesBody"></div>
+      <div class="fx-conv" id="fxConvBox" style="display:none">
+        <div class="fx-row">
+          <input type="number" id="fxAmt" inputmode="decimal" value="100" placeholder="Сумма" oninput="calcFxConv()" />
+          <select id="fxFrom" onchange="calcFxConv()">
+            <option value="USD">USD</option>
+            <option value="UZS">UZS</option>
+            <option value="EUR">EUR</option>
+            <option value="RUB">RUB</option>
+          </select>
+        </div>
+        <div class="fx-res-grid" id="fxResGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" onclick="switchTab('stats')" style="cursor:pointer">
+      <div class="row-between">
+        <div>
+          <strong style="font-size:15px">📊 Статистика и диагностика</strong>
+          <div class="muted" style="margin-top:3px">Диаграммы по дням недели, месяцам, годам и долгам</div>
+        </div>
+        <span class="gold-txt">›</span>
+      </div>
     </div>
 
     <div class="card" onclick="switchTab('debts')" style="cursor:pointer">
@@ -281,10 +339,56 @@
     <button class="btn-gold" style="margin-top:14px" onclick="openDebtForm('out')">+ Добавить долг</button>
   </div>
 
-  <!-- 4. ЕЩЁ -->
+  <!-- 4. СТАТИСТИКА И ДИАГНОСТИКА -->
+  <div id="tab-stats" class="tab">
+    <div class="row-between" style="margin-bottom:10px">
+      <strong style="font-size:20px">📊 Статистика</strong>
+      <button class="pill-gold" onclick="switchTab('home')">← На главную</button>
+    </div>
+
+    <div class="seg seg-3" style="margin-top:4px">
+      <button id="stMetricExp" class="active" onclick="setStatsMetric('exp')">Расходы</button>
+      <button id="stMetricInc" onclick="setStatsMetric('inc')">Доходы</button>
+      <button id="stMetricDebt" onclick="setStatsMetric('debt')">Долги</button>
+    </div>
+
+    <div class="seg seg-3" style="margin-top:0">
+      <button id="stPeriodDow" class="active" onclick="setStatsPeriod('dow')">Дни недели</button>
+      <button id="stPeriodMonth" onclick="setStatsPeriod('month')">По месяцам</button>
+      <button id="stPeriodYear" onclick="setStatsPeriod('year')">По годам</button>
+    </div>
+
+    <div class="row-between" id="stNavRow" style="margin-bottom:10px">
+      <button class="icon-btn" onclick="shiftStatsCursor(-1)">‹</button>
+      <strong id="stCursorLabel" class="gold-txt">Декабрь 2026</strong>
+      <button class="icon-btn" onclick="shiftStatsCursor(1)">›</button>
+    </div>
+
+    <div class="diag-card" id="statsDiagnosisBox"></div>
+
+    <div class="card">
+      <div class="row-between">
+        <strong style="font-size:15px" id="statsChartTitle">Активность по дням недели</strong>
+        <strong class="gold-txt" style="font-size:13px" id="statsTotalVal">0 UZS</strong>
+      </div>
+      <div class="bar-chart" id="statsBarChart"></div>
+      <div class="muted" id="statsBarHint" style="font-size:11px;margin-top:8px">Нажми на столбец, чтобы увидеть детали</div>
+      <div id="statsBucketDetails" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <strong style="font-size:15px;display:block;margin-bottom:8px" id="statsBreakdownTitle">Структура по категориям</strong>
+      <div id="statsBreakdownList"></div>
+    </div>
+  </div>
+
+  <!-- 5. ЕЩЁ -->
   <div id="tab-more" class="tab">
     <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
 
+    <div class="list-row" onclick="switchTab('stats')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong>Статистика и диагностика</strong><div class="muted">Анализ по дням недели, месяцам, годам и долгам</div></div></div><span class="gold-txt">›</span>
+    </div>
     <div class="list-row" onclick="openTool('cloud')">
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong>Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
     </div>
@@ -320,6 +424,12 @@
       <button class="nav-btn" id="nav-debts" onclick="switchTab('debts')"><span class="nav-ico">🤝</span>Долги</button>
       <button class="nav-btn" id="nav-more" onclick="switchTab('more')"><span class="nav-ico">⊞</span>Ещё</button>
     </div>
+  </div>
+
+  <!-- TOAST С ОТМЕНОЙ ДЕЙСТВИЯ -->
+  <div class="toast" id="toastBar">
+    <span id="toastText">Готово</span>
+    <button class="pill-gold" id="toastUndoBtn" style="display:none;padding:5px 10px">↩️ Отменить</button>
   </div>
 
   <!-- MODAL: ВЫБОР ДЕЙСТВИЯ ПО КНОПКЕ + -->
@@ -358,9 +468,20 @@
         <div class="muted" style="margin-bottom:6px">Выберите категорию *</div>
         <div class="cats-grid" id="txCatsGrid"></div>
       </div>
-      <input type="text" id="txNote" placeholder="Описание (например, обед с другом)" />
+      <input type="text" id="txNote" placeholder="Описание (например, напиток в магазине)" />
       <input type="datetime-local" id="txDate" />
-      <button class="btn-gold" onclick="saveTx()">Создать</button>
+      <button class="btn-gold" id="txSaveBtn" onclick="saveTx()">Создать</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ДЕТАЛИ И МГНОВЕННОЕ УДАЛЕНИЕ ТРАНЗАКЦИИ -->
+  <div class="modal" id="txDetailModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:12px">
+        <strong style="font-size:17px;color:var(--gold-hi)">Операция</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div id="txDetailBody"></div>
     </div>
   </div>
 
@@ -383,8 +504,8 @@
         <div class="date-col"><span class="muted" style="font-size:11px">От *</span><input type="date" id="dFrom" /></div>
         <div class="date-col"><span class="muted" style="font-size:11px">До (срок)</span><input type="date" id="dTo" /></div>
       </div>
-      <input type="text" id="dNote" placeholder="Описание (например, обед с другом)" />
-      <button class="btn-gold" onclick="saveDebt()">Создать</button>
+      <input type="text" id="dNote" placeholder="Описание" />
+      <button class="btn-gold" id="debtSaveBtn" onclick="saveDebt()">Создать</button>
     </div>
   </div>
 
@@ -398,7 +519,7 @@
       <div id="accountsManageList"></div>
       <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gold-border)">
         <strong style="font-size:14px;display:block;margin-bottom:8px">+ Добавить аккаунт</strong>
-        <input type="text" id="newAccName" placeholder="Название (например: Uzcard, Humo, Сейф)" />
+        <input type="text" id="newAccName" placeholder="Название (например: Hamkor *2206, Сейф)" />
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <select id="newAccCur"><option value="UZS">UZS</option><option value="USD">USD</option><option value="RUB">RUB</option><option value="EUR">EUR</option></select>
           <input type="number" id="newAccBal" placeholder="Начальный баланс" />
@@ -445,9 +566,10 @@
         <strong style="font-size:18px;color:var(--gold-hi)">👑 Меню</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
+      <div class="list-row" onclick="closeModals();switchTab('stats')"><span>📊 Статистика и диагностика</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();openTool('cloud')"><span>🔑 Ключ и синхронизация</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span>💳 Счета и валюты</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();setBudget()"><span>🎯 Месячный бюджет</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openBudgetModal()"><span>🎯 Месячный бюджет</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();fetchLiveRates(true)"><span>💱 Обновить курс ЦБ РУз</span><span class="gold-txt">›</span></div>
       <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия JSON</span><span class="gold-txt">›</span></div>
       <div class="card" style="margin-top:16px">
@@ -456,7 +578,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v4.1</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.0</div>
     </div>
   </div>
 
@@ -465,6 +587,10 @@
     if (tg) { tg.ready(); tg.expand(); }
 
     const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    const MONTHS_SHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+    const DOW_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+
     const CATS = {
       exp: [
         { i: '🍔', n: 'Еда' }, { i: '🚕', n: 'Транспорт' }, { i: '💳', n: 'Оплата долга' },
@@ -503,6 +629,7 @@
       budget: 0
     };
 
+    let activeTab = 'home';
     let selYear = new Date().getFullYear();
     let selMonth = new Date().getMonth();
     let chartMode = 'exp';
@@ -511,15 +638,54 @@
     let debtDir = 'out';
     let showArchivedDebts = false;
     let calDay = new Date().getDate();
+
+    // Состояние статистики
+    let statsMetric = 'exp';   // 'exp' | 'inc' | 'debt'
+    let statsPeriod = 'dow';   // 'dow' | 'month' | 'year'
+    let statsYear = new Date().getFullYear();
+    let statsMonth = new Date().getMonth();
+    let statsSelBucket = null;
+
+    // Защита от гонки запросов и дублей
     let isSyncing = false;
+    let pushQueued = false;
+    let pushTimer = null;
+    let lastLocalMutation = 0;
+    let saveLock = false;
+    let toastTimer = null;
 
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function fmtCompact(n) {
+      const a = Math.abs(n);
+      if (a >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + 'M';
+      if (a >= 1000) return Math.round(n / 1000) + 'k';
+      return Math.round(n).toString();
+    }
     function fmtRate(n) {
       const parts = Number(n).toFixed(2).split('.');
       parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
       return parts.join(',');
     }
     function toUZS(amt, cur) { return amt * (state.rates[cur] || 1); }
+
+    function showToast(text, undoFn) {
+      const bar = document.getElementById('toastBar');
+      const txt = document.getElementById('toastText');
+      const btn = document.getElementById('toastUndoBtn');
+      txt.textContent = text;
+      if (undoFn) {
+        btn.style.display = 'inline-block';
+        btn.onclick = () => {
+          bar.classList.remove('show');
+          undoFn();
+        };
+      } else {
+        btn.style.display = 'none';
+      }
+      bar.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => bar.classList.remove('show'), 4200);
+    }
 
     function setSyncStatus(ok, label) {
       const b = document.getElementById('syncBadge');
@@ -533,9 +699,23 @@
       document.getElementById('linkBanner').style.display = 'none';
     }
 
+    function schedulePushCloud() {
+      if (!walletKey) return;
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        pushCloud();
+      }, 300);
+    }
+
     async function pushCloud() {
-      if (!walletKey || isSyncing) return;
+      if (!walletKey) return;
+      if (isSyncing) {
+        pushQueued = true;
+        return;
+      }
       isSyncing = true;
+      pushQueued = false;
       setSyncStatus(false, '↻');
       try {
         const res = await fetch('/api/sync', {
@@ -545,22 +725,30 @@
         });
         const data = await res.json();
         if (data.ok && data.updatedAt) {
-          state.updatedAt = data.updatedAt;
-          localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+          if (!pushQueued) {
+            state.updatedAt = data.updatedAt;
+            localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+          }
           setSyncStatus(true, '☁️');
         }
       } catch (e) {
         setSyncStatus(false, '!');
       } finally {
         isSyncing = false;
+        if (pushQueued) {
+          pushQueued = false;
+          pushCloud();
+        }
       }
     }
 
     async function pullCloud(silent = true) {
-      if (!walletKey || isSyncing) return;
+      if (!walletKey || isSyncing || pushQueued || pushTimer) return;
+      const reqStart = Date.now();
       try {
         const res = await fetch(`/api/sync?key=${encodeURIComponent(walletKey)}`);
         const data = await res.json();
+        if (lastLocalMutation > reqStart || isSyncing || pushQueued) return;
         if (data.ok && data.state) {
           const cloud = data.state;
           const localHasData = (state.txs && state.txs.length > 0) || (state.debts && state.debts.length > 0);
@@ -577,7 +765,7 @@
           setSyncStatus(true, '☁️');
         }
       } catch (e) {
-        if (!silent) alert('Ошибка связи с облаком');
+        if (!silent) showToast('Ошибка связи с облаком');
       }
     }
 
@@ -631,20 +819,29 @@
 
     async function fetchLiveRates(manual = false) {
       const btn = document.getElementById('ratesRefreshBtn');
-      if (btn) btn.textContent = 'Загрузка...';
+      if (btn) btn.textContent = '...';
       try {
         const res = await fetch('/api/rates');
         const data = await res.json();
         if (data.ok && data.rates) {
+          const changed =
+            state.rates.USD !== data.rates.USD ||
+            state.rates.EUR !== data.rates.EUR ||
+            state.rates.RUB !== data.rates.RUB;
           state.rates = Object.assign(state.rates, data.rates);
           if (data.meta) state.rateMeta = Object.assign(state.rateMeta, data.meta);
-          saveData();
-          renderAll();
+          renderRatesOnly();
+          renderHeroOnly();
+          if (changed) {
+            localStorage.setItem('gf_gold_v3', JSON.stringify(state));
+            schedulePushCloud();
+          }
+          if (manual) showToast('Курсы ЦБ РУз обновлены');
         }
       } catch (e) {
-        if (manual) alert('Не удалось связаться с ЦБ РУз. Проверь интернет.');
+        if (manual) showToast('Не удалось обновить курс ЦБ');
       } finally {
-        if (btn) btn.textContent = 'Обновить ↻';
+        if (btn) btn.textContent = '↻';
       }
     }
 
@@ -660,17 +857,17 @@
     }
 
     function saveData() {
+      lastLocalMutation = Date.now();
       state.walletKey = walletKey;
-      state.updatedAt = Date.now();
+      state.updatedAt = lastLocalMutation;
       const raw = JSON.stringify(state);
       localStorage.setItem('gf_gold_v3', raw);
-      if (tg && tg.CloudStorage) tg.CloudStorage.setItem('gf_gold_v3', raw);
-      pushCloud();
+      schedulePushCloud();
     }
 
     setInterval(() => {
       if (!document.hidden && walletKey) pullCloud(true);
-    }, 4000);
+    }, 6000);
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && walletKey) pullCloud(true);
@@ -680,14 +877,14 @@
       const map = {};
       state.accounts.forEach(a => map[a.id] = Number(a.init) || 0);
       state.txs.forEach(t => {
-        if (t.type === 'inc' && map[t.accId] !== undefined) map[t.accId] += t.amount;
-        if (t.type === 'exp' && map[t.accId] !== undefined) map[t.accId] -= t.amount;
+        if (t.type === 'inc' && map[t.accId] !== undefined) map[t.accId] += Number(t.amount) || 0;
+        if (t.type === 'exp' && map[t.accId] !== undefined) map[t.accId] -= Number(t.amount) || 0;
         if (t.type === 'trf') {
-          if (map[t.accId] !== undefined) map[t.accId] -= t.amount;
+          if (map[t.accId] !== undefined) map[t.accId] -= Number(t.amount) || 0;
           if (map[t.toAccId] !== undefined) {
             const fromAcc = state.accounts.find(x => x.id === t.accId);
             const toAcc = state.accounts.find(x => x.id === t.toAccId);
-            const conv = fromAcc && toAcc ? (toUZS(t.amount, fromAcc.cur) / (state.rates[toAcc.cur] || 1)) : t.amount;
+            const conv = fromAcc && toAcc ? (toUZS(Number(t.amount) || 0, fromAcc.cur) / (state.rates[toAcc.cur] || 1)) : (Number(t.amount) || 0);
             map[t.toAccId] += conv;
           }
         }
@@ -696,17 +893,20 @@
     }
 
     function switchTab(name) {
+      activeTab = name;
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      document.getElementById('nav-' + name).classList.add('active');
+      const tabEl = document.getElementById('tab-' + name);
+      if (tabEl) tabEl.classList.add('active');
+      const navEl = document.getElementById('nav-' + (name === 'stats' ? 'more' : name));
+      if (navEl) navEl.classList.add('active');
       renderAll();
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 
-    function toggleHide() { state.hideBal = !state.hideBal; saveData(); renderAll(); }
+    function toggleHide() { state.hideBal = !state.hideBal; saveData(); renderHeroOnly(); }
 
     function cycleMonth(step) {
       selMonth += step;
@@ -742,19 +942,69 @@
         </div>`;
     }
 
-    function renderAll() {
-      const moreSub = document.getElementById('moreKeySub');
-      if (moreSub) moreSub.textContent = walletKey ? `Ключ: ${walletKey}` : 'Синхронизация и перенос на новый телефон';
+    function renderRatesOnly() {
+      const dLabel = state.rateMeta?.USD?.date;
+      const dateEl = document.getElementById('ratesDateLabel');
+      if (dateEl) dateEl.textContent = dLabel ? `Курс ЦБ на ${dLabel}` : 'Актуальный курс ЦБ Узбекистана';
+      const body = document.getElementById('ratesBody');
+      if (body) {
+        body.innerHTML =
+          renderRateRow('🇺🇸', 'Доллар США', 'USD') +
+          renderRateRow('🇪🇺', 'Евро', 'EUR') +
+          renderRateRow('🇷🇺', 'Российский рубль', 'RUB');
+      }
+      if (document.getElementById('fxConvBox')?.style.display !== 'none') calcFxConv();
+    }
 
+    function toggleFxConv() {
+      const box = document.getElementById('fxConvBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      if (box.style.display === 'block') calcFxConv();
+    }
+
+    function calcFxConv() {
+      const amt = parseFloat(document.getElementById('fxAmt')?.value) || 0;
+      const from = document.getElementById('fxFrom')?.value || 'USD';
+      const uzsVal = toUZS(amt, from);
+      const targets = ['UZS', 'USD', 'EUR', 'RUB'].filter(c => c !== from);
+      const grid = document.getElementById('fxResGrid');
+      if (!grid) return;
+      grid.innerHTML = targets.map(c => {
+        const res = uzsVal / (state.rates[c] || 1);
+        const formatted = c === 'UZS' ? fmt(res) : fmtRate(res);
+        return `<div class="fx-pill"><div class="muted" style="font-size:10px">${c}</div><strong class="gold-txt">${formatted}</strong></div>`;
+      }).join('');
+    }
+
+    function renderHeroOnly() {
       const bals = getAccBalances();
       let totalUzs = 0, activeAccs = 0;
       state.accounts.forEach(a => {
         if (a.on) { totalUzs += toUZS(bals[a.id] || 0, a.cur); activeAccs++; }
       });
-
       document.getElementById('heroBalance').textContent = state.hideBal ? '•••••• UZS' : `${fmt(totalUzs)} UZS`;
       document.getElementById('accCountLabel').textContent = `Включено счетов: ${activeAccs}`;
       document.getElementById('accBadge').textContent = state.accounts.length;
+
+      const car = document.getElementById('accountsCarousel');
+      if (car) {
+        car.innerHTML = '';
+        state.accounts.forEach(a => {
+          const b = bals[a.id] || 0;
+          const el = document.createElement('div');
+          el.className = 'acc-card';
+          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${a.name}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+          car.appendChild(el);
+        });
+      }
+      return bals;
+    }
+
+    function renderAll() {
+      const moreSub = document.getElementById('moreKeySub');
+      if (moreSub) moreSub.textContent = walletKey ? `Ключ: ${walletKey}` : 'Синхронизация и перенос на новый телефон';
+
+      const bals = renderHeroOnly();
 
       const mLabel = `${MONTHS[selMonth].toLowerCase()} ${selYear} г. ▾`;
       document.getElementById('homeMonthBtn').textContent = mLabel;
@@ -763,23 +1013,13 @@
       let mInc = 0, mExp = 0;
       monthTxs().forEach(t => {
         const a = state.accounts.find(x => x.id === t.accId);
-        const uzs = toUZS(t.amount, a ? a.cur : 'UZS');
+        const uzs = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
         if (t.type === 'inc') mInc += uzs;
         if (t.type === 'exp') mExp += uzs;
       });
       document.getElementById('flowExp').textContent = `-${fmt(mExp)} UZS`;
       document.getElementById('flowInc').textContent = `+${fmt(mInc)} UZS`;
       document.getElementById('flowNet').textContent = `${fmt(mInc - mExp)} UZS`;
-
-      const car = document.getElementById('accountsCarousel');
-      car.innerHTML = '';
-      state.accounts.forEach(a => {
-        const b = bals[a.id] || 0;
-        const el = document.createElement('div');
-        el.className = 'acc-card';
-        el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${a.name}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
-        car.appendChild(el);
-      });
 
       renderDonut();
 
@@ -788,15 +1028,10 @@
         const pct = Math.min(100, Math.round((mExp / state.budget) * 100));
         bBody.innerHTML = `<div class="row-between muted"><span>Потрачено: ${fmt(mExp)}</span><span>Лимит: ${fmt(state.budget)} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${pct>90?'#EF4444':'var(--gold-grad)'}"></div></div>`;
       } else {
-        bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="setBudget()"><span>👛 Добавить бюджет</span><span class="muted">Бюджеты пока не установлены</span></div>`;
+        bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="openBudgetModal()"><span>👛 Добавить бюджет</span><span class="muted">Лимит пока не установлен</span></div>`;
       }
 
-      const dLabel = state.rateMeta?.USD?.date;
-      document.getElementById('ratesDateLabel').textContent = dLabel ? `Официальный курс на ${dLabel}` : 'Актуальный курс ЦБ Узбекистана';
-      document.getElementById('ratesBody').innerHTML =
-        renderRateRow('🇺🇸', 'Доллар США', 'USD') +
-        renderRateRow('🇪🇺', 'Евро', 'EUR') +
-        renderRateRow('🇷🇺', 'Российский рубль', 'RUB');
+      renderRatesOnly();
 
       const actDebts = state.debts.filter(d => !d.closed);
       document.getElementById('homeDebtSummary').textContent = actDebts.length ? `Активных займов: ${actDebts.length}` : 'Храните информацию о выданных или полученных займах';
@@ -806,6 +1041,7 @@
       renderAccountsModal(bals);
       renderHistory();
       renderDebts();
+      if (activeTab === 'stats') renderStats();
     }
 
     function setCatChart(mode) {
@@ -822,7 +1058,7 @@
       let total = 0;
       items.forEach(t => {
         const a = state.accounts.find(x => x.id === t.accId);
-        const u = toUZS(t.amount, a ? a.cur : 'UZS');
+        const u = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
         map[t.cat] = (map[t.cat] || 0) + u;
         total += u;
       });
@@ -859,6 +1095,8 @@
       document.getElementById('txDate').value = now.toISOString().slice(0, 16);
       document.getElementById('txAmt').value = '';
       document.getElementById('txNote').value = '';
+      const btn = document.getElementById('txSaveBtn');
+      if (btn) btn.disabled = false;
       selCat = null;
       setTxType(type);
       openModal('txModal');
@@ -871,9 +1109,7 @@
       document.getElementById('txAccTo').style.display = t === 'trf' ? 'block' : 'none';
       document.getElementById('txCatWrap').style.display = t === 'trf' ? 'none' : 'block';
       if (t !== 'trf') {
-        if (!CATS[t].some(c => c.n === selCat?.n)) {
-          selCat = CATS[t][0];
-        }
+        if (!CATS[t].some(c => c.n === selCat?.n)) selCat = CATS[t][0];
         renderTxCats();
       }
     }
@@ -891,15 +1127,21 @@
     }
 
     function saveTx() {
+      if (saveLock) return;
       const amt = parseFloat(document.getElementById('txAmt').value);
-      if (!amt || amt <= 0) return alert('Введи сумму');
+      if (!amt || amt <= 0) return showToast('Введи корректную сумму');
       const accId = document.getElementById('txAcc').value;
       const toAccId = document.getElementById('txAccTo').value;
-      if (txType === 'trf' && accId === toAccId) return alert('Выбери разные счета');
+      if (txType === 'trf' && accId === toAccId) return showToast('Выбери разные счета');
+
+      saveLock = true;
+      const btn = document.getElementById('txSaveBtn');
+      if (btn) btn.disabled = true;
+
       const fromAcc = state.accounts.find(a => a.id === accId);
       const toAcc = state.accounts.find(a => a.id === toAccId);
       state.txs.unshift({
-        id: Date.now(),
+        id: Date.now() + Math.floor(Math.random() * 1000),
         type: txType,
         amount: amt,
         accId,
@@ -912,6 +1154,8 @@
       saveData();
       closeModals();
       renderAll();
+      showToast('Запись добавлена');
+      setTimeout(() => { saveLock = false; if (btn) btn.disabled = false; }, 350);
     }
 
     function toggleSearch() {
@@ -942,7 +1186,7 @@
       const groups = {};
       list.forEach(t => {
         const a = state.accounts.find(x => x.id === t.accId);
-        const u = toUZS(t.amount, a ? a.cur : 'UZS');
+        const u = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
         if (t.type === 'inc') inc += u;
         if (t.type === 'exp') exp += u;
         const dObj = new Date(t.date);
@@ -974,16 +1218,16 @@
           const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
           const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
           html += `
-            <div class="list-row" onclick="deleteTx(${t.id})">
-              <div style="display:flex;gap:10px;align-items:center">
+            <div class="list-row" onclick="openTxDetail('${t.id}')">
+              <div style="display:flex;gap:10px;align-items:center;min-width:0">
                 <div class="badge-ico">${t.ico}</div>
-                <div>
+                <div style="min-width:0">
                   <strong style="font-size:14px">${t.cat}</strong>
                   <div class="muted" style="font-size:11px">${a ? a.name : ''}</div>
-                  ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic">"${t.note}"</div>` : ''}
+                  ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"${t.note}"</div>` : ''}
                 </div>
               </div>
-              <div style="text-align:right">
+              <div style="text-align:right;flex-shrink:0">
                 <div class="${cls}" style="font-weight:700;font-size:14px">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
                 <div class="muted" style="font-size:10px">${time}</div>
               </div>
@@ -994,11 +1238,40 @@
       });
     }
 
-    function deleteTx(id) {
-      if (confirm('Удалить эту транзакцию?')) {
-        state.txs = state.txs.filter(t => t.id !== id);
-        saveData(); renderAll();
-      }
+    function openTxDetail(id) {
+      const t = state.txs.find(x => String(x.id) === String(id));
+      if (!t) return;
+      const a = state.accounts.find(x => x.id === t.accId);
+      const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
+      const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
+      const dStr = new Date(t.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('txDetailBody').innerHTML = `
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:6px">${t.ico}</div>
+          <strong style="font-size:18px">${t.cat}</strong>
+          <div class="${cls}" style="font-size:24px;font-weight:800;margin:8px 0">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
+          <div class="muted">${a ? a.name : ''} • ${dStr}</div>
+          ${t.note ? `<div style="margin-top:8px;color:#D1C7A3;font-size:13px">"${t.note}"</div>` : ''}
+        </div>
+        <button class="btn-danger" onclick="deleteTxNow('${t.id}')">🗑 Удалить операцию</button>
+      `;
+      openModal('txDetailModal');
+    }
+
+    function deleteTxNow(id) {
+      const idx = state.txs.findIndex(t => String(t.id) === String(id));
+      if (idx === -1) return;
+      const removed = state.txs[idx];
+      state.txs.splice(idx, 1);
+      closeModals();
+      saveData();
+      renderAll();
+      showToast('Операция удалена', () => {
+        state.txs.splice(Math.min(idx, state.txs.length), 0, removed);
+        saveData();
+        renderAll();
+        showToast('Запись восстановлена');
+      });
     }
 
     function openDebtForm(dir) {
@@ -1010,6 +1283,8 @@
       document.getElementById('dNote').value = '';
       document.getElementById('dFrom').value = new Date().toISOString().slice(0, 10);
       document.getElementById('dTo').value = '';
+      const btn = document.getElementById('debtSaveBtn');
+      if (btn) btn.disabled = false;
       setDebtDir(dir);
       openModal('debtModal');
     }
@@ -1021,11 +1296,17 @@
     }
 
     function saveDebt() {
+      if (saveLock) return;
       const person = document.getElementById('dPerson').value.trim();
       const amount = parseFloat(document.getElementById('dAmt').value);
-      if (!person || !amount || amount <= 0) return alert('Укажи имя и сумму');
+      if (!person || !amount || amount <= 0) return showToast('Укажи имя и сумму');
+
+      saveLock = true;
+      const btn = document.getElementById('debtSaveBtn');
+      if (btn) btn.disabled = true;
+
       state.debts.unshift({
-        id: Date.now(),
+        id: Date.now() + Math.floor(Math.random() * 1000),
         dir: debtDir,
         person,
         phone: document.getElementById('dPhone').value.trim(),
@@ -1036,7 +1317,11 @@
         note: document.getElementById('dNote').value.trim(),
         closed: false
       });
-      saveData(); closeModals(); renderAll();
+      saveData();
+      closeModals();
+      renderAll();
+      showToast('Долг добавлен');
+      setTimeout(() => { saveLock = false; if (btn) btn.disabled = false; }, 350);
     }
 
     function toggleDebtArchive() {
@@ -1051,13 +1336,13 @@
 
       state.debts.filter(d => !d.closed).forEach(d => {
         const a = state.accounts.find(x => x.id === d.accId);
-        const u = toUZS(d.amount, a ? a.cur : 'UZS');
+        const u = toUZS(Number(d.amount) || 0, a ? a.cur : 'UZS');
         if (d.dir === 'out') outSum += u; else inSum += u;
       });
       document.getElementById('debtOutSum').textContent = `${fmt(outSum)} UZS`;
       document.getElementById('debtInSum').textContent = `${fmt(inSum)} UZS`;
 
-      const list = state.debts.filter(d => d.closed === showArchivedDebts);
+      const list = state.debts.filter(d => Boolean(d.closed) === showArchivedDebts);
       const box = document.getElementById('debtsContainer');
       box.innerHTML = '';
       if (!list.length) {
@@ -1070,28 +1355,268 @@
         row.className = 'card';
         row.innerHTML = `
           <div class="row-between">
-            <div>
+            <div style="min-width:0">
               <strong>${d.person}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
-              <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.to ? '• До ' + d.to : ''}</div>
+              <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.from ? '• ' + d.from : ''} ${d.to ? '→ ' + d.to : ''}</div>
               ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:2px">"${d.note}"</div>` : ''}
             </div>
-            <div style="text-align:right">
+            <div style="text-align:right;flex-shrink:0">
               <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:700">${fmt(d.amount)} ${a ? a.cur : 'UZS'}</div>
-              ${!d.closed ? `<button class="pill-gold" style="margin-top:6px" onclick="closeDebt(${d.id})">Закрыть</button>` : ''}
+              <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">
+                ${!d.closed ? `<button class="pill-gold" onclick="closeDebtNow('${d.id}')">Закрыть</button>` : ''}
+                <button class="pill-red" onclick="deleteDebtNow('${d.id}')">🗑</button>
+              </div>
             </div>
           </div>`;
         box.appendChild(row);
       });
     }
 
-    function closeDebt(id) {
-      const d = state.debts.find(x => x.id === id);
-      if (d && confirm(`Отметить долг (${d.person}) как погашенный?`)) {
-        d.closed = true;
-        saveData(); renderAll();
+    function closeDebtNow(id) {
+      const d = state.debts.find(x => String(x.id) === String(id));
+      if (!d) return;
+      d.closed = true;
+      saveData();
+      renderAll();
+      showToast(`Долг (${d.person}) закрыт`, () => {
+        d.closed = false;
+        saveData();
+        renderAll();
+        showToast('Возвращено в активные');
+      });
+    }
+
+    function deleteDebtNow(id) {
+      const idx = state.debts.findIndex(x => String(x.id) === String(id));
+      if (idx === -1) return;
+      const removed = state.debts[idx];
+      state.debts.splice(idx, 1);
+      saveData();
+      renderAll();
+      showToast(`Долг (${removed.person}) удалён`, () => {
+        state.debts.splice(Math.min(idx, state.debts.length), 0, removed);
+        saveData();
+        renderAll();
+        showToast('Долг восстановлен');
+      });
+    }
+
+    /* ================= СТАТИСТИКА И ДИАГНОСТИКА ================= */
+    function setStatsMetric(m) {
+      statsMetric = m;
+      statsSelBucket = null;
+      document.getElementById('stMetricExp').classList.toggle('active', m === 'exp');
+      document.getElementById('stMetricInc').classList.toggle('active', m === 'inc');
+      document.getElementById('stMetricDebt').classList.toggle('active', m === 'debt');
+      renderStats();
+    }
+
+    function setStatsPeriod(p) {
+      statsPeriod = p;
+      statsSelBucket = null;
+      document.getElementById('stPeriodDow').classList.toggle('active', p === 'dow');
+      document.getElementById('stPeriodMonth').classList.toggle('active', p === 'month');
+      document.getElementById('stPeriodYear').classList.toggle('active', p === 'year');
+      renderStats();
+    }
+
+    function shiftStatsCursor(step) {
+      statsSelBucket = null;
+      if (statsPeriod === 'dow') {
+        statsMonth += step;
+        if (statsMonth > 11) { statsMonth = 0; statsYear++; }
+        if (statsMonth < 0) { statsMonth = 11; statsYear--; }
+      } else if (statsPeriod === 'month') {
+        statsYear += step;
+      }
+      renderStats();
+    }
+
+    function renderStats() {
+      const navRow = document.getElementById('stNavRow');
+      const curLbl = document.getElementById('stCursorLabel');
+      if (statsPeriod === 'dow') {
+        navRow.style.display = 'flex';
+        curLbl.textContent = `${MONTHS[statsMonth]} ${statsYear}`;
+      } else if (statsPeriod === 'month') {
+        navRow.style.display = 'flex';
+        curLbl.textContent = `${statsYear} год`;
+      } else {
+        navRow.style.display = 'none';
+      }
+
+      // Собираем записи под выбранную метрику и период
+      let rawItems = [];
+      if (statsMetric === 'debt') {
+        rawItems = state.debts.map(d => {
+          const a = state.accounts.find(x => x.id === d.accId);
+          return {
+            dateStr: d.from || new Date().toISOString().slice(0, 10),
+            uzs: toUZS(Number(d.amount) || 0, a ? a.cur : 'UZS'),
+            group: `${d.person} (${d.dir === 'out' ? 'одолжил' : 'занял'})`,
+            ico: d.dir === 'out' ? '↗' : '↙',
+            sub: d.closed ? 'Погашен' : 'Активен',
+            raw: d
+          };
+        });
+      } else {
+        rawItems = state.txs
+          .filter(t => t.type === statsMetric)
+          .map(t => {
+            const a = state.accounts.find(x => x.id === t.accId);
+            return {
+              dateStr: t.date,
+              uzs: toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS'),
+              group: t.cat,
+              ico: t.ico,
+              sub: t.note || (a ? a.name : ''),
+              raw: t
+            };
+          });
+      }
+
+      const filtered = rawItems.filter(it => {
+        const d = new Date(it.dateStr);
+        if (isNaN(d.getTime())) return false;
+        if (statsPeriod === 'dow') return d.getFullYear() === statsYear && d.getMonth() === statsMonth;
+        if (statsPeriod === 'month') return d.getFullYear() === statsYear;
+        return true;
+      });
+
+      // Формируем столбцы (buckets)
+      let buckets = [];
+      if (statsPeriod === 'dow') {
+        buckets = DOW_SHORT.map((lbl, idx) => ({ key: idx, lbl, full: DOW_FULL[idx], sum: 0, items: [] }));
+        filtered.forEach(it => {
+          const jsDay = new Date(it.dateStr).getDay(); // 0=Вс .. 6=Сб
+          const monIdx = (jsDay + 6) % 7;              // 0=Пн .. 6=Вс
+          buckets[monIdx].sum += it.uzs;
+          buckets[monIdx].items.push(it);
+        });
+        document.getElementById('statsChartTitle').textContent = 'Активность по дням недели';
+      } else if (statsPeriod === 'month') {
+        buckets = MONTHS_SHORT.map((lbl, idx) => ({ key: idx, lbl, full: MONTHS[idx], sum: 0, items: [] }));
+        filtered.forEach(it => {
+          const m = new Date(it.dateStr).getMonth();
+          buckets[m].sum += it.uzs;
+          buckets[m].items.push(it);
+        });
+        document.getElementById('statsChartTitle').textContent = `Динамика за ${statsYear} год`;
+      } else {
+        const yearMap = {};
+        filtered.forEach(it => {
+          const y = new Date(it.dateStr).getFullYear();
+          if (!yearMap[y]) yearMap[y] = { key: y, lbl: String(y), full: `${y} год`, sum: 0, items: [] };
+          yearMap[y].sum += it.uzs;
+          yearMap[y].items.push(it);
+        });
+        buckets = Object.values(yearMap).sort((a, b) => a.key - b.key);
+        if (!buckets.length) {
+          const cy = new Date().getFullYear();
+          buckets = [{ key: cy, lbl: String(cy), full: `${cy} год`, sum: 0, items: [] }];
+        }
+        document.getElementById('statsChartTitle').textContent = 'Сравнение по годам';
+      }
+
+      const total = filtered.reduce((s, x) => s + x.uzs, 0);
+      document.getElementById('statsTotalVal').textContent = `${fmt(total)} UZS`;
+
+      // Находим пик
+      let peak = buckets[0];
+      buckets.forEach(b => { if (b.sum > (peak?.sum || 0)) peak = b; });
+      const maxVal = Math.max(1, peak?.sum || 0);
+
+      // Разбивка по категориям / людям
+      const catMap = {};
+      filtered.forEach(it => {
+        if (!catMap[it.group]) catMap[it.group] = { name: it.group, ico: it.ico, sum: 0, count: 0 };
+        catMap[it.group].sum += it.uzs;
+        catMap[it.group].count += 1;
+      });
+      const catList = Object.values(catMap).sort((a, b) => b.sum - a.sum);
+
+      // Блок «Финансовый диагноз»
+      const diagBox = document.getElementById('statsDiagnosisBox');
+      const metricName = statsMetric === 'exp' ? 'расходов' : statsMetric === 'inc' ? 'доходов' : 'долгов';
+      if (!total) {
+        diagBox.innerHTML = `
+          <strong style="font-size:15px;color:var(--gold-hi)">🩺 Финансовый диагноз</strong>
+          <div class="muted" style="margin-top:6px">За выбранный период записей в категории ${metricName} пока нет.</div>`;
+      } else {
+        const peakShare = Math.round((peak.sum / total) * 100);
+        const topCat = catList[0];
+        const topShare = topCat ? Math.round((topCat.sum / total) * 100) : 0;
+        const avgOp = Math.round(total / filtered.length);
+        diagBox.innerHTML = `
+          <strong style="font-size:15px;color:var(--gold-hi)">🩺 Финансовый диагноз</strong>
+          <div class="diag-item"><span>📌</span><div><strong>Пик ${metricName}:</strong> ${peak.full} — <span class="gold-txt">${fmt(peak.sum)} UZS</span> (${peakShare}% от периода).</div></div>
+          ${topCat ? `<div class="diag-item"><span>🎯</span><div><strong>Главная статья:</strong> ${topCat.ico} ${topCat.name} — <b>${fmt(topCat.sum)} UZS</b> (${topShare}%, операций: ${topCat.count}).</div></div>` : ''}
+          <div class="diag-item"><span>⚖️</span><div><strong>Средняя операция:</strong> ${fmt(avgOp)} UZS (всего записей: ${filtered.length}).</div></div>
+        `;
+      }
+
+      // Отрисовка столбчатой диаграммы
+      const chartEl = document.getElementById('statsBarChart');
+      chartEl.innerHTML = buckets.map(b => {
+        const hPct = b.sum > 0 ? Math.max(8, Math.round((b.sum / maxVal) * 100)) : 4;
+        const isPeak = peak && b.key === peak.key && b.sum > 0;
+        const isSel = statsSelBucket === b.key;
+        return `
+          <div class="bar-col ${isPeak ? 'peak' : ''} ${isSel ? 'sel' : ''}" onclick="selectStatsBucket(${b.key})">
+            <div class="bar-val">${b.sum > 0 ? fmtCompact(b.sum) : ''}</div>
+            <div class="bar-stick" style="height:${hPct}%"></div>
+            <div class="bar-lbl">${b.lbl}</div>
+          </div>`;
+      }).join('');
+
+      // Детали выбранного столбца
+      const detBox = document.getElementById('statsBucketDetails');
+      const hint = document.getElementById('statsBarHint');
+      if (statsSelBucket !== null) {
+        const selB = buckets.find(b => b.key === statsSelBucket);
+        if (selB) {
+          hint.textContent = `${selB.full}: ${fmt(selB.sum)} UZS`;
+          if (!selB.items.length) {
+            detBox.innerHTML = `<div class="muted" style="font-size:12px">В этот период операций нет</div>`;
+          } else {
+            detBox.innerHTML = selB.items.slice(0, 8).map(it => `
+              <div class="list-row" style="padding:9px 11px">
+                <span>${it.ico} <strong>${it.group}</strong> <span class="muted" style="font-size:11px">${it.sub}</span></span>
+                <strong class="gold-txt">${fmt(it.uzs)}</strong>
+              </div>`).join('');
+          }
+        }
+      } else {
+        hint.textContent = 'Нажми на любой столбец, чтобы увидеть список за этот день/месяц';
+        detBox.innerHTML = '';
+      }
+
+      // Список категорий / контрагентов
+      document.getElementById('statsBreakdownTitle').textContent = statsMetric === 'debt' ? 'Разбивка по людям' : 'Структура по категориям';
+      const brList = document.getElementById('statsBreakdownList');
+      if (!catList.length) {
+        brList.innerHTML = '<div class="empty">Нет данных для построения структуры</div>';
+      } else {
+        brList.innerHTML = catList.map(c => {
+          const pct = Math.round((c.sum / total) * 100);
+          return `
+            <div style="margin-top:10px">
+              <div class="row-between" style="font-size:13px">
+                <span>${c.ico} <strong>${c.name}</strong> <span class="muted">(${pct}%)</span></span>
+                <strong class="gold-txt">${fmt(c.sum)} UZS</strong>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        }).join('');
       }
     }
 
+    function selectStatsBucket(key) {
+      statsSelBucket = statsSelBucket === key ? null : key;
+      renderStats();
+    }
+
+    /* ================= ПРОЧИЕ РАЗДЕЛЫ ================= */
     function fillAccSelects() {
       const selects = ['txAcc', 'txAccTo', 'dAcc'];
       selects.forEach(id => {
@@ -1141,11 +1666,27 @@
       document.getElementById('newAccName').value = '';
       document.getElementById('newAccBal').value = '';
       saveData(); renderAll();
+      showToast('Счёт добавлен');
     }
 
-    function setBudget() {
-      const v = prompt('Месячный лимит расходов в UZS (0 чтобы убрать):', state.budget || '');
-      if (v !== null) { state.budget = Math.max(0, parseFloat(v) || 0); saveData(); renderAll(); }
+    function openBudgetModal() {
+      closeModals();
+      document.getElementById('toolTitle').textContent = '🎯 Месячный бюджет';
+      document.getElementById('toolBody').innerHTML = `
+        <div class="muted" style="margin-bottom:8px">Укажи лимит расходов на месяц в UZS (0 — отключить):</div>
+        <input type="number" id="budgetInputVal" inputmode="decimal" value="${state.budget || ''}" placeholder="Например: 2000000" />
+        <button class="btn-gold" onclick="applyBudgetModal()">Сохранить лимит</button>
+      `;
+      openModal('toolModal');
+    }
+
+    function applyBudgetModal() {
+      const v = parseFloat(document.getElementById('budgetInputVal').value) || 0;
+      state.budget = Math.max(0, v);
+      saveData();
+      closeModals();
+      renderAll();
+      showToast('Бюджет обновлён');
     }
 
     function openNotifications() { openTool('planned'); }
@@ -1201,6 +1742,7 @@
         body.innerHTML = `
           <p class="muted" style="margin-bottom:10px">Дополнительный локальный архив данных в текстовом виде.</p>
           <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">Скопировать JSON-архив</button>
+          <textarea id="pasteJsonArea" rows="4" placeholder="Вставь сюда JSON-код для восстановления..." style="width:100%;background:var(--card2);border:1px solid var(--gold-border);color:var(--text);padding:10px;border-radius:12px;margin-bottom:8px"></textarea>
           <button class="btn-dark" onclick="pasteBackup()">Восстановить из JSON</button>`;
       }
       openModal('toolModal');
@@ -1209,12 +1751,12 @@
     function copyWalletKey() {
       if (!walletKey) return;
       if (navigator.clipboard) navigator.clipboard.writeText(walletKey);
-      alert(`Ключ ${walletKey} скопирован!`);
+      showToast(`Ключ ${walletKey} скопирован`);
     }
 
     async function switchWalletByKey() {
       const k = (document.getElementById('switchKeyInput').value || '').trim().toUpperCase();
-      if (!/^GF-\d{4}-\d{4}$/.test(k)) return alert('Введи ключ в формате GF-XXXX-XXXX');
+      if (!/^GF-\d{4}-\d{4}$/.test(k)) return showToast('Формат ключа: GF-XXXX-XXXX');
       try {
         const res = await fetch(`/api/sync?key=${encodeURIComponent(k)}`);
         const data = await res.json();
@@ -1228,12 +1770,12 @@
           document.getElementById('linkBanner').style.display = 'none';
           closeModals();
           renderAll();
-          alert(`Кошелёк ${walletKey} успешно подключён!`);
+          showToast(`Кошелёк ${walletKey} подключён`);
         } else {
-          alert('Кошелёк с таким ключом не найден. Проверь цифры в боте (/key).');
+          showToast('Кошелёк с таким ключом не найден');
         }
       } catch (e) {
-        alert('Не удалось подключиться к серверу');
+        showToast('Ошибка связи с сервером');
       }
     }
 
@@ -1271,7 +1813,7 @@
       let html = `<input type="text" id="gName" placeholder="Название цели (например: Новый ноутбук)" /><input type="number" id="gTarget" placeholder="Нужная сумма (UZS)" /><button class="btn-gold" onclick="addGoal()">Создать цель</button>`;
       state.goals.forEach(g => {
         const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-        html += `<div class="card" style="margin-top:10px"><div class="row-between"><strong>${g.name}</strong><button class="pill-gold" onclick="topupGoal(${g.id})">+ Пополнить</button></div><div class="muted" style="margin-top:4px">${fmt(g.saved)} / ${fmt(g.target)} UZS (${pct}%)</div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+        html += `<div class="card" style="margin-top:10px"><div class="row-between"><strong>${g.name}</strong><div style="display:flex;gap:6px"><button class="pill-gold" onclick="topupGoal(${g.id}, 50000)">+50k</button><button class="pill-gold" onclick="topupGoal(${g.id}, 200000)">+200k</button></div></div><div class="muted" style="margin-top:4px">${fmt(g.saved)} / ${fmt(g.target)} UZS (${pct}%)</div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
       });
       body.innerHTML = html;
     }
@@ -1282,18 +1824,24 @@
       if (!name || !target) return;
       state.goals.push({ id: Date.now(), name, target, saved: 0 });
       saveData(); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
+      showToast('Цель создана');
     }
 
-    function topupGoal(id) {
+    function topupGoal(id, add) {
       const g = state.goals.find(x => x.id === id);
-      const add = parseFloat(prompt('Сколько добавить в копилку цели (UZS)?'));
-      if (g && add > 0) { g.saved += add; saveData(); renderAll(); renderGoalsTool(document.getElementById('toolBody')); }
+      if (g && add > 0) {
+        g.saved += add;
+        saveData();
+        renderAll();
+        renderGoalsTool(document.getElementById('toolBody'));
+        showToast(`+${fmt(add)} UZS в цель «${g.name}»`);
+      }
     }
 
     function renderPlannedTool(body) {
       let html = `<input type="text" id="pName" placeholder="Платеж (например: Контракт, Интернет, Аренда)" /><div class="date-grid"><input type="number" id="pAmt" placeholder="Сумма UZS" /><input type="date" id="pDate" /></div><button class="btn-gold" onclick="addPlanned()">Добавить в график</button>`;
       state.planned.forEach(p => {
-        html += `<div class="list-row"><div><strong>${p.name}</strong><div class="muted">${p.date || ''}</div></div><div><strong class="gold-txt">${fmt(p.amount)}</strong> <span onclick="delPlanned(${p.id})" style="color:var(--red);margin-left:8px">✕</span></div></div>`;
+        html += `<div class="list-row"><div><strong>${p.name}</strong><div class="muted">${p.date || ''}</div></div><div><strong class="gold-txt">${fmt(p.amount)}</strong> <span onclick="delPlanned(${p.id})" style="color:var(--red);margin-left:8px;padding:4px">✕</span></div></div>`;
       });
       body.innerHTML = html;
     }
@@ -1304,6 +1852,7 @@
       if (!name || !amount) return;
       state.planned.push({ id: Date.now(), name, amount, date: document.getElementById('pDate').value });
       saveData(); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
+      showToast('Платёж запланирован');
     }
 
     function delPlanned(id) {
@@ -1314,7 +1863,7 @@
     function renderLoyaltyTool(body) {
       let html = `<input type="text" id="lShop" placeholder="Магазин (Korzinka, Makro, Havas...)" /><input type="text" id="lCode" placeholder="Номер бонусной карты" /><button class="btn-gold" onclick="addLoyalty()">Сохранить карту</button>`;
       state.loyalty.forEach(l => {
-        html += `<div class="list-row"><div><strong>${l.shop}</strong><div class="gold-txt" style="font-size:15px;letter-spacing:1px">${l.code}</div></div><span onclick="delLoyalty(${l.id})" style="color:var(--red)">✕</span></div>`;
+        html += `<div class="list-row"><div><strong>${l.shop}</strong><div class="gold-txt" style="font-size:15px;letter-spacing:1px">${l.code}</div></div><span onclick="delLoyalty(${l.id})" style="color:var(--red);padding:4px">✕</span></div>`;
       });
       body.innerHTML = html;
     }
@@ -1325,6 +1874,7 @@
       if (!shop || !code) return;
       state.loyalty.push({ id: Date.now(), shop, code });
       saveData(); renderLoyaltyTool(document.getElementById('toolBody'));
+      showToast('Карта сохранена');
     }
 
     function delLoyalty(id) {
@@ -1335,16 +1885,26 @@
     function copyBackup() {
       const raw = JSON.stringify(state);
       if (navigator.clipboard) navigator.clipboard.writeText(raw);
-      prompt('Скопируй этот код:', raw);
+      const area = document.getElementById('pasteJsonArea');
+      if (area) area.value = raw;
+      showToast('JSON-архив скопирован');
     }
 
     function pasteBackup() {
-      const raw = prompt('Вставь код резервной копии:');
-      if (!raw) return;
+      const raw = (document.getElementById('pasteJsonArea')?.value || '').trim();
+      if (!raw) return showToast('Вставь JSON-код в поле выше');
       try {
         const obj = JSON.parse(raw);
-        if (obj.accounts && obj.txs) { state = Object.assign(state, obj); saveData(); renderAll(); alert('Данные успешно восстановлены!'); }
-      } catch(e) { alert('Неверный формат кода'); }
+        if (obj.accounts && obj.txs) {
+          state = Object.assign(state, obj);
+          saveData();
+          closeModals();
+          renderAll();
+          showToast('Данные восстановлены');
+        }
+      } catch (e) {
+        showToast('Неверный формат JSON');
+      }
     }
 
     loadData();
