@@ -134,6 +134,7 @@ async def load_wallet(wallet_key: str) -> dict:
             data = json.loads(raw)
             data["walletKey"] = wallet_key
             data.setdefault("deletedIds", [])
+            data.setdefault("goals", [])
             return data
         except Exception:
             pass
@@ -240,7 +241,7 @@ def transcribe_voice_gemini(audio_bytes: bytes) -> str:
                     {
                         "text": (
                             "Расшифруй голосовое сообщение о расходе или доходе (на русском или узбекском языке). "
-                            "Числа и суммы пиши цифрами (например: 15000 или 3500000). "
+                            "Числа и суммы пиши цифрами (например: 50300 или 3500000). "
                             "Верни ТОЛЬКО распознанный текст без кавычек и пояснений."
                         )
                     },
@@ -287,6 +288,26 @@ def _parse_amount(num_raw: str, mult_raw: str = "") -> float:
 
 
 def _detect_subcat(cat: str, low: str) -> str:
+    if cat == "Пожертвования":
+        if re.search(r"закят|закот|закат|zakot", low):
+            return "Закят (Zakot)"
+        if re.search(r"фитр|fitr", low):
+            return "Фитр-садака (Fitr)"
+        if re.search(r"садака|садақа|sadaqa", low):
+            return "Садака (Sadaqa)"
+        if re.search(r"эхсон|эҳсон|ehson|помощ", low):
+            return "Помощь / Эхсон (Ehson)"
+        return "Благотворительность"
+    if cat == "Кешбэк":
+        if re.search(r"uzum|узум", low):
+            return "Uzum Bank"
+        if re.search(r"hamkor|хамкор", low):
+            return "Hamkorbank"
+        if re.search(r"tbc|тбс", low):
+            return "TBC Bank"
+        if re.search(r"payme|пейми|click|клик", low):
+            return "Payme / Click"
+        return ""
     if cat == "Связь и подписки":
         if re.search(r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)", low):
             return "Яндекс Плюс"
@@ -315,7 +336,7 @@ def _detect_subcat(cat: str, low: str) -> str:
     return ""
 
 
-def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
+def parse_transaction_text(text: str, accounts: list[dict], goals: list[dict] | None = None) -> dict | None:
     raw_text = text.strip()
     card_match = re.search(r"\*{1,4}(\d{4})", raw_text)
     card_last4 = card_match.group(1) if card_match else ""
@@ -372,7 +393,7 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     is_inc = raw_text.startswith("+") or bool(
         re.search(
-            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|popolnenie|пополнение|zachislenie|зачисление|kirimi|kirim)\b",
+            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|к[еэ]шб[еэ]к\w*|cashback|popolnenie|пополнение|zachislenie|зачисление|kirimi|kirim)\b",
             low,
         )
     )
@@ -409,6 +430,16 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     if tx_type == "exp":
         cat_rules = [
+            (
+                "🎯",
+                "Цели",
+                r"\bцел[ьи]\b|копилк\w*|накоплен\w*|отложил\w*",
+            ),
+            (
+                "🤲",
+                "Пожертвования",
+                r"пожертвован\w*|закят\w*|закот\w*|закат\w*|zakot|садака|садақа|sadaqa|эхсон|эҳсон|ehson|фитр|fitr|хайрия|xayriya|благотворит\w*",
+            ),
             (
                 "📱",
                 "Связь и подписки",
@@ -448,6 +479,7 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
         ico, cat = "🧩", "Прочее"
     else:
         cat_rules = [
+            ("💸", "Кешбэк", r"к[еэ]шб[еэ]к\w*|cashback"),
             ("💼", "Зарплата", r"зарплат|зп"),
             ("🤝", "Аванс", r"аванс"),
             ("💰", "Продажи", r"продаж|продал|клиент"),
@@ -461,7 +493,18 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
             ico, cat = r_ico, r_cat
             break
 
-    subcat = _detect_subcat(cat, low) if tx_type == "exp" else ""
+    matched_goal = None
+    if tx_type == "exp" and goals:
+        for gl in goals:
+            gname = str(gl.get("name", "")).strip()
+            if gname and gname.lower() in low:
+                matched_goal = gl
+                ico, cat = "🎯", "Цели"
+                break
+        if cat == "Цели" and not matched_goal and len(goals) == 1:
+            matched_goal = goals[0]
+
+    subcat = matched_goal["name"] if matched_goal else _detect_subcat(cat, low)
 
     note_txt = re.sub(
         r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?.*$",
@@ -487,7 +530,9 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
     if note_txt:
         note_txt = note_txt[0].upper() + note_txt[1:]
 
-    if subcat:
+    if matched_goal:
+        final_note = f"Цель: {matched_goal['name']}"
+    elif subcat:
         if note_txt and subcat.lower() not in note_txt.lower():
             final_note = f"{subcat} • {note_txt}"
         else:
@@ -506,6 +551,7 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
         "ico": ico,
         "cat": cat,
         "subcat": subcat,
+        "goalId": matched_goal["id"] if matched_goal else "",
         "note": final_note,
         "date": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M"),
     }
@@ -516,7 +562,7 @@ def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardM
         [
             InlineKeyboardButton(
                 text="👑 Открыть Gold Finance",
-                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=53"),
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=54"),
             )
         ]
     ]
@@ -535,18 +581,29 @@ def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardM
 async def process_and_reply_tx(message: types.Message, raw_text: str, voice_prefix: str = ""):
     wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
     wallet = await load_wallet(wallet_key)
-    parsed = parse_transaction_text(raw_text, wallet.get("accounts", []))
+    parsed = parse_transaction_text(
+        raw_text, wallet.get("accounts", []), wallet.get("goals", [])
+    )
 
     if not parsed:
         await message.answer(
             f"{voice_prefix}Укажи сумму и назначение, например:\n"
             "• `контракт за учёбу 3500000 наличные`\n"
-            "• `напиток и хлеб 12000`\n"
-            "• `яндекс подписка 25000 картой`",
+            "• `кешбэк 50300 uzum`\n"
+            "• `закят 150000 картой`\n"
+            "• `цель ноутбук 50000 картой`",
             reply_markup=wallet_kb(wallet_key),
             parse_mode="Markdown",
         )
         return
+
+    if parsed.get("goalId"):
+        rates = wallet.get("rates", {})
+        uzs_add = parsed["amount"] * float(rates.get(parsed["accCur"], 1))
+        for gl in wallet.get("goals", []):
+            if str(gl.get("id")) == str(parsed["goalId"]):
+                gl["saved"] = float(gl.get("saved") or 0) + uzs_add
+                break
 
     tx_record = {
         "id": parsed["id"],
@@ -557,6 +614,7 @@ async def process_and_reply_tx(message: types.Message, raw_text: str, voice_pref
         "ico": parsed["ico"],
         "cat": parsed["cat"],
         "subcat": parsed.get("subcat", ""),
+        "goalId": parsed.get("goalId", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
@@ -587,7 +645,7 @@ async def cmd_start(message: types.Message):
             chat_id=message.chat.id,
             menu_button=MenuButtonWebApp(
                 text="Меню",
-                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=53"),
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=54"),
             ),
         )
     except Exception:
@@ -598,11 +656,11 @@ async def cmd_start(message: types.Message):
         f"Твой личный облачный кабинет активирован.\n"
         f"🔑 **Ключ кошелька:** `{wallet_key}`\n\n"
         f"✍️ **Примеры быстрого учёта (текстом или голосом):**\n"
-        f"• `контракт за учёбу 3500000 наличные`\n"
+        f"• `кешбэк 50300 uzum` (доход)\n"
+        f"• `закят 150000 картой` или `садака 20000`\n"
+        f"• `цель ноутбук 50000 наличные`\n"
         f"• `хлеб и напиток 15000`\n"
-        f"• `одежда куртка 450000 картой`\n"
-        f"• `карго Китай 85000`\n"
-        f"• `яндекс подписка 25000` или `тариф 45000`",
+        f"• `яндекс подписка 25000`",
         reply_markup=wallet_kb(wallet_key),
         parse_mode="Markdown",
     )
@@ -626,6 +684,16 @@ async def cb_undo(query: CallbackQuery):
         return await query.answer("Ошибка отмены")
     _, wallet_key, tx_id_str = parts
     wallet = await load_wallet(wallet_key)
+    removed_tx = next((t for t in wallet.get("txs", []) if str(t.get("id")) == tx_id_str), None)
+    if removed_tx and removed_tx.get("goalId"):
+        acc = next((a for a in wallet.get("accounts", []) if a.get("id") == removed_tx.get("accId")), None)
+        cur = acc.get("cur", "UZS") if acc else "UZS"
+        uzs_back = float(removed_tx.get("amount") or 0) * float(wallet.get("rates", {}).get(cur, 1))
+        for gl in wallet.get("goals", []):
+            if str(gl.get("id")) == str(removed_tx.get("goalId")):
+                gl["saved"] = max(0.0, float(gl.get("saved") or 0) - uzs_back)
+                break
+
     before = len(wallet.get("txs", []))
     wallet["txs"] = [t for t in wallet.get("txs", []) if str(t.get("id")) != tx_id_str]
     del_ids = set(str(x) for x in wallet.get("deletedIds", []))
@@ -710,9 +778,18 @@ async def api_sms(request: Request):
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not text:
         return JSONResponse({"ok": False, "error": "bad params"}, status_code=400, headers=NO_CACHE_HEADERS)
     wallet = await load_wallet(clean_key)
-    parsed = parse_transaction_text(text, wallet.get("accounts", []))
+    parsed = parse_transaction_text(
+        text, wallet.get("accounts", []), wallet.get("goals", [])
+    )
     if not parsed:
         return JSONResponse({"ok": False, "error": "unrecognized"}, status_code=422, headers=NO_CACHE_HEADERS)
+    if parsed.get("goalId"):
+        rates = wallet.get("rates", {})
+        uzs_add = parsed["amount"] * float(rates.get(parsed["accCur"], 1))
+        for gl in wallet.get("goals", []):
+            if str(gl.get("id")) == str(parsed["goalId"]):
+                gl["saved"] = float(gl.get("saved") or 0) + uzs_add
+                break
     tx_record = {
         "id": parsed["id"],
         "type": parsed["type"],
@@ -722,6 +799,7 @@ async def api_sms(request: Request):
         "ico": parsed["ico"],
         "cat": parsed["cat"],
         "subcat": parsed.get("subcat", ""),
+        "goalId": parsed.get("goalId", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
@@ -815,7 +893,7 @@ async def apple_icon():
 async def health():
     return {
         "ok": True,
-        "version": "5.3-voice",
+        "version": "5.4-voice",
         "redis": bool(REDIS_URL and REDIS_TOKEN),
         "gemini": bool(os.getenv("GEMINI_API_KEY")),
     }
