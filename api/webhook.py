@@ -201,26 +201,34 @@ def fmt_num(n: float) -> str:
     return f"{round(n):,}".replace(",", " ")
 
 
+def _parse_amount(num_raw: str, mult_raw: str) -> float:
+    s = num_raw.replace(" ", "")
+    if "," in s and "." in s:
+        if s.rfind(".") > s.rfind(","):
+            s = s.replace(",", "")
+        else:
+            s = s.replace(".", "").replace(",", ".")
+    elif re.match(r"^\d{1,3}([.,]\d{3})+$", s):
+        s = re.sub(r"[.,]", "", s)
+    else:
+        s = s.replace(",", ".")
+    val = float(s)
+    if mult_raw:
+        val *= 1000.0
+    return val
+
+
 def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
-    clean = text.strip()
+    clean = re.sub(r"\*\d{4}", " ", text.strip())
     m = re.search(
-        r"(?<!\d)(\d+(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d])",
+        r"(?<!\d)(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d])",
         clean,
         re.IGNORECASE,
     )
     if not m:
         return None
 
-    num_raw = m.group(1)
-    mult_raw = (m.group(2) or "").lower()
-
-    if re.search(r"[\s.,]\d{3}$", num_raw) and not re.search(r"[.,]\d{1,2}$", num_raw):
-        num_val = float(re.sub(r"[\s.,]", "", num_raw))
-    else:
-        num_val = float(num_raw.replace(" ", "").replace(",", "."))
-
-    if mult_raw:
-        num_val *= 1000.0
+    num_val = _parse_amount(m.group(1), (m.group(2) or "").lower())
     if num_val <= 0:
         return None
 
@@ -235,15 +243,22 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
     else:
         cur = "UZS"
 
+    is_bank_notif = bool(
+        re.search(
+            r"\b(spisanie|списание|oplata|оплата|pokupka|покупка|popolnenie|пополнение|zachislenie|зачисление|uzcard|humo|card|karta|balans|ostatok|остаток)\b",
+            low,
+        )
+    )
+
     is_inc = clean.startswith("+") or bool(
         re.search(
-            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*)\b",
+            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|popolnenie|пополнение|zachislenie|зачисление)\b",
             low,
         )
     )
     tx_type = "inc" if is_inc else "exp"
 
-    want_card = bool(
+    want_card = is_bank_notif or bool(
         re.search(r"\b(карт\w*|uzcard|humo|visa|mastercard|безнал\w*|терминал\w*)\b", low)
     )
     want_cash = bool(re.search(r"\b(налич\w*|кеш|кэш|нал)\b", low))
@@ -252,10 +267,10 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
     for a in accounts:
         aname = a.get("name", "").lower()
         if a.get("cur") == cur:
-            if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa")):
+            if want_cash and "налич" in aname:
                 chosen_acc = a
                 break
-            if want_cash and "налич" in aname:
+            if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa")):
                 chosen_acc = a
                 break
     if not chosen_acc:
@@ -268,11 +283,11 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     if tx_type == "exp":
         cat_rules = [
-            ("🚕", "Транспорт", r"такси|яндекс|метро|автобус|бензин|проезд|транспорт|дорог|парковк"),
-            ("🍔", "Еда", r"еда|обед|ужин|завтрак|кофе|кафе|ресторан|продукт|хлеб|вода|чай|шаурм|плов|самс|корзинк|макро|хавас|safia"),
+            ("🚕", "Транспорт", r"такси|яндекс|yandex|метро|автобус|bus|avtobus|atto|атто|toshshahartrans|бензин|проезд|транспорт|дорог|парковк"),
+            ("🍔", "Еда", r"еда|обед|ужин|завтрак|кофе|кафе|ресторан|продукт|хлеб|вода|чай|шаурм|плов|самс|корзинк|korzinka|макро|makro|хавас|havas|safia|evos|oqtepa|bellissimo|kfc"),
             ("💳", "Оплата долга", r"долг|кредит|рассрочк"),
             ("🏠", "Дом", r"дом|квартир|аренд|коммунал|свет|газ|интернет|вайфай|ремонт"),
-            ("👕", "Покупки", r"одежд|обув|покупк|магазин|телефон|техник|подарок"),
+            ("👕", "Покупки", r"одежд|обув|покупк|магазин|телефон|техник|подарок|uzum"),
             ("📱", "Связь", r"связь|баланс|сим|тариф|мобил|beeline|ucell|uzmobile|mobiuz"),
             ("🎓", "Учёба", r"учеб|учёб|универ|контракт|курс|книг|тетрад"),
             ("💊", "Здоровье", r"аптек|лекарств|врач|больниц|здоров|стоматолог"),
@@ -295,12 +310,12 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
 
     note_txt = clean[: m.start()] + " " + clean[m.end() :]
     note_txt = re.sub(
-        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|на|за|по|в|из|со)\b",
+        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|spisanie|списание|oplata|оплата|pokupka|покупка|popolnenie|пополнение|zachislenie|зачисление|balans|ostatok|остаток|uzcard|humo|card|karta|tashkent|uzb|на|за|по|в|из|со)\b",
         " ",
         note_txt,
         flags=re.IGNORECASE,
     )
-    note_txt = re.sub(r"[\$€₽+\-.,:;!?]+", " ", note_txt)
+    note_txt = re.sub(r"[\$€₽+\-.,:;!?/\\|]+", " ", note_txt)
     note_txt = re.sub(r"\s+", " ", note_txt).strip()
     if note_txt:
         note_txt = note_txt[0].upper() + note_txt[1:]
@@ -358,11 +373,10 @@ async def cmd_start(message: types.Message):
     await message.answer(
         f"👑 **Добро пожаловать в Gold Finance!**\n\n"
         f"Твой личный облачный кабинет активирован.\n"
-        f"🔑 **Ключ кошелька:** `{wallet_key}`\n"
-        f"_(Используй этот ключ, чтобы связать приложение на экране «Домой» iPhone или перенести данные на новый телефон)_\n\n"
-        f"✍️ **Быстрый учёт прямо в чате:** просто напиши сообщение:\n"
+        f"🔑 **Ключ кошелька:** `{wallet_key}`\n\n"
+        f"✍️ **Быстрый учёт:** напиши сообщение или перешли уведомление о списании с карты:\n"
         f"• `расход на такси 20.000 сум наличными`\n"
-        f"• `обед 45000 карта`\n"
+        f"• `автобус 2500 карта`\n"
         f"• `доход зарплата 5000000`",
         reply_markup=wallet_kb(wallet_key),
         parse_mode="Markdown",
@@ -406,8 +420,8 @@ async def text_tx_handler(message: types.Message):
     if not parsed:
         await message.answer(
             "Напиши сумму и назначение, например:\n"
-            "`расход на такси 20.000 сум наличными`\n\n"
-            "Или открой кошелёк кнопкой ниже:",
+            "`автобус 2500 карта` или `такси 20.000 сум наличными`\n\n"
+            "Также можешь переслать сюда уведомление от банковского бота о списании.",
             reply_markup=wallet_kb(wallet_key),
             parse_mode="Markdown",
         )
@@ -471,6 +485,40 @@ async def api_new_wallet():
     fresh = default_wallet_state(fallback)
     await save_wallet(fallback, fresh)
     return {"ok": True, "walletKey": fallback, "state": fresh}
+
+
+@app.api_route("/api/sms", methods=["GET", "POST"])
+async def api_sms(request: Request):
+    key = request.query_params.get("key", "")
+    text = request.query_params.get("text", "")
+    if request.method == "POST":
+        try:
+            body = await request.json()
+            key = body.get("key", key)
+            text = body.get("text", text)
+        except Exception:
+            pass
+    clean_key = (key or "").strip().upper()
+    if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not text:
+        return JSONResponse({"ok": False, "error": "bad params"}, status_code=400)
+    wallet = await load_wallet(clean_key)
+    parsed = parse_transaction_text(text, wallet.get("accounts", []))
+    if not parsed:
+        return JSONResponse({"ok": False, "error": "unrecognized"}, status_code=422)
+    tx_record = {
+        "id": parsed["id"],
+        "type": parsed["type"],
+        "amount": parsed["amount"],
+        "accId": parsed["accId"],
+        "toAccId": "",
+        "ico": parsed["ico"],
+        "cat": parsed["cat"],
+        "note": parsed["note"],
+        "date": parsed["date"],
+    }
+    wallet.setdefault("txs", []).insert(0, tx_record)
+    await save_wallet(clean_key, wallet)
+    return {"ok": True, "tx": tx_record}
 
 
 @app.get("/api/sync")
