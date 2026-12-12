@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+import base64
 import random
 import struct
 import zlib
@@ -225,6 +226,43 @@ def _fetch_cbu_sync() -> dict:
                 "date": str(item.get("Date", "")),
             }
     return {"ok": True, "rates": rates, "meta": meta}
+
+
+def transcribe_voice_gemini(audio_bytes: bytes) -> str:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return ""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": (
+                            "Расшифруй голосовое сообщение о расходе или доходе (на русском или узбекском языке). "
+                            "Числа и суммы пиши цифрами (например: 15000 или 3500000). "
+                            "Верни ТОЛЬКО распознанный текст без кавычек и пояснений."
+                        )
+                    },
+                    {
+                        "inline_data": {
+                            "mime_type": "audio/ogg",
+                            "data": base64.b64encode(audio_bytes).decode("utf-8"),
+                        }
+                    },
+                ]
+            }
+        ]
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
 def fmt_num(n: float) -> str:
@@ -494,6 +532,53 @@ def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardM
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+async def process_and_reply_tx(message: types.Message, raw_text: str, voice_prefix: str = ""):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    wallet = await load_wallet(wallet_key)
+    parsed = parse_transaction_text(raw_text, wallet.get("accounts", []))
+
+    if not parsed:
+        await message.answer(
+            f"{voice_prefix}Укажи сумму и назначение, например:\n"
+            "• `контракт за учёбу 3500000 наличные`\n"
+            "• `напиток и хлеб 12000`\n"
+            "• `яндекс подписка 25000 картой`",
+            reply_markup=wallet_kb(wallet_key),
+            parse_mode="Markdown",
+        )
+        return
+
+    tx_record = {
+        "id": parsed["id"],
+        "type": parsed["type"],
+        "amount": parsed["amount"],
+        "accId": parsed["accId"],
+        "toAccId": "",
+        "ico": parsed["ico"],
+        "cat": parsed["cat"],
+        "subcat": parsed.get("subcat", ""),
+        "note": parsed["note"],
+        "date": parsed["date"],
+    }
+    wallet.setdefault("txs", []).insert(0, tx_record)
+    await save_wallet(wallet_key, wallet, existing=wallet)
+
+    sign = "+" if parsed["type"] == "inc" else "-"
+    title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
+    sub_tag = f" ({parsed['subcat']})" if parsed.get("subcat") else ""
+    note_line = f"\n📝 Заметка: _{parsed['note']}_" if parsed["note"] else ""
+
+    await message.answer(
+        f"{voice_prefix}✅ **{title}!**\n"
+        f"{parsed['ico']} Категория: **{parsed['cat']}{sub_tag}**\n"
+        f"💵 Сумма: **{sign}{fmt_num(parsed['amount'])} {parsed['accCur']}**\n"
+        f"💳 Счёт: **{parsed['accName']}**"
+        f"{note_line}",
+        reply_markup=wallet_kb(wallet_key, undo_tx_id=parsed["id"]),
+        parse_mode="Markdown",
+    )
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
@@ -501,7 +586,7 @@ async def cmd_start(message: types.Message):
         await bot.set_chat_menu_button(
             chat_id=message.chat.id,
             menu_button=MenuButtonWebApp(
-                text="Gold Finance",
+                text="Меню",
                 web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=53"),
             ),
         )
@@ -512,7 +597,7 @@ async def cmd_start(message: types.Message):
         f"👑 **Добро пожаловать в Gold Finance!**\n\n"
         f"Твой личный облачный кабинет активирован.\n"
         f"🔑 **Ключ кошелька:** `{wallet_key}`\n\n"
-        f"✍️ **Примеры быстрого учёта:**\n"
+        f"✍️ **Примеры быстрого учёта (текстом или голосом):**\n"
         f"• `контракт за учёбу 3500000 наличные`\n"
         f"• `хлеб и напиток 15000`\n"
         f"• `одежда куртка 450000 картой`\n"
@@ -554,52 +639,26 @@ async def cb_undo(query: CallbackQuery):
         await query.answer("Запись уже была удалена")
 
 
-@dp.message(F.text)
-async def text_tx_handler(message: types.Message):
-    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
-    wallet = await load_wallet(wallet_key)
-    parsed = parse_transaction_text(message.text, wallet.get("accounts", []))
+@dp.message(F.voice)
+async def voice_tx_handler(message: types.Message):
+    try:
+        file_info = await bot.get_file(message.voice.file_id)
+        buf = await bot.download_file(file_info.file_path)
+        recognized = await asyncio.to_thread(transcribe_voice_gemini, buf.read())
+    except Exception:
+        recognized = ""
 
-    if not parsed:
-        await message.answer(
-            "Укажи сумму и назначение, например:\n"
-            "• `контракт за учёбу 3500000 наличные`\n"
-            "• `напиток и хлеб 12000`\n"
-            "• `яндекс подписка 25000 картой`",
-            reply_markup=wallet_kb(wallet_key),
-            parse_mode="Markdown",
-        )
+    if not recognized:
+        await message.answer("⚠️ Не удалось распознать голосовое сообщение. Попробуй сказать чётче или напиши текстом.")
         return
 
-    tx_record = {
-        "id": parsed["id"],
-        "type": parsed["type"],
-        "amount": parsed["amount"],
-        "accId": parsed["accId"],
-        "toAccId": "",
-        "ico": parsed["ico"],
-        "cat": parsed["cat"],
-        "subcat": parsed.get("subcat", ""),
-        "note": parsed["note"],
-        "date": parsed["date"],
-    }
-    wallet.setdefault("txs", []).insert(0, tx_record)
-    await save_wallet(wallet_key, wallet, existing=wallet)
+    clean_rec = recognized.replace("`", "").replace("*", "").replace("_", "")
+    await process_and_reply_tx(message, recognized, voice_prefix=f"🎙 _{clean_rec}_\n\n")
 
-    sign = "+" if parsed["type"] == "inc" else "-"
-    title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
-    sub_tag = f" ({parsed['subcat']})" if parsed.get("subcat") else ""
-    note_line = f"\n📝 Заметка: _{parsed['note']}_" if parsed["note"] else ""
 
-    await message.answer(
-        f"✅ **{title}!**\n"
-        f"{parsed['ico']} Категория: **{parsed['cat']}{sub_tag}**\n"
-        f"💵 Сумма: **{sign}{fmt_num(parsed['amount'])} {parsed['accCur']}**\n"
-        f"💳 Счёт: **{parsed['accName']}**"
-        f"{note_line}",
-        reply_markup=wallet_kb(wallet_key, undo_tx_id=parsed["id"]),
-        parse_mode="Markdown",
-    )
+@dp.message(F.text)
+async def text_tx_handler(message: types.Message):
+    await process_and_reply_tx(message, message.text)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -754,7 +813,12 @@ async def apple_icon():
 
 @app.get("/health")
 async def health():
-    return {"ok": True, "version": "5.3", "redis": bool(REDIS_URL and REDIS_TOKEN)}
+    return {
+        "ok": True,
+        "version": "5.3-voice",
+        "redis": bool(REDIS_URL and REDIS_TOKEN),
+        "gemini": bool(os.getenv("GEMINI_API_KEY")),
+    }
 
 
 @app.post("/api/webhook")
