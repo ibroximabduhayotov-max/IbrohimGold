@@ -37,6 +37,11 @@ REDIS_TOKEN = (
 )
 
 TZ_TASHKENT = timezone(timedelta(hours=5))
+NO_CACHE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -140,15 +145,12 @@ async def save_wallet(wallet_key: str, data: dict, existing: dict | None = None)
     del_set = set(str(x) for x in data.get("deletedIds", []))
     if existing:
         del_set.update(str(x) for x in existing.get("deletedIds", []))
-    # Если запись была восстановлена через кнопку «Отменить», её ID уже убран из incoming deletedIds
-    active_ids = {str(t.get("id")) for t in data.get("txs", [])} | {
-        str(d.get("id")) for d in data.get("debts", [])
-    }
-    if existing:
+        active_ids = {str(t.get("id")) for t in data.get("txs", [])} | {
+            str(d.get("id")) for d in data.get("debts", [])
+        }
         existing_ids = {str(t.get("id")) for t in existing.get("txs", [])} | {
             str(d.get("id")) for d in existing.get("debts", [])
         }
-        # Удаляем из del_set только то, что явно восстановил свежий клиент
         if int(data.get("updatedAt") or 0) >= int(existing.get("updatedAt") or 0):
             restored = active_ids - existing_ids
             del_set -= restored
@@ -157,8 +159,14 @@ async def save_wallet(wallet_key: str, data: dict, existing: dict | None = None)
     data["txs"] = [t for t in data.get("txs", []) if str(t.get("id")) not in del_set]
     data["debts"] = [d for d in data.get("debts", []) if str(d.get("id")) not in del_set]
     data["walletKey"] = wallet_key
+
+    prev_ts = max(
+        int(data.get("updatedAt") or 0),
+        int((existing or {}).get("updatedAt") or 0),
+    )
     now_ms = int(time.time() * 1000)
-    data["updatedAt"] = max(now_ms, int(data.get("updatedAt") or 0))
+    data["updatedAt"] = max(now_ms, prev_ts + 1)
+
     await redis_set(f"gf:wallet:{wallet_key}", json.dumps(data, ensure_ascii=False))
     return data
 
@@ -258,7 +266,7 @@ def _detect_subcat(cat: str, low: str) -> str:
             return "Сим-карта / Тариф"
         return "Подписка / Тариф"
     if cat == "Учёба":
-        if re.search(r"контракт|контакт\s+уч[её]б", low):
+        if re.search(r"контракт|контакт\s+(?:за\s+)?уч[её]б", low):
             return "Контракт"
         if re.search(r"ручк|тетрад|карандаш|блокнот|канцтовар|распечатк", low):
             return "Тетрадь и ручка"
@@ -371,7 +379,7 @@ def parse_transaction_text(text: str, accounts: list[dict]) -> dict | None:
             (
                 "🎓",
                 "Учёба",
-                r"контракт\w*|контакт\s+уч[её]б\w*|учеб\w*|учёб\w*|универ\w*|институт\w*|курс\w*|книг\w*|тетрад\w*|ручк\w*|карандаш\w*|блокнот\w*|канцтовар\w*|распечатк\w*",
+                r"контракт\w*|контакт\s+(?:за\s+)?уч[её]б\w*|учеб\w*|учёб\w*|универ\w*|институт\w*|курс\w*|книг\w*|тетрад\w*|ручк\w*|карандаш\w*|блокнот\w*|канцтовар\w*|распечатк\w*",
             ),
             (
                 "🇨🇳",
@@ -470,7 +478,7 @@ def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardM
         [
             InlineKeyboardButton(
                 text="👑 Открыть Gold Finance",
-                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}"),
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=53"),
             )
         ]
     ]
@@ -494,7 +502,7 @@ async def cmd_start(message: types.Message):
             chat_id=message.chat.id,
             menu_button=MenuButtonWebApp(
                 text="Gold Finance",
-                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}"),
+                web_app=WebAppInfo(url=f"{APP_URL}?key={wallet_key}&v=53"),
             ),
         )
     except Exception:
@@ -598,17 +606,20 @@ async def text_tx_handler(message: types.Message):
 @app.get("/app", response_class=HTMLResponse)
 async def web_app():
     if HTML_PATH.exists():
-        return HTML_PATH.read_text(encoding="utf-8")
-    return "<h1>Файл app.html не найден</h1>"
+        return HTMLResponse(
+            content=HTML_PATH.read_text(encoding="utf-8"),
+            headers=NO_CACHE_HEADERS,
+        )
+    return HTMLResponse("<h1>Файл app.html не найден</h1>", headers=NO_CACHE_HEADERS)
 
 
 @app.get("/api/tg-auth")
 async def api_tg_auth(tg_id: str):
     if not tg_id or not tg_id.isdigit():
-        return JSONResponse({"ok": False, "error": "invalid tg_id"}, status_code=400)
+        return JSONResponse({"ok": False, "error": "invalid tg_id"}, status_code=400, headers=NO_CACHE_HEADERS)
     wallet_key = await get_or_create_tg_wallet_key(tg_id)
     wallet = await load_wallet(wallet_key)
-    return {"ok": True, "walletKey": wallet_key, "state": wallet}
+    return JSONResponse({"ok": True, "walletKey": wallet_key, "state": wallet}, headers=NO_CACHE_HEADERS)
 
 
 @app.post("/api/new-wallet")
@@ -618,11 +629,11 @@ async def api_new_wallet():
         if not await redis_get(f"gf:wallet:{candidate}"):
             fresh = default_wallet_state(candidate)
             await save_wallet(candidate, fresh)
-            return {"ok": True, "walletKey": candidate, "state": fresh}
+            return JSONResponse({"ok": True, "walletKey": candidate, "state": fresh}, headers=NO_CACHE_HEADERS)
     fallback = generate_wallet_key()
     fresh = default_wallet_state(fallback)
     await save_wallet(fallback, fresh)
-    return {"ok": True, "walletKey": fallback, "state": fresh}
+    return JSONResponse({"ok": True, "walletKey": fallback, "state": fresh}, headers=NO_CACHE_HEADERS)
 
 
 @app.api_route("/api/sms", methods=["GET", "POST"])
@@ -638,11 +649,11 @@ async def api_sms(request: Request):
             pass
     clean_key = (key or "").strip().upper()
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not text:
-        return JSONResponse({"ok": False, "error": "bad params"}, status_code=400)
+        return JSONResponse({"ok": False, "error": "bad params"}, status_code=400, headers=NO_CACHE_HEADERS)
     wallet = await load_wallet(clean_key)
     parsed = parse_transaction_text(text, wallet.get("accounts", []))
     if not parsed:
-        return JSONResponse({"ok": False, "error": "unrecognized"}, status_code=422)
+        return JSONResponse({"ok": False, "error": "unrecognized"}, status_code=422, headers=NO_CACHE_HEADERS)
     tx_record = {
         "id": parsed["id"],
         "type": parsed["type"],
@@ -657,20 +668,20 @@ async def api_sms(request: Request):
     }
     wallet.setdefault("txs", []).insert(0, tx_record)
     await save_wallet(clean_key, wallet, existing=wallet)
-    return {"ok": True, "tx": tx_record}
+    return JSONResponse({"ok": True, "tx": tx_record}, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/api/sync")
 async def api_sync_get(key: str):
     clean_key = (key or "").strip().upper()
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key):
-        return JSONResponse({"ok": False, "error": "invalid key"}, status_code=400)
+        return JSONResponse({"ok": False, "error": "invalid key"}, status_code=400, headers=NO_CACHE_HEADERS)
     raw = await redis_get(f"gf:wallet:{clean_key}")
     if not raw:
-        return JSONResponse({"ok": False, "error": "not found"}, status_code=404)
+        return JSONResponse({"ok": False, "error": "not found"}, status_code=404, headers=NO_CACHE_HEADERS)
     data = json.loads(raw)
     data.setdefault("deletedIds", [])
-    return {"ok": True, "state": data}
+    return JSONResponse({"ok": True, "state": data}, headers=NO_CACHE_HEADERS)
 
 
 @app.post("/api/sync")
@@ -679,7 +690,7 @@ async def api_sync_post(request: Request):
     clean_key = (body.get("key") or "").strip().upper()
     incoming = body.get("state")
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not isinstance(incoming, dict):
-        return JSONResponse({"ok": False, "error": "bad payload"}, status_code=400)
+        return JSONResponse({"ok": False, "error": "bad payload"}, status_code=400, headers=NO_CACHE_HEADERS)
 
     raw_existing = await redis_get(f"gf:wallet:{clean_key}")
     existing = json.loads(raw_existing) if raw_existing else None
@@ -687,12 +698,17 @@ async def api_sync_post(request: Request):
     if existing:
         ex_ts = int(existing.get("updatedAt") or 0)
         in_ts = int(incoming.get("updatedAt") or 0)
-        # Если пришёл устаревший снимок из второго окна — не даём затереть актуальное состояние
         if in_ts and ex_ts and in_ts < ex_ts:
-            return {"ok": True, "stale": True, "state": existing, "updatedAt": ex_ts}
+            return JSONResponse(
+                {"ok": True, "stale": True, "state": existing, "updatedAt": ex_ts},
+                headers=NO_CACHE_HEADERS,
+            )
 
     saved = await save_wallet(clean_key, incoming, existing=existing)
-    return {"ok": True, "updatedAt": saved["updatedAt"], "state": saved}
+    return JSONResponse(
+        {"ok": True, "updatedAt": saved["updatedAt"], "state": saved},
+        headers=NO_CACHE_HEADERS,
+    )
 
 
 @app.get("/api/rates")
@@ -726,7 +742,8 @@ async def manifest():
                     "type": "image/png",
                 }
             ],
-        }
+        },
+        headers=NO_CACHE_HEADERS,
     )
 
 
@@ -737,7 +754,7 @@ async def apple_icon():
 
 @app.get("/health")
 async def health():
-    return {"ok": True, "redis": bool(REDIS_URL and REDIS_TOKEN)}
+    return {"ok": True, "version": "5.3", "redis": bool(REDIS_URL and REDIS_TOKEN)}
 
 
 @app.post("/api/webhook")
