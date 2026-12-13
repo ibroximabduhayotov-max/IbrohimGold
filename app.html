@@ -103,12 +103,15 @@
 
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: flex-end; z-index: 60; }
     .modal.open { display: flex; }
+    .modal.top-modal { z-index: 72; }
     .sheet { background: #111116; width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); }
     .drawer-modal { align-items: stretch; justify-content: flex-start; }
     .drawer { background: #101015; width: 84%; max-width: 330px; height: 100%; padding: calc(18px + env(safe-area-inset-top)) 16px 24px; border-right: 1px solid var(--gold-border); overflow-y: auto; }
     .close-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); font-size: 15px; cursor: pointer; flex-shrink: 0; }
     input, select { width: 100%; max-width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--gold-border); color: var(--text); padding: 13px; border-radius: 13px; font-size: 16px; margin-bottom: 10px; outline: none; display: block; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 46px; }
+    input[type="checkbox"] { width: 18px; height: 18px; margin: 0; display: inline-block; accent-color: #F5C84C; }
+    .field-lbl { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; display: block; }
     .date-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 2px; }
     .date-col { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .date-col input[type="date"] { padding: 11px 10px; font-size: 14px; margin-bottom: 8px; }
@@ -159,6 +162,8 @@
     .fx-pill { background: #121217; border-radius: 10px; padding: 7px 4px; border: 1px solid rgba(255,255,255,0.06); }
     .goal-topup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .goal-topup-row input, .goal-topup-row select { margin-bottom: 0; padding: 10px; font-size: 14px; }
+    .goal-btn-row { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; margin-top: 8px; }
+    .debt-actions { display: flex; gap: 6px; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -410,7 +415,7 @@
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong>Статистика и диагностика</strong><div class="muted">Анализ по числам, дням недели, месяцам и годам</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('goals')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🎯</div><div><strong>Финансовые цели (Копилки)</strong><div class="muted">Создавайте цели и пополняйте их на любую сумму</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🎯</div><div><strong>Финансовые цели (Копилки)</strong><div class="muted">Редактирование накопленной и целевой суммы</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('cloud')">
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong>Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
@@ -586,6 +591,17 @@
     </div>
   </div>
 
+  <!-- MODAL: РЕДАКТИРОВАНИЕ ЦЕЛИ / ДОЛГА / ЧАСТИЧНОЙ ОПЛАТЫ (ПОВЕРХ ДРУГИХ ОКОН) -->
+  <div class="modal top-modal" id="editModal" onclick="if(event.target===this)closeEditModal()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:12px">
+        <strong id="editTitle" style="font-size:17px;color:var(--gold-hi)">Изменить</strong>
+        <button class="close-btn" onclick="closeEditModal()">✕</button>
+      </div>
+      <div id="editBody"></div>
+    </div>
+  </div>
+
   <!-- DRAWER: БОКОВОЕ МЕНЮ НАСТРОЕК -->
   <div class="modal drawer-modal" id="drawerModal" onclick="if(event.target===this)closeModals()">
     <div class="drawer">
@@ -606,7 +622,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.4</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.5</div>
     </div>
   </div>
 
@@ -721,6 +737,7 @@
     let selSubcat = '';
     let selGoalId = '';
     let debtDir = 'out';
+    let editDebtDir = 'out';
     let showArchivedDebts = false;
     let calDay = new Date().getDate();
 
@@ -737,7 +754,6 @@
     let saveLock = false;
     let toastTimer = null;
 
-    /* ================= ФОРМАТИРОВАНИЕ ЧИСЕЛ ПО 3 ЦИФРЫ СПРАВА ================= */
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
     function fmtCompact(n) {
       const a = Math.abs(n);
@@ -1067,6 +1083,7 @@
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+    function closeEditModal() { document.getElementById('editModal').classList.remove('open'); }
 
     function toggleHide() { state.hideBal = !state.hideBal; saveData(true); renderHeroOnly(); }
 
@@ -1400,6 +1417,7 @@
         cat: txType === 'trf' ? `${fromAcc?.name} → ${toAcc?.name}` : selCat.n,
         subcat: finalSubcat,
         goalId: chosenGoal ? chosenGoal.id : '',
+        goalOp: chosenGoal ? 'deposit' : '',
         note: finalNote,
         date: document.getElementById('txDate').value || new Date().toISOString()
       });
@@ -1516,14 +1534,15 @@
       const removed = state.txs[idx];
       const strId = String(removed.id);
 
-      let goalRollbackUzs = 0;
+      let goalDeltaUzs = 0;
       let linkedGoal = null;
       if (removed.goalId) {
         linkedGoal = state.goals.find(g => String(g.id) === String(removed.goalId));
         if (linkedGoal) {
           const acc = state.accounts.find(a => a.id === removed.accId);
-          goalRollbackUzs = toUZS(Number(removed.amount) || 0, acc ? acc.cur : 'UZS');
-          linkedGoal.saved = Math.max(0, (Number(linkedGoal.saved) || 0) - goalRollbackUzs);
+          const uzsVal = toUZS(Number(removed.amount) || 0, acc ? acc.cur : 'UZS');
+          goalDeltaUzs = removed.goalOp === 'withdraw' ? uzsVal : -uzsVal;
+          linkedGoal.saved = Math.max(0, (Number(linkedGoal.saved) || 0) + goalDeltaUzs);
         }
       }
 
@@ -1537,8 +1556,8 @@
       showToast('Операция удалена', () => {
         state.deletedIds = (state.deletedIds || []).filter(x => x !== strId);
         state.txs.splice(Math.min(idx, state.txs.length), 0, removed);
-        if (linkedGoal && goalRollbackUzs > 0) {
-          linkedGoal.saved = (Number(linkedGoal.saved) || 0) + goalRollbackUzs;
+        if (linkedGoal && goalDeltaUzs !== 0) {
+          linkedGoal.saved = Math.max(0, (Number(linkedGoal.saved) || 0) - goalDeltaUzs);
         }
         saveData(true);
         renderAll();
@@ -1546,6 +1565,7 @@
       });
     }
 
+    /* ================= ДОЛГИ: СОЗДАНИЕ, ЧАСТИЧНАЯ ОПЛАТА И РЕДАКТИРОВАНИЕ ================= */
     function openDebtForm(dir) {
       closeModals();
       fillAccSelects();
@@ -1583,6 +1603,7 @@
         person,
         phone: document.getElementById('dPhone').value.trim(),
         amount,
+        origAmount: amount,
         accId: document.getElementById('dAcc').value,
         from: document.getElementById('dFrom').value,
         to: document.getElementById('dTo').value,
@@ -1623,25 +1644,183 @@
       }
       list.forEach(d => {
         const a = state.accounts.find(x => x.id === d.accId);
+        const cur = a ? a.cur : 'UZS';
+        const hasPartial = Number(d.origAmount) > Number(d.amount) && Number(d.amount) > 0;
         const row = document.createElement('div');
         row.className = 'card';
         row.innerHTML = `
           <div class="row-between">
             <div style="min-width:0">
               <strong>${d.person}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
-              <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.from ? '• ' + d.from : ''} ${d.to ? '→ ' + d.to : ''}</div>
-              ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:2px">"${d.note}"</div>` : ''}
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:700">${fmt(d.amount)} ${a ? a.cur : 'UZS'}</div>
-              <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">
-                ${!d.closed ? `<button class="pill-gold" onclick="closeDebtNow('${d.id}')">Закрыть</button>` : ''}
-                <button class="pill-red" onclick="deleteDebtNow('${d.id}')">🗑</button>
-              </div>
-            </div>
+            <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:800;font-size:16px;flex-shrink:0">${fmt(d.amount)} ${cur}</div>
+          </div>
+          ${hasPartial ? `<div class="muted" style="font-size:11.5px;margin-top:4px">Было: ${fmt(d.origAmount)} ${cur} • Оплачено: ${fmt(d.origAmount - d.amount)} ${cur}</div>` : ''}
+          <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.from ? '• ' + d.from : ''} ${d.to ? '→ ' + d.to : ''}</div>
+          ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:3px">"${d.note}"</div>` : ''}
+          <div class="debt-actions">
+            ${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${d.id}')">💸 Часть</button>` : ''}
+            <button class="pill-gold" style="padding:7px 11px" onclick="openDebtEditModal('${d.id}')">✏️</button>
+            ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${d.id}')">Закрыть</button>` : ''}
+            <button class="pill-red" style="padding:7px 10px" onclick="deleteDebtNow('${d.id}')">🗑</button>
           </div>`;
         box.appendChild(row);
       });
+    }
+
+    function openDebtPartModal(id) {
+      const d = state.debts.find(x => String(x.id) === String(id));
+      if (!d) return;
+      const a = state.accounts.find(x => x.id === d.accId);
+      const cur = a ? a.cur : 'UZS';
+      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${ac.name} (${ac.cur})</option>`).join('');
+      const actionVerb = d.dir === 'in' ? 'Сколько отдали' : 'Сколько вам вернули';
+
+      document.getElementById('editTitle').textContent = '💸 Частичная оплата долга';
+      document.getElementById('editBody').innerHTML = `
+        <div class="card" style="padding:12px">
+          <div class="row-between">
+            <strong>${d.person}</strong>
+            <span class="pill-gold" style="font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
+          </div>
+          <div class="muted" style="margin-top:6px">Текущий остаток: <strong class="gold-txt">${fmt(d.amount)} ${cur}</strong></div>
+          <div id="dpPreview" class="muted" style="margin-top:4px;font-size:12px">Введи сумму, чтобы увидеть остаток</div>
+        </div>
+        <label class="field-lbl">${actionVerb} (${cur}) *</label>
+        <input type="text" id="dpPayAmt" inputmode="decimal" placeholder="Например: 1 000 000" oninput="bindAmountMask(this);updateDebtPartPreview(${Number(d.amount)}, '${cur}')" />
+        <label class="field-lbl">Счёт операции</label>
+        <select id="dpAcc">${accOpts}</select>
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;margin:4px 0 14px;cursor:pointer">
+          <input type="checkbox" id="dpCreateTx" checked />
+          <span>${d.dir === 'in' ? 'Списать эту сумму со счёта (в расходы)' : 'Зачислить эту сумму на счёт (в доходы)'}</span>
+        </label>
+        <button class="btn-gold" onclick="saveDebtPart('${d.id}')">Сохранить оплату</button>
+      `;
+      openModal('editModal');
+    }
+
+    function updateDebtPartPreview(curAmt, cur) {
+      const paid = parseAmt(document.getElementById('dpPayAmt')?.value);
+      const prev = document.getElementById('dpPreview');
+      if (!prev) return;
+      if (!paid || paid <= 0) {
+        prev.innerHTML = 'Введи сумму, чтобы увидеть остаток';
+        return;
+      }
+      const rem = Math.max(0, curAmt - paid);
+      if (rem === 0) {
+        prev.innerHTML = `<span class="inc">✅ Долг будет полностью закрыт (остаток: 0 ${cur})</span>`;
+      } else {
+        prev.innerHTML = `Останется долг: <strong class="gold-txt">${fmt(rem)} ${cur}</strong>`;
+      }
+    }
+
+    function saveDebtPart(id) {
+      const d = state.debts.find(x => String(x.id) === String(id));
+      if (!d) return;
+      const paid = parseAmt(document.getElementById('dpPayAmt')?.value);
+      if (!paid || paid <= 0) return showToast('Введи сумму оплаты');
+
+      const accId = document.getElementById('dpAcc')?.value || d.accId;
+      const createTx = document.getElementById('dpCreateTx')?.checked;
+      const debtAcc = state.accounts.find(x => x.id === d.accId);
+      const payAcc = state.accounts.find(x => x.id === accId) || debtAcc;
+
+      const paidInDebtCur = (debtAcc && payAcc && debtAcc.cur !== payAcc.cur)
+        ? (toUZS(paid, payAcc.cur) / (state.rates[debtAcc.cur] || 1))
+        : paid;
+
+      if (!d.origAmount) d.origAmount = Number(d.amount);
+      const prevAmount = Number(d.amount);
+      const newAmount = Math.max(0, Math.round((prevAmount - paidInDebtCur) * 100) / 100);
+      d.amount = newAmount;
+      if (newAmount <= 0) d.closed = true;
+
+      if (createTx && payAcc) {
+        const nowLocal = new Date();
+        nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
+        const isPayingMyDebt = d.dir === 'in';
+        state.txs.unshift({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          type: isPayingMyDebt ? 'exp' : 'inc',
+          amount: paid,
+          accId: payAcc.id,
+          toAccId: '',
+          ico: isPayingMyDebt ? '💳' : '↩️',
+          cat: isPayingMyDebt ? 'Оплата долга' : 'Возврат',
+          subcat: '',
+          note: isPayingMyDebt ? `Часть долга: ${d.person}` : `Возврат долга: ${d.person}`,
+          date: nowLocal.toISOString().slice(0, 16)
+        });
+      }
+
+      saveData(true);
+      closeEditModal();
+      renderAll();
+      const cur = debtAcc ? debtAcc.cur : 'UZS';
+      showToast(newAmount <= 0 ? `Долг (${d.person}) полностью закрыт` : `Остаток долга: ${fmt(newAmount)} ${cur}`);
+    }
+
+    function openDebtEditModal(id) {
+      const d = state.debts.find(x => String(x.id) === String(id));
+      if (!d) return;
+      editDebtDir = d.dir || 'out';
+      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${ac.name} (${ac.cur})</option>`).join('');
+
+      document.getElementById('editTitle').textContent = '✏️ Изменить долг';
+      document.getElementById('editBody').innerHTML = `
+        <div class="seg" style="margin-top:0">
+          <button id="edTabOut" class="${editDebtDir === 'out' ? 'active' : ''}" onclick="setEditDebtDir('out')">Одолжил</button>
+          <button id="edTabIn" class="${editDebtDir === 'in' ? 'active' : ''}" onclick="setEditDebtDir('in')">Занял</button>
+        </div>
+        <label class="field-lbl">Имя *</label>
+        <input type="text" id="edPerson" value="${d.person.replace(/"/g, '&quot;')}" maxlength="32" />
+        <label class="field-lbl">Оставшаяся сумма долга *</label>
+        <input type="text" id="edAmt" inputmode="decimal" value="${fmt(d.amount)}" oninput="bindAmountMask(this)" />
+        <label class="field-lbl">Счёт</label>
+        <select id="edAcc">${accOpts}</select>
+        <label class="field-lbl">Телефон</label>
+        <input type="tel" id="edPhone" value="${(d.phone || '').replace(/"/g, '&quot;')}" placeholder="+998..." />
+        <div class="date-grid">
+          <div class="date-col"><span class="muted" style="font-size:11px">От</span><input type="date" id="edFrom" value="${d.from || ''}" /></div>
+          <div class="date-col"><span class="muted" style="font-size:11px">До (срок)</span><input type="date" id="edTo" value="${d.to || ''}" /></div>
+        </div>
+        <label class="field-lbl">Описание</label>
+        <input type="text" id="edNote" value="${(d.note || '').replace(/"/g, '&quot;')}" placeholder="Описание" />
+        <button class="btn-gold" onclick="saveDebtEdit('${d.id}')">Сохранить изменения</button>
+      `;
+      openModal('editModal');
+    }
+
+    function setEditDebtDir(dir) {
+      editDebtDir = dir;
+      document.getElementById('edTabOut')?.classList.toggle('active', dir === 'out');
+      document.getElementById('edTabIn')?.classList.toggle('active', dir === 'in');
+    }
+
+    function saveDebtEdit(id) {
+      const d = state.debts.find(x => String(x.id) === String(id));
+      if (!d) return;
+      const person = document.getElementById('edPerson').value.trim();
+      const amount = parseAmt(document.getElementById('edAmt').value);
+      if (!person) return showToast('Укажи имя');
+      if (amount < 0) return showToast('Сумма не может быть отрицательной');
+
+      d.dir = editDebtDir;
+      d.person = person;
+      d.amount = amount;
+      if (!d.origAmount || amount > d.origAmount) d.origAmount = amount;
+      d.accId = document.getElementById('edAcc').value;
+      d.phone = document.getElementById('edPhone').value.trim();
+      d.from = document.getElementById('edFrom').value;
+      d.to = document.getElementById('edTo').value;
+      d.note = document.getElementById('edNote').value.trim();
+      d.closed = amount === 0;
+
+      saveData(true);
+      closeEditModal();
+      renderAll();
+      showToast('Долг обновлён');
     }
 
     function closeDebtNow(id) {
@@ -2165,31 +2344,81 @@
       body.innerHTML = grid;
     }
 
+    /* ================= ЦЕЛИ (КОПИЛКИ): РЕДАКТИРОВАНИЕ, ПОПОЛНЕНИЕ И СНЯТИЕ ================= */
     function renderGoalsTool(body) {
       const accOpts = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.cur})</option>`).join('');
       let html = `
         <input type="text" id="gName" placeholder="Название цели / копилки (например: Новый ноутбук)" />
-        <input type="text" id="gTarget" inputmode="decimal" placeholder="Нужная сумма (например: 8 500 000)" oninput="bindAmountMask(this)" />
+        <input type="text" id="gTarget" inputmode="decimal" placeholder="Нужная сумма (например: 8 520 000)" oninput="bindAmountMask(this)" />
         <button class="btn-gold" onclick="addGoal()">+ Создать цель</button>`;
 
       state.goals.forEach(g => {
-        const pct = Math.min(100, Math.round(((Number(g.saved) || 0) / Math.max(1, Number(g.target) || 1)) * 100));
+        const saved = Number(g.saved) || 0;
+        const target = Math.max(1, Number(g.target) || 1);
+        const pct = Math.min(100, Math.round((saved / target) * 100));
+        const rem = Math.max(0, target - saved);
         html += `
           <div class="card" style="margin-top:12px">
             <div class="row-between">
               <strong style="font-size:16px">🎯 ${g.name}</strong>
-              <button class="pill-red" style="padding:4px 9px;font-size:11px" onclick="deleteGoal(${g.id})">🗑</button>
+              <div style="display:flex;gap:6px">
+                <button class="pill-gold" style="padding:4px 10px;font-size:12px" onclick="openGoalEditModal('${g.id}')">✏️ Изменить</button>
+                <button class="pill-red" style="padding:4px 9px;font-size:12px" onclick="deleteGoal('${g.id}')">🗑</button>
+              </div>
             </div>
-            <div class="muted" style="margin-top:4px">${fmt(g.saved || 0)} / ${fmt(g.target)} UZS (${pct}%)</div>
+            <div class="muted" style="margin-top:5px"><strong class="gold-txt">${fmt(saved)}</strong> / ${fmt(target)} UZS (${pct}%)</div>
+            <div class="muted" style="font-size:11.5px;margin-top:2px">${rem > 0 ? 'Осталось собрать: ' + fmt(rem) + ' UZS' : '✅ Цель достигнута!'}</div>
             <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="goal-topup-row">
               <input type="text" id="gAdd_${g.id}" inputmode="decimal" placeholder="Сумма (50 000)" oninput="bindAmountMask(this)" />
               <select id="gAcc_${g.id}">${accOpts}</select>
             </div>
-            <button class="btn-gold" style="margin-top:8px;padding:11px" onclick="topupGoalCustom(${g.id})">Пополнить копилку</button>
+            <div class="goal-btn-row">
+              <button class="btn-gold" style="padding:11px" onclick="topupGoalCustom('${g.id}')">+ Пополнить</button>
+              <button class="btn-dark" style="padding:11px" onclick="withdrawGoalCustom('${g.id}')">− Взять</button>
+            </div>
           </div>`;
       });
       body.innerHTML = html;
+    }
+
+    function openGoalEditModal(id) {
+      const g = state.goals.find(x => String(x.id) === String(id));
+      if (!g) return;
+      document.getElementById('editTitle').textContent = '✏️ Изменить цель';
+      document.getElementById('editBody').innerHTML = `
+        <label class="field-lbl">Название цели</label>
+        <input type="text" id="egName" value="${g.name.replace(/"/g, '&quot;')}" />
+        <label class="field-lbl">Накопленная сумма (UZS) — можно увеличить или уменьшить</label>
+        <input type="text" id="egSaved" inputmode="decimal" value="${fmt(Number(g.saved) || 0)}" oninput="bindAmountMask(this)" />
+        <label class="field-lbl">Нужная сумма / Цель (UZS)</label>
+        <input type="text" id="egTarget" inputmode="decimal" value="${fmt(Number(g.target) || 0)}" oninput="bindAmountMask(this)" />
+        <button class="btn-gold" onclick="saveGoalEdit('${g.id}')">Сохранить изменения</button>
+      `;
+      openModal('editModal');
+    }
+
+    function saveGoalEdit(id) {
+      const g = state.goals.find(x => String(x.id) === String(id));
+      if (!g) return;
+      const name = document.getElementById('egName').value.trim();
+      const saved = parseAmt(document.getElementById('egSaved').value);
+      const target = parseAmt(document.getElementById('egTarget').value);
+      if (!name) return showToast('Укажи название цели');
+      if (!target || target <= 0) return showToast('Нужная сумма должна быть больше 0');
+      if (saved < 0) return showToast('Накопленная сумма не может быть меньше 0');
+
+      g.name = name;
+      g.saved = saved;
+      g.target = target;
+
+      saveData(true);
+      closeEditModal();
+      renderAll();
+      if (document.getElementById('toolModal').classList.contains('open')) {
+        renderGoalsTool(document.getElementById('toolBody'));
+      }
+      showToast(`Цель «${name}» обновлена`);
     }
 
     function addGoal() {
@@ -2230,6 +2459,7 @@
         cat: 'Цели',
         subcat: g.name,
         goalId: g.id,
+        goalOp: 'deposit',
         note: `Цель: ${g.name}`,
         date: nowLocal.toISOString().slice(0, 16)
       });
@@ -2238,6 +2468,41 @@
       renderAll();
       renderGoalsTool(document.getElementById('toolBody'));
       showToast(`+${fmt(amt)} ${acc ? acc.cur : 'UZS'} в цель «${g.name}»`);
+    }
+
+    function withdrawGoalCustom(id) {
+      const g = state.goals.find(x => String(x.id) === String(id));
+      if (!g) return;
+      const amt = parseAmt(document.getElementById(`gAdd_${id}`)?.value);
+      if (!amt || amt <= 0) return showToast('Введи сумму, которую берёшь из цели');
+      const accId = document.getElementById(`gAcc_${id}`)?.value || state.accounts[0]?.id;
+      const acc = state.accounts.find(a => a.id === accId);
+      const subUzs = toUZS(amt, acc ? acc.cur : 'UZS');
+      if (subUzs > (Number(g.saved) || 0)) return showToast('В копилке меньше этой суммы');
+
+      g.saved = Math.max(0, (Number(g.saved) || 0) - subUzs);
+      const nowLocal = new Date();
+      nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
+
+      state.txs.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        type: 'inc',
+        amount: amt,
+        accId,
+        toAccId: '',
+        ico: '🎯',
+        cat: 'Возврат',
+        subcat: g.name,
+        goalId: g.id,
+        goalOp: 'withdraw',
+        note: `Взято из цели: ${g.name}`,
+        date: nowLocal.toISOString().slice(0, 16)
+      });
+
+      saveData(true);
+      renderAll();
+      renderGoalsTool(document.getElementById('toolBody'));
+      showToast(`Взято ${fmt(amt)} ${acc ? acc.cur : 'UZS'} из цели «${g.name}»`);
     }
 
     function renderPlannedTool(body) {
