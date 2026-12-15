@@ -36,13 +36,15 @@
       padding: calc(12px + env(safe-area-inset-top)) 15px calc(108px + env(safe-area-inset-bottom));
       min-height: 100vh;
     }
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 6px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; position: relative; flex-shrink: 0; }
     .icon-btn:active { transform: scale(0.95); }
     .dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; }
-    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .brand { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 5px; cursor: pointer; min-width: 0; }
     .brand span { background: var(--gold-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .sync-badge { font-size: 10px; padding: 3px 8px; border-radius: 99px; background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 600; cursor: pointer; }
+    .sync-badge { font-size: 10px; padding: 3px 7px; border-radius: 99px; background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .lang-pill { height: 38px; padding: 0 9px; border-radius: 12px; background: var(--card); border: 1px solid var(--gold-border); color: var(--gold-hi); font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
+    .lang-pill:active { transform: scale(0.95); }
 
     .card { background: var(--card); border: 1px solid var(--gold-border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
     .hero-card { background: linear-gradient(155deg, #1E190D 0%, #121217 65%, #1A150A 100%); border-color: rgba(245, 200, 76, 0.42); }
@@ -86,6 +88,7 @@
 
     .list-row { background: var(--card2); border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; gap: 8px; }
     .list-row:active { opacity: 0.85; }
+    .list-row.lang-active { border-color: var(--gold-hi); background: rgba(245, 200, 76, 0.14); }
     .badge-ico { width: 38px; height: 38px; border-radius: 12px; background: rgba(245, 200, 76, 0.12); border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
 
     .bar-bg { height: 7px; background: #23232C; border-radius: 99px; overflow: hidden; margin-top: 7px; }
@@ -170,87 +173,90 @@
   <div class="topbar">
     <button class="icon-btn" onclick="openModal('drawerModal')">☰</button>
     <div class="brand" onclick="openTool('cloud')">👑 <span>Gold Finance</span> <span class="sync-badge" id="syncBadge" onclick="event.stopPropagation();manualSyncNow()">☁️</span></div>
-    <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="lang-pill" id="topLangBtn" onclick="openModal('langModal')">🌐 RU</button>
+      <button class="icon-btn" onclick="openNotifications()">🔔<span class="dot" id="notifDot"></span></button>
+    </div>
   </div>
 
   <!-- 1. ГЛАВНАЯ -->
   <div id="tab-home" class="tab active">
     <div id="linkBanner" class="card" style="display:none;border-color:var(--gold)">
       <div class="row-between" style="margin-bottom:6px">
-        <strong style="font-size:14px;color:var(--gold-hi)">🔗 Связать с Telegram-ботом</strong>
+        <strong style="font-size:14px;color:var(--gold-hi)" data-i18n="link_title">🔗 Связать с Telegram-ботом</strong>
         <span class="muted" style="cursor:pointer;padding:2px 6px" onclick="dismissLinkBanner()">✕</span>
       </div>
-      <div class="muted" style="font-size:12px;margin-bottom:10px">
-        Введи ключ из бота (команда <b>/key</b>), чтобы записи из Telegram сразу появлялись здесь.
+      <div class="muted" style="font-size:12px;margin-bottom:10px" data-i18n="link_desc">
+        Введи ключ из бота (/key), чтобы записи из Telegram сразу появлялись здесь.
       </div>
-      <button class="pill-gold" style="width:100%;padding:9px" onclick="openTool('cloud')">Ввести ключ GF-XXXX-XXXX</button>
+      <button class="pill-gold" style="width:100%;padding:9px" onclick="openTool('cloud')" data-i18n="link_btn">Ввести ключ GF-XXXX-XXXX</button>
     </div>
 
     <div class="card hero-card">
       <div class="row-between">
-        <span class="muted">Общий баланс</span>
+        <span class="muted" data-i18n="total_bal">Общий баланс</span>
         <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="toggleHide()">👁</button>
       </div>
       <div class="bal-big" id="heroBalance">0 UZS</div>
       <div class="row-between">
         <span class="muted" id="accCountLabel">Включено счетов: 4</span>
-        <button class="pill-gold" onclick="openModal('accountsModal')">Управлять</button>
+        <button class="pill-gold" onclick="openModal('accountsModal')" data-i18n="manage">Управлять</button>
       </div>
     </div>
 
     <div class="card">
       <div class="row-between">
-        <strong style="font-size:16px">Денежный поток</strong>
+        <strong style="font-size:16px" data-i18n="cashflow">Денежный поток</strong>
         <button class="pill-gold" id="homeMonthBtn" onclick="cycleMonth(1)">декабрь 2026 г. ▾</button>
       </div>
       <div class="flow-grid">
         <div class="flow-box">
-          <div class="row-between"><span class="muted">Расходы</span><span class="exp">↗</span></div>
+          <div class="row-between"><span class="muted" data-i18n="expenses">Расходы</span><span class="exp">↗</span></div>
           <div class="flow-val exp" id="flowExp">-0 UZS</div>
         </div>
         <div class="flow-box">
-          <div class="row-between"><span class="muted">Доходы</span><span class="inc">↙</span></div>
+          <div class="row-between"><span class="muted" data-i18n="income">Доходы</span><span class="inc">↙</span></div>
           <div class="flow-val inc" id="flowInc">+0 UZS</div>
         </div>
       </div>
       <div class="net-bar">
-        <span class="muted">Чистый баланс:</span>
+        <span class="muted" data-i18n="net_bal">Чистый баланс:</span>
         <strong id="flowNet" class="gold-txt">0 UZS</strong>
       </div>
     </div>
 
-    <div style="font-size:15px;font-weight:700;margin:14px 0 8px">Быстрый ввод</div>
+    <div style="font-size:15px;font-weight:700;margin:14px 0 8px" data-i18n="quick_input">Быстрый ввод</div>
     <div class="quick-grid">
-      <div class="q-item" onclick="openTxForm('trf')"><div class="q-ico">⇄</div><div class="q-lbl">Перевод</div></div>
-      <div class="q-item" onclick="openTxForm('exp')"><div class="q-ico">↗</div><div class="q-lbl">Расход</div></div>
-      <div class="q-item" onclick="openTxForm('inc')"><div class="q-ico">↙</div><div class="q-lbl">Доход</div></div>
-      <div class="q-item" onclick="switchTab('stats')"><div class="q-ico">📊</div><div class="q-lbl">Диагноз</div></div>
+      <div class="q-item" onclick="openTxForm('trf')"><div class="q-ico">⇄</div><div class="q-lbl" data-i18n="transfer">Перевод</div></div>
+      <div class="q-item" onclick="openTxForm('exp')"><div class="q-ico">↗</div><div class="q-lbl" data-i18n="expense">Расход</div></div>
+      <div class="q-item" onclick="openTxForm('inc')"><div class="q-ico">↙</div><div class="q-lbl" data-i18n="income_sg">Доход</div></div>
+      <div class="q-item" onclick="switchTab('stats')"><div class="q-ico">📊</div><div class="q-lbl" data-i18n="diagnosis">Диагноз</div></div>
     </div>
 
     <div class="card">
       <div class="row-between" style="margin-bottom:10px">
-        <strong style="font-size:16px">Счета <span class="muted" id="accBadge">4</span></strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openModal('accountsModal')">Все</span>
+        <strong style="font-size:16px"><span data-i18n="accounts">Счета</span> <span class="muted" id="accBadge">4</span></strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openModal('accountsModal')" data-i18n="all">Все</span>
       </div>
       <div class="h-scroll" id="accountsCarousel"></div>
     </div>
 
     <div class="card">
       <div class="row-between">
-        <strong style="font-size:16px">Категории</strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('stats')">Статистика ›</span>
+        <strong style="font-size:16px" data-i18n="categories">Категории</strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('stats')"><span data-i18n="statistics">Статистика</span> ›</span>
       </div>
       <div class="seg">
-        <button id="catTabExp" class="active" onclick="setCatChart('exp')">Расход</button>
-        <button id="catTabInc" onclick="setCatChart('inc')">Доходы</button>
+        <button id="catTabExp" class="active" onclick="setCatChart('exp')" data-i18n="expense">Расход</button>
+        <button id="catTabInc" onclick="setCatChart('inc')" data-i18n="income">Доходы</button>
       </div>
       <div class="donut-wrap" id="donutArea"></div>
     </div>
 
     <div class="card">
       <div class="row-between">
-        <strong style="font-size:16px">Бюджеты</strong>
-        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openBudgetModal()">Изменить</span>
+        <strong style="font-size:16px" data-i18n="budgets">Бюджеты</strong>
+        <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="openBudgetModal()" data-i18n="edit">Изменить</span>
       </div>
       <div id="budgetCardBody" style="margin-top:8px"></div>
     </div>
@@ -258,18 +264,18 @@
     <div class="card">
       <div class="row-between" style="margin-bottom:6px">
         <div>
-          <strong style="font-size:16px">Биржа и курсы <span class="muted">ЦБ РУз</span></strong>
+          <strong style="font-size:16px"><span data-i18n="rates_title">Биржа и курсы</span> <span class="muted" data-i18n="cbu_short">ЦБ РУз</span></strong>
           <div class="muted" id="ratesDateLabel" style="font-size:11px;margin-top:2px">Актуальный курс</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
-          <span class="pill-gold" style="padding:4px 9px;font-size:11px" onclick="toggleFxConv()">Конвертер</span>
+          <span class="pill-gold" style="padding:4px 9px;font-size:11px" onclick="toggleFxConv()" data-i18n="converter">Конвертер</span>
           <span class="gold-txt" id="ratesRefreshBtn" style="font-size:13px;cursor:pointer" onclick="fetchLiveRates(true)">↻</span>
         </div>
       </div>
       <div id="ratesBody"></div>
       <div class="fx-conv" id="fxConvBox" style="display:none">
         <div class="fx-row">
-          <input type="text" id="fxAmt" inputmode="decimal" value="100" placeholder="Сумма" oninput="bindAmountMask(this);calcFxConv()" />
+          <input type="text" id="fxAmt" inputmode="decimal" value="100" oninput="bindAmountMask(this);calcFxConv()" />
           <select id="fxFrom" onchange="calcFxConv()">
             <option value="USD">USD</option>
             <option value="UZS">UZS</option>
@@ -284,8 +290,8 @@
     <div class="card" onclick="switchTab('stats')" style="cursor:pointer">
       <div class="row-between">
         <div>
-          <strong style="font-size:15px">📊 Статистика и диагностика</strong>
-          <div class="muted" style="margin-top:3px">Диаграммы по числам, дням недели, месяцам и годам</div>
+          <strong style="font-size:15px" data-i18n="stats_card_title">📊 Статистика и диагностика</strong>
+          <div class="muted" style="margin-top:3px" data-i18n="stats_card_sub">Диаграммы по числам, дням недели, месяцам и годам</div>
         </div>
         <span class="gold-txt">›</span>
       </div>
@@ -294,7 +300,7 @@
     <div class="card" onclick="switchTab('debts')" style="cursor:pointer">
       <div class="row-between">
         <div>
-          <strong style="font-size:15px">🤝 Долги и займы</strong>
+          <strong style="font-size:15px" data-i18n="debts_card_title">🤝 Долги и займы</strong>
           <div class="muted" id="homeDebtSummary" style="margin-top:3px">Храните информацию о выданных и взятых займах</div>
         </div>
         <span class="gold-txt">›</span>
@@ -304,7 +310,7 @@
     <div class="card" onclick="openTool('goals')" style="cursor:pointer">
       <div class="row-between">
         <div>
-          <strong style="font-size:15px">🎯 Финансовые цели (Копилки)</strong>
+          <strong style="font-size:15px" data-i18n="goals_card_title">🎯 Финансовые цели (Копилки)</strong>
           <div class="muted" id="homeGoalSummary" style="margin-top:3px">Накопления на важные покупки</div>
         </div>
         <span class="gold-txt">›</span>
@@ -315,13 +321,13 @@
   <!-- 2. ИСТОРИЯ -->
   <div id="tab-history" class="tab">
     <div class="row-between" style="margin-bottom:12px">
-      <strong style="font-size:20px">История</strong>
+      <strong style="font-size:20px" data-i18n="nav_history">История</strong>
       <div style="display:flex;gap:8px">
         <button class="icon-btn" onclick="toggleSearch()">🔍</button>
         <button class="icon-btn" onclick="openModal('filterModal')">⚙️</button>
       </div>
     </div>
-    <input type="text" id="searchInput" placeholder="Поиск по описанию, цели или категории..." style="display:none" oninput="renderHistory()" />
+    <input type="text" id="searchInput" style="display:none" oninput="renderHistory()" />
 
     <div class="row-between" style="margin-bottom:10px">
       <button class="icon-btn" onclick="cycleMonth(-1)">‹</button>
@@ -331,12 +337,12 @@
 
     <div class="card">
       <div class="row-between" style="margin-bottom:10px">
-        <span class="muted">Ежемесячный баланс</span>
+        <span class="muted" data-i18n="monthly_bal">Ежемесячный баланс</span>
         <strong id="histNet">0 UZS</strong>
       </div>
       <div class="flow-grid" style="margin:0">
-        <div class="flow-box"><div class="muted">Расходы</div><div class="flow-val exp" id="histExp">-0 UZS</div></div>
-        <div class="flow-box"><div class="muted">Доходы</div><div class="flow-val inc" id="histInc">+0 UZS</div></div>
+        <div class="flow-box"><div class="muted" data-i18n="expenses">Расходы</div><div class="flow-val exp" id="histExp">-0 UZS</div></div>
+        <div class="flow-box"><div class="muted" data-i18n="income">Доходы</div><div class="flow-val inc" id="histInc">+0 UZS</div></div>
       </div>
     </div>
     <div id="historyGroups"></div>
@@ -345,37 +351,37 @@
   <!-- 3. ДОЛГИ -->
   <div id="tab-debts" class="tab">
     <div class="row-between" style="margin-bottom:12px">
-      <strong style="font-size:20px">Долги</strong>
+      <strong style="font-size:20px" data-i18n="nav_debts">Долги</strong>
       <button class="pill-gold" id="debtArchiveBtn" onclick="toggleDebtArchive()">Архив (0)</button>
     </div>
     <div class="card">
       <div class="flow-grid" style="margin:0">
-        <div class="flow-box"><div class="muted">↗ Выданные долги</div><div class="flow-val gold-txt" id="debtOutSum">0 UZS</div></div>
-        <div class="flow-box"><div class="muted">↙ Взятые долги</div><div class="flow-val exp" id="debtInSum">0 UZS</div></div>
+        <div class="flow-box"><div class="muted" data-i18n="debts_lent">↗ Выданные долги</div><div class="flow-val gold-txt" id="debtOutSum">0 UZS</div></div>
+        <div class="flow-box"><div class="muted" data-i18n="debts_borrowed">↙ Взятые долги</div><div class="flow-val exp" id="debtInSum">0 UZS</div></div>
       </div>
     </div>
     <div id="debtsContainer"></div>
-    <button class="btn-gold" style="margin-top:14px" onclick="openDebtForm('out')">+ Добавить долг</button>
+    <button class="btn-gold" style="margin-top:14px" onclick="openDebtForm('out')" data-i18n="add_debt_btn">+ Добавить долг</button>
   </div>
 
   <!-- 4. СТАТИСТИКА И ДИАГНОСТИКА -->
   <div id="tab-stats" class="tab">
     <div class="row-between" style="margin-bottom:10px">
-      <strong style="font-size:20px">📊 Статистика</strong>
-      <button class="pill-gold" onclick="switchTab('home')">← На главную</button>
+      <strong style="font-size:20px">📊 <span data-i18n="statistics">Статистика</span></strong>
+      <button class="pill-gold" onclick="switchTab('home')" data-i18n="back_home">← На главную</button>
     </div>
 
     <div class="seg seg-3" style="margin-top:4px">
-      <button id="stMetricExp" class="active" onclick="setStatsMetric('exp')">Расходы</button>
-      <button id="stMetricInc" onclick="setStatsMetric('inc')">Доходы</button>
-      <button id="stMetricDebt" onclick="setStatsMetric('debt')">Долги</button>
+      <button id="stMetricExp" class="active" onclick="setStatsMetric('exp')" data-i18n="expenses">Расходы</button>
+      <button id="stMetricInc" onclick="setStatsMetric('inc')" data-i18n="income">Доходы</button>
+      <button id="stMetricDebt" onclick="setStatsMetric('debt')" data-i18n="nav_debts">Долги</button>
     </div>
 
     <div class="seg seg-4" style="margin-top:0">
-      <button id="stPeriodDay" class="active" onclick="setStatsPeriod('day')">По дням</button>
-      <button id="stPeriodDow" onclick="setStatsPeriod('dow')">Дни недели</button>
-      <button id="stPeriodMonth" onclick="setStatsPeriod('month')">Месяцы</button>
-      <button id="stPeriodYear" onclick="setStatsPeriod('year')">Годы</button>
+      <button id="stPeriodDay" class="active" onclick="setStatsPeriod('day')" data-i18n="per_day">По дням</button>
+      <button id="stPeriodDow" onclick="setStatsPeriod('dow')" data-i18n="per_dow">Дни недели</button>
+      <button id="stPeriodMonth" onclick="setStatsPeriod('month')" data-i18n="per_month">Месяцы</button>
+      <button id="stPeriodYear" onclick="setStatsPeriod('year')" data-i18n="per_year">Годы</button>
     </div>
 
     <div class="row-between" id="stNavRow" style="margin-bottom:10px">
@@ -402,73 +408,98 @@
     </div>
 
     <div class="card" id="statsSubcatCard" style="display:none">
-      <strong style="font-size:15px;display:block;margin-bottom:8px">📱 Внутри «Связь и подписки»</strong>
+      <strong style="font-size:15px;display:block;margin-bottom:8px" id="statsSubcatTitle">📱 Внутри «Связь и подписки»</strong>
       <div id="statsSubcatList"></div>
     </div>
   </div>
 
   <!-- 5. ЕЩЁ -->
   <div id="tab-more" class="tab">
-    <strong style="font-size:20px;display:block;margin-bottom:12px">Инструменты Gold Finance</strong>
+    <strong style="font-size:20px;display:block;margin-bottom:12px" data-i18n="tools_title">Инструменты Gold Finance</strong>
 
+    <div class="list-row" onclick="openModal('langModal')">
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🌐</div><div><strong data-i18n="lang_menu_title">Язык приложения</strong><div class="muted" id="moreLangSub">Русский • O'zbekcha • English</div></div></div><span class="gold-txt">›</span>
+    </div>
     <div class="list-row" onclick="switchTab('stats')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong>Статистика и диагностика</strong><div class="muted">Анализ по числам, дням недели, месяцам и годам</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong data-i18n="tool_stats_t">Статистика и диагностика</strong><div class="muted" data-i18n="tool_stats_s">Анализ по числам, дням недели, месяцам и годам</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('goals')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🎯</div><div><strong>Финансовые цели (Копилки)</strong><div class="muted">Редактирование накопленной и целевой суммы</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🎯</div><div><strong data-i18n="tool_goals_t">Финансовые цели (Копилки)</strong><div class="muted" data-i18n="tool_goals_s">Редактирование накопленной и целевой суммы</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('cloud')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong>Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🔑</div><div><strong data-i18n="tool_cloud_t">Облачный кабинет и ключ</strong><div class="muted" id="moreKeySub">Синхронизация и перенос на новый телефон</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('calendar')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📅</div><div><strong>Календарь</strong><div class="muted">Транзакции и календарь в одном месте</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📅</div><div><strong data-i18n="tool_cal_t">Календарь</strong><div class="muted" data-i18n="tool_cal_s">Транзакции и календарь в одном месте</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('split')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🧾</div><div><strong>Gold Split</strong><div class="muted">Разделите общий счёт поровну между участниками</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🧾</div><div><strong>Gold Split</strong><div class="muted" data-i18n="tool_split_s">Разделите общий счёт поровну между участниками</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('zakat')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🕌</div><div><strong>Калькулятор закята</strong><div class="muted">Расчёты по исламским принципам (2.5%)</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🕌</div><div><strong data-i18n="tool_zakat_t">Калькулятор закята</strong><div class="muted" data-i18n="tool_zakat_s">Расчёты по исламским принципам (2.5%)</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('planned')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🗓️</div><div><strong>Планирование платежей</strong><div class="muted">График будущих и регулярных платежей</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🗓️</div><div><strong data-i18n="tool_plan_t">Планирование платежей</strong><div class="muted" data-i18n="tool_plan_s">График будущих и регулярных платежей</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('loyalty')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💳</div><div><strong>Карты лояльности</strong><div class="muted">Бонусные карты магазинов в одном месте</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💳</div><div><strong data-i18n="tool_loy_t">Карты лояльности</strong><div class="muted" data-i18n="tool_loy_s">Бонусные карты магазинов в одном месте</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="openTool('backup')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">⇅</div><div><strong>Резервная копия JSON</strong><div class="muted">Экспорт или импорт файла данных вручную</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">⇅</div><div><strong data-i18n="tool_bkp_t">Резервная копия JSON</strong><div class="muted" data-i18n="tool_bkp_s">Экспорт или импорт файла данных вручную</div></div></div><span class="gold-txt">›</span>
     </div>
   </div>
 
   <!-- FLOATING DOCK -->
   <div class="dock-wrap">
     <div class="dock">
-      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="nav-ico">🏠</span>Главная</button>
-      <button class="nav-btn" id="nav-history" onclick="switchTab('history')"><span class="nav-ico">🕒</span>История</button>
+      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="nav-ico">🏠</span><span data-i18n="nav_home">Главная</span></button>
+      <button class="nav-btn" id="nav-history" onclick="switchTab('history')"><span class="nav-ico">🕒</span><span data-i18n="nav_history">История</span></button>
       <button class="plus-fab" onclick="openModal('createMenuModal')">+</button>
-      <button class="nav-btn" id="nav-debts" onclick="switchTab('debts')"><span class="nav-ico">🤝</span>Долги</button>
-      <button class="nav-btn" id="nav-more" onclick="switchTab('more')"><span class="nav-ico">⊞</span>Ещё</button>
+      <button class="nav-btn" id="nav-debts" onclick="switchTab('debts')"><span class="nav-ico">🤝</span><span data-i18n="nav_debts">Долги</span></button>
+      <button class="nav-btn" id="nav-more" onclick="switchTab('more')"><span class="nav-ico">⊞</span><span data-i18n="nav_more">Ещё</span></button>
     </div>
   </div>
 
   <!-- TOAST С ОТМЕНОЙ ДЕЙСТВИЯ -->
   <div class="toast" id="toastBar">
     <span id="toastText">Готово</span>
-    <button class="pill-gold" id="toastUndoBtn" style="display:none;padding:5px 10px">↩️ Отменить</button>
+    <button class="pill-gold" id="toastUndoBtn" style="display:none;padding:5px 10px" data-i18n="undo">↩️ Отменить</button>
+  </div>
+
+  <!-- MODAL: ВЫБОР ЯЗЫКА -->
+  <div class="modal top-modal" id="langModal" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="row-between" style="margin-bottom:14px">
+        <strong style="font-size:17px;color:var(--gold-hi)" data-i18n="lang_modal_title">🌐 Язык / Til / Language</strong>
+        <button class="close-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="list-row" id="langOpt_ru" onclick="setLanguage('ru', true)">
+        <div style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🇷🇺</span><div><strong>Русский</strong><div class="muted" style="font-size:12px">Интерфейс на русском языке</div></div></div>
+        <span class="gold-txt" id="langCheck_ru">✓</span>
+      </div>
+      <div class="list-row" id="langOpt_uz" onclick="setLanguage('uz', true)">
+        <div style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🇺🇿</span><div><strong>O'zbekcha</strong><div class="muted" style="font-size:12px">Ilova interfeysi o'zbek tilida</div></div></div>
+        <span class="gold-txt" id="langCheck_uz"></span>
+      </div>
+      <div class="list-row" id="langOpt_en" onclick="setLanguage('en', true)">
+        <div style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🇬🇧</span><div><strong>English</strong><div class="muted" style="font-size:12px">English user interface</div></div></div>
+        <span class="gold-txt" id="langCheck_en"></span>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: ВЫБОР ДЕЙСТВИЯ ПО КНОПКЕ + -->
   <div class="modal" id="createMenuModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:14px">
-        <strong style="font-size:18px;color:var(--gold-hi)">Создать новую запись</strong>
+        <strong style="font-size:18px;color:var(--gold-hi)" data-i18n="create_new_title">Создать новую запись</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="list-row" onclick="openTxForm('exp')">
-        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📝</div><div><strong>Добавить транзакцию</strong><div class="muted">Расход, отложение в цель, доход или перевод</div></div></div><span class="gold-txt">›</span>
+        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📝</div><div><strong data-i18n="add_tx_t">Добавить транзакцию</strong><div class="muted" data-i18n="add_tx_s">Расход, отложение в цель, доход или перевод</div></div></div><span class="gold-txt">›</span>
       </div>
       <div class="list-row" onclick="openDebtForm('out')">
-        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💰</div><div><strong>Добавить долг</strong><div class="muted">Одолжить деньги или записать взятый займ</div></div></div><span class="gold-txt">›</span>
+        <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">💰</div><div><strong data-i18n="add_debt_t">Добавить долг</strong><div class="muted" data-i18n="add_debt_s">Одолжить деньги или записать взятый займ</div></div></div><span class="gold-txt">›</span>
       </div>
     </div>
   </div>
@@ -477,32 +508,32 @@
   <div class="modal" id="txModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:10px">
-        <strong style="font-size:17px;color:var(--gold-hi)">Создать транзакцию</strong>
+        <strong style="font-size:17px;color:var(--gold-hi)" data-i18n="create_tx_title">Создать транзакцию</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="seg">
-        <button id="txTabExp" class="active" onclick="setTxType('exp')">Расход</button>
-        <button id="txTabInc" onclick="setTxType('inc')">Доход</button>
+        <button id="txTabExp" class="active" onclick="setTxType('exp')" data-i18n="expense">Расход</button>
+        <button id="txTabInc" onclick="setTxType('inc')" data-i18n="income_sg">Доход</button>
       </div>
-      <button class="btn-dark" style="margin-bottom:10px;padding:8px" id="txTabTrf" onclick="setTxType('trf')">⇄ Перевод между счетами</button>
+      <button class="btn-dark" style="margin-bottom:10px;padding:8px" id="txTabTrf" onclick="setTxType('trf')" data-i18n="trf_between">⇄ Перевод между счетами</button>
 
-      <input type="text" id="txAmt" inputmode="decimal" placeholder="Сумма * (например: 50 000)" oninput="bindAmountMask(this)" />
+      <input type="text" id="txAmt" inputmode="decimal" oninput="bindAmountMask(this)" />
       <select id="txAcc"></select>
       <select id="txAccTo" style="display:none"></select>
       <div id="txCatWrap">
-        <div class="muted" style="margin-bottom:6px">Выберите категорию *</div>
+        <div class="muted" style="margin-bottom:6px" data-i18n="choose_cat">Выберите категорию *</div>
         <div class="cats-grid" id="txCatsGrid"></div>
         <div class="subcats-box" id="txSubcatsBox" style="display:none">
           <div class="row-between">
             <div class="muted" style="font-size:11px;color:var(--gold-hi)" id="txSubcatsTitle">Уточните внутри категории:</div>
-            <button class="pill-gold" id="txQuickGoalBtn" style="display:none;padding:3px 9px;font-size:11px" onclick="openTool('goals')">+ Новая цель</button>
+            <button class="pill-gold" id="txQuickGoalBtn" style="display:none;padding:3px 9px;font-size:11px" onclick="openTool('goals')" data-i18n="new_goal_btn">+ Новая цель</button>
           </div>
           <div class="subcats-flex" id="txSubcatsGrid"></div>
         </div>
       </div>
-      <input type="text" id="txNote" placeholder="Комментарий (откуда пришли или на что потрачено)" />
+      <input type="text" id="txNote" />
       <input type="datetime-local" id="txDate" />
-      <button class="btn-gold" id="txSaveBtn" onclick="saveTx()">Создать</button>
+      <button class="btn-gold" id="txSaveBtn" onclick="saveTx()" data-i18n="create_btn">Создать</button>
     </div>
   </div>
 
@@ -510,7 +541,7 @@
   <div class="modal" id="txDetailModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
-        <strong style="font-size:17px;color:var(--gold-hi)">Операция</strong>
+        <strong style="font-size:17px;color:var(--gold-hi)" data-i18n="op_title">Операция</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div id="txDetailBody"></div>
@@ -521,23 +552,23 @@
   <div class="modal" id="debtModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:10px">
-        <strong style="font-size:17px;color:var(--gold-hi)">Создать займ</strong>
+        <strong style="font-size:17px;color:var(--gold-hi)" data-i18n="create_debt_title">Создать займ</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="seg">
-        <button id="dTabOut" class="active" onclick="setDebtDir('out')">Одолжить</button>
-        <button id="dTabIn" onclick="setDebtDir('in')">Занять</button>
+        <button id="dTabOut" class="active" onclick="setDebtDir('out')" data-i18n="lend_btn">Одолжить</button>
+        <button id="dTabIn" onclick="setDebtDir('in')" data-i18n="borrow_btn">Занять</button>
       </div>
-      <input type="text" id="dPerson" placeholder="Имя заемщика / кредитора *" maxlength="32" />
-      <input type="tel" id="dPhone" placeholder="Номер телефона (+998...)" />
-      <input type="text" id="dAmt" inputmode="decimal" placeholder="Сумма * (например: 500 000)" oninput="bindAmountMask(this)" />
+      <input type="text" id="dPerson" maxlength="32" />
+      <input type="tel" id="dPhone" />
+      <input type="text" id="dAmt" inputmode="decimal" oninput="bindAmountMask(this)" />
       <select id="dAcc"></select>
       <div class="date-grid">
-        <div class="date-col"><span class="muted" style="font-size:11px">От *</span><input type="date" id="dFrom" /></div>
-        <div class="date-col"><span class="muted" style="font-size:11px">До (срок)</span><input type="date" id="dTo" /></div>
+        <div class="date-col"><span class="muted" style="font-size:11px" data-i18n="date_from">От *</span><input type="date" id="dFrom" /></div>
+        <div class="date-col"><span class="muted" style="font-size:11px" data-i18n="date_to">До (срок)</span><input type="date" id="dTo" /></div>
       </div>
-      <input type="text" id="dNote" placeholder="Описание" />
-      <button class="btn-gold" id="debtSaveBtn" onclick="saveDebt()">Создать</button>
+      <input type="text" id="dNote" />
+      <button class="btn-gold" id="debtSaveBtn" onclick="saveDebt()" data-i18n="create_btn">Создать</button>
     </div>
   </div>
 
@@ -545,18 +576,18 @@
   <div class="modal" id="accountsModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
-        <strong style="font-size:17px;color:var(--gold-hi)">Выберите карту / счёт</strong>
+        <strong style="font-size:17px;color:var(--gold-hi)" data-i18n="choose_acc_title">Выберите карту / счёт</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <div id="accountsManageList"></div>
       <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gold-border)">
-        <strong style="font-size:14px;display:block;margin-bottom:8px">+ Добавить аккаунт</strong>
-        <input type="text" id="newAccName" placeholder="Название (например: Hamkor *2206, Сейф)" />
+        <strong style="font-size:14px;display:block;margin-bottom:8px" data-i18n="add_acc_title">+ Добавить аккаунт</strong>
+        <input type="text" id="newAccName" />
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <select id="newAccCur"><option value="UZS">UZS</option><option value="USD">USD</option><option value="RUB">RUB</option><option value="EUR">EUR</option></select>
-          <input type="text" id="newAccBal" inputmode="decimal" placeholder="Начальный баланс" oninput="bindAmountMask(this)" />
+          <input type="text" id="newAccBal" inputmode="decimal" oninput="bindAmountMask(this)" />
         </div>
-        <button class="btn-gold" onclick="addAccount()">Добавить счёт</button>
+        <button class="btn-gold" onclick="addAccount()" data-i18n="add_acc_btn">Добавить счёт</button>
       </div>
     </div>
   </div>
@@ -565,18 +596,18 @@
   <div class="modal" id="filterModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
-        <span class="muted" style="cursor:pointer" onclick="resetFilters()">Очистить</span>
-        <strong style="color:var(--gold-hi)">Фильтры</strong>
+        <span class="muted" style="cursor:pointer" onclick="resetFilters()" data-i18n="clear">Очистить</span>
+        <strong style="color:var(--gold-hi)" data-i18n="filters">Фильтры</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
       <select id="fType">
-        <option value="all">Все типы операций</option>
-        <option value="exp">Только расходы</option>
-        <option value="inc">Только доходы</option>
-        <option value="trf">Только переводы</option>
+        <option value="all" data-i18n="f_all">Все типы операций</option>
+        <option value="exp" data-i18n="f_exp">Только расходы</option>
+        <option value="inc" data-i18n="f_inc">Только доходы</option>
+        <option value="trf" data-i18n="f_trf">Только переводы</option>
       </select>
       <select id="fAcc"><option value="all">Все счета</option></select>
-      <button class="btn-gold" onclick="closeModals();renderHistory()">Применить</button>
+      <button class="btn-gold" onclick="closeModals();renderHistory()" data-i18n="apply">Применить</button>
     </div>
   </div>
 
@@ -591,7 +622,7 @@
     </div>
   </div>
 
-  <!-- MODAL: РЕДАКТИРОВАНИЕ ЦЕЛИ / ДОЛГА / ЧАСТИЧНОЙ ОПЛАТЫ (ПОВЕРХ ДРУГИХ ОКОН) -->
+  <!-- MODAL: РЕДАКТИРОВАНИЕ ЦЕЛИ / ДОЛГА / ЧАСТИЧНОЙ ОПЛАТЫ -->
   <div class="modal top-modal" id="editModal" onclick="if(event.target===this)closeEditModal()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
@@ -605,24 +636,32 @@
   <!-- DRAWER: БОКОВОЕ МЕНЮ НАСТРОЕК -->
   <div class="modal drawer-modal" id="drawerModal" onclick="if(event.target===this)closeModals()">
     <div class="drawer">
-      <div class="row-between" style="margin-bottom:16px">
-        <strong style="font-size:18px;color:var(--gold-hi)">👑 Меню</strong>
+      <div class="row-between" style="margin-bottom:12px">
+        <strong style="font-size:18px;color:var(--gold-hi)" data-i18n="menu_title">👑 Меню</strong>
         <button class="close-btn" onclick="closeModals()">✕</button>
       </div>
-      <div class="list-row" onclick="closeModals();switchTab('stats')"><span>📊 Статистика и диагностика</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openTool('goals')"><span>🎯 Финансовые цели</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openTool('cloud')"><span>🔑 Ключ и синхронизация</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span>💳 Счета и валюты</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openBudgetModal()"><span>👛 Месячный бюджет</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();fetchLiveRates(true)"><span>💱 Обновить курс ЦБ РУз</span><span class="gold-txt">›</span></div>
-      <div class="list-row" onclick="closeModals();openTool('backup')"><span>💾 Резервная копия JSON</span><span class="gold-txt">›</span></div>
+
+      <div class="muted" style="font-size:11px;margin-bottom:4px" data-i18n="lang_drawer_lbl">🌐 Язык / Til / Language</div>
+      <div class="seg seg-3" style="margin-top:0;margin-bottom:12px">
+        <button id="drLang_ru" class="active" onclick="setLanguage('ru', false)">🇷🇺 Русский</button>
+        <button id="drLang_uz" onclick="setLanguage('uz', false)">🇺🇿 O'zbek</button>
+        <button id="drLang_en" onclick="setLanguage('en', false)">🇬🇧 English</button>
+      </div>
+
+      <div class="list-row" onclick="closeModals();switchTab('stats')"><span data-i18n="dr_stats">📊 Статистика и диагностика</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openTool('goals')"><span data-i18n="dr_goals">🎯 Финансовые цели</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openTool('cloud')"><span data-i18n="dr_cloud">🔑 Ключ и синхронизация</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openModal('accountsModal')"><span data-i18n="dr_accs">💳 Счета и валюты</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openBudgetModal()"><span data-i18n="dr_budget">👛 Месячный бюджет</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();fetchLiveRates(true)"><span data-i18n="dr_rates">💱 Обновить курс ЦБ РУз</span><span class="gold-txt">›</span></div>
+      <div class="list-row" onclick="closeModals();openTool('backup')"><span data-i18n="dr_backup">💾 Резервная копия JSON</span><span class="gold-txt">›</span></div>
       <div class="card" style="margin-top:16px">
-        <strong style="font-size:13px;color:var(--gold-hi)">📲 Добавить на экран «Домой»</strong>
-        <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.45">
+        <strong style="font-size:13px;color:var(--gold-hi)" data-i18n="pwa_title">📲 Добавить на экран «Домой»</strong>
+        <p class="muted" style="font-size:12px;margin-top:6px;line-height:1.45" data-i18n="pwa_desc">
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.5</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.6</div>
     </div>
   </div>
 
@@ -630,11 +669,990 @@
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-    const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-    const MONTHS_SHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
-    const DOW_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-    const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+    const I18N = {
+      ru: {
+        locale: 'ru-RU',
+        months: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+        months_gen: ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+        months_short: ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],
+        dow_short: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
+        dow_full: ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],
+        year_suffix: 'г.',
+        year_word: 'год',
+        link_title: '🔗 Связать с Telegram-ботом',
+        link_desc: 'Введи ключ из бота (/key), чтобы записи из Telegram сразу появлялись здесь.',
+        link_btn: 'Ввести ключ GF-XXXX-XXXX',
+        total_bal: 'Общий баланс',
+        accs_included: 'Включено счетов: {n}',
+        manage: 'Управлять',
+        cashflow: 'Денежный поток',
+        expenses: 'Расходы',
+        income: 'Доходы',
+        net_bal: 'Чистый баланс:',
+        quick_input: 'Быстрый ввод',
+        transfer: 'Перевод',
+        expense: 'Расход',
+        income_sg: 'Доход',
+        diagnosis: 'Диагноз',
+        accounts: 'Счета',
+        all: 'Все',
+        categories: 'Категории',
+        statistics: 'Статистика',
+        budgets: 'Бюджеты',
+        edit: 'Изменить',
+        add_budget: '👛 Добавить бюджет',
+        no_limit: 'Лимит пока не установлен',
+        spent_lbl: 'Потрачено: {v}',
+        limit_lbl: 'Лимит: {v} ({p}%)',
+        rates_title: 'Биржа и курсы',
+        cbu_short: 'ЦБ РУз',
+        cbu_date: 'Курс ЦБ на {d}',
+        cbu_actual: 'Актуальный курс ЦБ Узбекистана',
+        converter: 'Конвертер',
+        usd_name: 'Доллар США',
+        eur_name: 'Евро',
+        rub_name: 'Российский рубль',
+        stats_card_title: '📊 Статистика и диагностика',
+        stats_card_sub: 'Диаграммы по числам, дням недели, месяцам и годам',
+        debts_card_title: '🤝 Долги и займы',
+        debts_sub_empty: 'Храните информацию о выданных и взятых займах',
+        debts_sub_act: 'Активных займов: {n}',
+        goals_card_title: '🎯 Финансовые цели (Копилки)',
+        goals_sub_empty: 'Создайте копилки и откладывайте из расходов',
+        goals_sub_act: 'Активных целей (копилок): {n}',
+        nav_home: 'Главная',
+        nav_history: 'История',
+        nav_debts: 'Долги',
+        nav_more: 'Ещё',
+        search_ph: 'Поиск по описанию, цели или категории...',
+        monthly_bal: 'Ежемесячный баланс',
+        no_ops_month: 'Операций за этот период нет',
+        no_chart_month: 'Нет операций за {m}',
+        archive_btn: 'Архив ({n})',
+        active_btn: 'Активные',
+        debts_lent: '↗ Выданные долги',
+        debts_borrowed: '↙ Взятые долги',
+        add_debt_btn: '+ Добавить долг',
+        archive_empty: 'Архив пуст',
+        debts_empty: 'Храните всю информацию о выданных или полученных займах в одном месте',
+        lent_tag: 'Одолжил',
+        borrowed_tag: 'Занял',
+        was_paid_line: 'Было: {orig} {cur} • Оплачено: {paid} {cur}',
+        part_btn: '💸 Часть',
+        close_btn: 'Закрыть',
+        back_home: '← На главную',
+        per_day: 'По дням',
+        per_dow: 'Дни недели',
+        per_month: 'Месяцы',
+        per_year: 'Годы',
+        st_title_day: 'По числам ({m})',
+        st_title_dow: 'Активность по дням недели',
+        st_title_month: 'Динамика за {y} год',
+        st_title_year: 'Сравнение по годам',
+        diag_title: '🩺 Финансовый диагноз',
+        diag_empty: 'За выбранный период записей в категории «{m}» пока нет.',
+        diag_peak: 'Пик ({m}):',
+        diag_of_period: '{p}% от периода',
+        diag_top: 'Главная статья:',
+        diag_ops_cnt: 'операций: {n}',
+        diag_avg: 'Средняя операция:',
+        diag_total_rec: 'всего записей: {n}',
+        st_hint_default: 'Нажми на любой столбец, чтобы увидеть точные даты и список операций',
+        st_no_ops_day: 'В эту дату операций нет',
+        st_br_people: 'Разбивка по людям',
+        st_br_cats: 'Структура по категориям',
+        st_br_empty: 'Нет данных для построения структуры',
+        st_subcat_title: '📱 Внутри «Связь и подписки»',
+        tools_title: 'Инструменты Gold Finance',
+        lang_menu_title: 'Язык приложения',
+        lang_modal_title: '🌐 Язык / Til / Language',
+        lang_drawer_lbl: '🌐 Язык / Til / Language',
+        tool_stats_t: 'Статистика и диагностика',
+        tool_stats_s: 'Анализ по числам, дням недели, месяцам и годам',
+        tool_goals_t: 'Финансовые цели (Копилки)',
+        tool_goals_s: 'Редактирование накопленной и целевой суммы',
+        tool_cloud_t: 'Облачный кабинет и ключ',
+        tool_cloud_s: 'Синхронизация и перенос на новый телефон',
+        key_sub: 'Ключ: {k}',
+        tool_cal_t: 'Календарь',
+        tool_cal_s: 'Транзакции и календарь в одном месте',
+        tool_split_s: 'Разделите общий счёт поровну между участниками',
+        tool_zakat_t: 'Калькулятор закята',
+        tool_zakat_s: 'Расчёты по исламским принципам (2.5%)',
+        tool_plan_t: 'Планирование платежей',
+        tool_plan_s: 'График будущих и регулярных платежей',
+        tool_loy_t: 'Карты лояльности',
+        tool_loy_s: 'Бонусные карты магазинов в одном месте',
+        tool_bkp_t: 'Резервная копия JSON',
+        tool_bkp_s: 'Экспорт или импорт файла данных вручную',
+        undo: '↩️ Отменить',
+        create_new_title: 'Создать новую запись',
+        add_tx_t: 'Добавить транзакцию',
+        add_tx_s: 'Расход, отложение в цель, доход или перевод',
+        add_debt_t: 'Добавить долг',
+        add_debt_s: 'Одолжить деньги или записать взятый займ',
+        create_tx_title: 'Создать транзакцию',
+        trf_between: '⇄ Перевод между счетами',
+        amt_ph: 'Сумма * (например: 50 000)',
+        choose_cat: 'Выберите категорию *',
+        sub_goal_title: 'Выберите цель (копилку):',
+        new_goal_btn: '+ Новая цель',
+        no_goals_hint: 'У вас пока нет целей. Нажмите «+ Новая цель» справа.',
+        sub_inc_title: 'Откуда пришли деньги ({c}):',
+        sub_exp_title: 'Внутри «{c}» (необязательно):',
+        note_ph: 'Комментарий (откуда пришли или на что потрачено)',
+        create_btn: 'Создать',
+        op_title: 'Операция',
+        del_op_btn: '🗑 Удалить операцию',
+        create_debt_title: 'Создать займ',
+        lend_btn: 'Одолжить',
+        borrow_btn: 'Занять',
+        person_ph: 'Имя заемщика / кредитора *',
+        phone_ph: 'Номер телефона (+998...)',
+        debt_amt_ph: 'Сумма * (например: 500 000)',
+        date_from: 'От *',
+        date_to: 'До (срок)',
+        desc_ph: 'Описание',
+        choose_acc_title: 'Выберите карту / счёт',
+        add_acc_title: '+ Добавить аккаунт',
+        acc_name_ph: 'Название (например: Hamkor *2206, Сейф)',
+        acc_bal_ph: 'Начальный баланс',
+        add_acc_btn: 'Добавить счёт',
+        acc_on: 'Включён',
+        acc_off: 'Скрыт',
+        clear: 'Очистить',
+        filters: 'Фильтры',
+        f_all: 'Все типы операций',
+        f_exp: 'Только расходы',
+        f_inc: 'Только доходы',
+        f_trf: 'Только переводы',
+        all_accs: 'Все счета',
+        apply: 'Применить',
+        menu_title: '👑 Меню',
+        dr_stats: '📊 Статистика и диагностика',
+        dr_goals: '🎯 Финансовые цели',
+        dr_cloud: '🔑 Ключ и синхронизация',
+        dr_accs: '💳 Счета и валюты',
+        dr_budget: '👛 Месячный бюджет',
+        dr_rates: '💱 Обновить курс ЦБ РУз',
+        dr_backup: '💾 Резервная копия JSON',
+        pwa_title: '📲 Добавить на экран «Домой»',
+        pwa_desc: 'Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.',
+        budget_modal_t: '🎯 Месячный бюджет',
+        budget_modal_d: 'Укажи лимит расходов на месяц в UZS (0 — отключить):',
+        budget_ph: 'Например: 2 000 000',
+        save_limit_btn: 'Сохранить лимит',
+        cloud_title: '🔑 Облачный кабинет и ключ',
+        cloud_your_key: 'Твой личный ключ кошелька:',
+        loading: 'Загрузка...',
+        copy_key_btn: 'Скопировать ключ',
+        cloud_switch_t: 'Войти по другому ключу',
+        cloud_switch_d: 'Вставь ключ из Telegram-бота (<b>/key</b>) или со старого телефона, чтобы открыть свой кошелёк здесь.',
+        connect_wallet_btn: 'Подключить кошелёк',
+        split_title: '🧾 Gold Split — разделить счёт',
+        split_tot_ph: 'Общая сумма счёта (UZS)',
+        split_ppl_ph: 'Количество человек',
+        split_tip_ph: 'Чаевые / обслуживание (%)',
+        split_each: 'С каждого человека:',
+        zakat_title: '🕌 Калькулятор закята (2.5%)',
+        zakat_cash_ph: 'Наличные и деньги на картах (UZS)',
+        zakat_gold_ph: 'Золото, товар и инвестиции (UZS)',
+        zakat_debt_ph: 'Ваши срочные долги к вычету (UZS)',
+        zakat_nisab: 'Нисаб ≈ 85 г золота (~85 000 000 UZS)',
+        zakat_res: 'Закят: {v} UZS',
+        zakat_below: 'Ниже порога Нисаба (0 UZS)',
+        cal_title: '📅 Календарь — {m} {y}',
+        cal_empty: 'За {d} число операций нет',
+        goals_modal_t: '🎯 Финансовые цели (Копилки)',
+        goal_name_ph: 'Название цели / копилки (например: Новый ноутбук)',
+        goal_target_ph: 'Нужная сумма (например: 8 520 000)',
+        goal_create_btn: '+ Создать цель',
+        goal_edit_btn: '✏️ Изменить',
+        goal_rem: 'Осталось собрать: {v} UZS',
+        goal_done: '✅ Цель достигнута!',
+        goal_amt_ph: 'Сумма (50 000)',
+        goal_dep_btn: '+ Пополнить',
+        goal_wdr_btn: '− Взять',
+        goal_edit_title: '✏️ Изменить цель',
+        goal_lbl_name: 'Название цели',
+        goal_lbl_saved: 'Накопленная сумма (UZS) — можно увеличить или уменьшить',
+        goal_lbl_target: 'Нужная сумма / Цель (UZS)',
+        save_changes_btn: 'Сохранить изменения',
+        debt_part_title: '💸 Частичная оплата долга',
+        debt_cur_rem: 'Текущий остаток:',
+        debt_part_hint: 'Введи сумму, чтобы увидеть остаток',
+        debt_verb_in: 'Сколько отдали ({c}) *',
+        debt_verb_out: 'Сколько вам вернули ({c}) *',
+        debt_part_ph: 'Например: 1 000 000',
+        debt_acc_lbl: 'Счёт операции',
+        debt_tx_in: 'Списать эту сумму со счёта (в расходы)',
+        debt_tx_out: 'Зачислить эту сумму на счёт (в доходы)',
+        save_pay_btn: 'Сохранить оплату',
+        debt_prev_done: '✅ Долг будет полностью закрыт (остаток: 0 {c})',
+        debt_prev_rem: 'Останется долг:',
+        debt_edit_title: '✏️ Изменить долг',
+        debt_lbl_name: 'Имя *',
+        debt_lbl_amt: 'Оставшаяся сумма долга *',
+        debt_lbl_acc: 'Счёт',
+        debt_lbl_phone: 'Телефон',
+        debt_lbl_desc: 'Описание',
+        plan_title: '🗓️ Планирование платежей',
+        plan_ph: 'Платеж (например: Контракт, Интернет, Аренда)',
+        plan_amt_ph: 'Сумма UZS',
+        plan_btn: 'Добавить в график',
+        loy_title: '💳 Карты лояльности',
+        loy_shop_ph: 'Магазин (Korzinka, Makro, Havas...)',
+        loy_code_ph: 'Номер бонусной карты',
+        loy_btn: 'Сохранить карту',
+        bkp_title: '⇅ Резервная копия JSON',
+        bkp_desc: 'Дополнительный локальный архив данных в текстовом виде.',
+        bkp_copy_btn: 'Скопировать JSON-архив',
+        bkp_ph: 'Вставь сюда JSON-код для восстановления...',
+        bkp_paste_btn: 'Восстановить из JSON',
+        t_synced: 'Синхронизировано с облаком',
+        t_sync_err: 'Ошибка связи с облаком',
+        t_rates_ok: 'Курсы ЦБ РУз обновлены',
+        t_rates_err: 'Не удалось обновить курс ЦБ',
+        t_bad_amt: 'Введи корректную сумму',
+        t_diff_accs: 'Выбери разные счета',
+        t_create_goal_first: 'Сначала создай цель («+ Новая цель»)',
+        t_choose_goal: 'Выбери цель для пополнения',
+        t_goal_added: 'Отложено в «{g}»',
+        t_tx_added: 'Запись добавлена',
+        t_tx_deleted: 'Операция удалена',
+        t_tx_restored: 'Запись восстановлена',
+        t_enter_name_amt: 'Укажи имя и сумму',
+        t_debt_added: 'Долг добавлен',
+        t_debt_closed_full: 'Долг ({p}) полностью закрыт',
+        t_debt_rem: 'Остаток долга: {v} {c}',
+        t_enter_name: 'Укажи имя',
+        t_neg_amt: 'Сумма не может быть отрицательной',
+        t_debt_updated: 'Долг обновлён',
+        t_debt_closed: 'Долг ({p}) закрыт',
+        t_debt_reopened: 'Возвращено в активные',
+        t_debt_deleted: 'Долг ({p}) удалён',
+        t_acc_added: 'Счёт добавлен',
+        t_budget_ok: 'Бюджет обновлён',
+        t_key_copied: 'Ключ {k} скопирован',
+        t_key_fmt: 'Формат ключа: GF-XXXX-XXXX',
+        t_wallet_ok: 'Кошелёк {k} подключён',
+        t_wallet_404: 'Кошелёк с таким ключом не найден',
+        t_server_err: 'Ошибка связи с сервером',
+        t_goal_updated: 'Цель «{g}» обновлена',
+        t_goal_created: 'Цель «{g}» создана',
+        t_goal_deleted: 'Цель удалена',
+        t_goal_less: 'В копилке меньше этой суммы',
+        t_goal_withdrawn: 'Взято {v} {c} из цели «{g}»',
+        t_plan_ok: 'Платёж запланирован',
+        t_loy_ok: 'Карта сохранена',
+        t_bkp_copied: 'JSON-архив скопирован',
+        t_bkp_restored: 'Данные восстановлены',
+        t_bkp_bad: 'Неверный формат JSON',
+        t_lang_changed: 'Язык: Русский'
+      },
+      uz: {
+        locale: 'uz-UZ',
+        months: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
+        months_gen: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
+        months_short: ['Yan','Fev','Mar','Apr','May','Iyn','Iyl','Avg','Sen','Okt','Noy','Dek'],
+        dow_short: ['Du','Se','Ch','Pa','Ju','Sh','Ya'],
+        dow_full: ['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'],
+        year_suffix: 'y.',
+        year_word: 'yil',
+        link_title: '🔗 Telegram-bot bilan ulash',
+        link_desc: 'Telegramdagi yozuvlar shu yerda ko‘rinishi uchun botdagi kalitni (/key) kiriting.',
+        link_btn: 'GF-XXXX-XXXX kalitini kiritish',
+        total_bal: 'Umumiy balans',
+        accs_included: 'Hisoblar kiritilgan: {n}',
+        manage: 'Boshqarish',
+        cashflow: 'Pul oqimi',
+        expenses: 'Xarajatlar',
+        income: 'Daromadlar',
+        net_bal: 'Sof balans:',
+        quick_input: 'Tezkor kiritish',
+        transfer: "O'tkazma",
+        expense: 'Xarajat',
+        income_sg: 'Daromad',
+        diagnosis: 'Tahlil',
+        accounts: 'Hisoblar',
+        all: 'Barchasi',
+        categories: 'Kategoriyalar',
+        statistics: 'Statistika',
+        budgets: 'Byudjetlar',
+        edit: "O'zgartirish",
+        add_budget: "👛 Byudjet qo'shish",
+        no_limit: "Limit hali o'rnatilmagan",
+        spent_lbl: 'Sarflandi: {v}',
+        limit_lbl: 'Limit: {v} ({p}%)',
+        rates_title: 'Birja va kurslar',
+        cbu_short: "O'zR MB",
+        cbu_date: '{d} sanadagi MB kursi',
+        cbu_actual: "O'zbekiston MB dolzarb kursi",
+        converter: 'Konverter',
+        usd_name: 'AQSH dollari',
+        eur_name: 'Yevro',
+        rub_name: 'Rossiya rubli',
+        stats_card_title: '📊 Statistika va tahlil',
+        stats_card_sub: "Sanalar, hafta kunlari, oylar va yillar bo'yicha grafiklar",
+        debts_card_title: '🤝 Qarzlar va omonatlar',
+        debts_sub_empty: "Berilgan va olingan qarzlar ma'lumotini saqlang",
+        debts_sub_act: 'Faol qarzlar: {n}',
+        goals_card_title: "🎯 Moliyaviy maqsadlar (Jamg'armalar)",
+        goals_sub_empty: "Jamg'arma yarating va xarajatlardan pul ajrating",
+        goals_sub_act: 'Faol maqsadlar: {n}',
+        nav_home: 'Asosiy',
+        nav_history: 'Tarix',
+        nav_debts: 'Qarzlar',
+        nav_more: 'Yana',
+        search_ph: "Tavsif, maqsad yoki kategoriya bo'yicha qidirish...",
+        monthly_bal: 'Oylik balans',
+        no_ops_month: "Ushbu davr uchun operatsiyalar yo'q",
+        no_chart_month: "{m} oyi uchun operatsiyalar yo'q",
+        archive_btn: 'Arxiv ({n})',
+        active_btn: 'Faol',
+        debts_lent: '↗ Berilgan qarzlar',
+        debts_borrowed: '↙ Olingan qarzlar',
+        add_debt_btn: "+ Qarz qo'shish",
+        archive_empty: "Arxiv bo'sh",
+        debts_empty: "Berilgan va olingan barcha qarzlar haqidagi ma'lumotlarni bir joyda saqlang",
+        lent_tag: 'Berilgan',
+        borrowed_tag: 'Olingan',
+        was_paid_line: "Boshlang'ich: {orig} {cur} • To'landi: {paid} {cur}",
+        part_btn: '💸 Qisman',
+        close_btn: 'Yopish',
+        back_home: '← Asosiyga',
+        per_day: "Kunlar bo'yicha",
+        per_dow: 'Hafta kunlari',
+        per_month: 'Oylar',
+        per_year: 'Yillar',
+        st_title_day: "Sanalar bo'yicha ({m})",
+        st_title_dow: "Hafta kunlari bo'yicha faollik",
+        st_title_month: '{y}-yil dinamikasi',
+        st_title_year: "Yillar bo'yicha taqqoslash",
+        diag_title: '🩺 Moliyaviy tahlil',
+        diag_empty: "Tanlangan davrda «{m}» bo'yicha yozuvlar hali yo'q.",
+        diag_peak: 'Eng yuqori ({m}):',
+        diag_of_period: 'davrning {p}% qismi',
+        diag_top: "Asosiy yo'nalish:",
+        diag_ops_cnt: 'operatsiyalar: {n}',
+        diag_avg: "O'rtacha operatsiya:",
+        diag_total_rec: 'jami yozuvlar: {n}',
+        st_hint_default: "Aniq sanalar va operatsiyalar ro'yxatini ko'rish uchun ustunni bosing",
+        st_no_ops_day: "Bu sanada operatsiyalar yo'q",
+        st_br_people: "Odamlar bo'yicha taqsimot",
+        st_br_cats: "Kategoriyalar bo'yicha tuzilma",
+        st_br_empty: "Tuzilma tuzish uchun ma'lumot yo'q",
+        st_subcat_title: '📱 «Aloqa va obunalar» ichida',
+        tools_title: 'Gold Finance vositalari',
+        lang_menu_title: 'Ilova tili',
+        lang_modal_title: '🌐 Til / Язык / Language',
+        lang_drawer_lbl: '🌐 Til / Язык / Language',
+        tool_stats_t: 'Statistika va tahlil',
+        tool_stats_s: "Sanalar, hafta kunlari, oylar va yillar bo'yicha tahlil",
+        tool_goals_t: "Moliyaviy maqsadlar (Jamg'armalar)",
+        tool_goals_s: "Yig'ilgan va kerakli summani tahrirlash",
+        tool_cloud_t: 'Bulutli kabinet va kalit',
+        tool_cloud_s: "Sinxronizatsiya va yangi telefonga o'tkazish",
+        key_sub: 'Kalit: {k}',
+        tool_cal_t: 'Taqvim',
+        tool_cal_s: 'Operatsiyalar va taqvim bir joyda',
+        tool_split_s: "Umumiy hisobni ishtirokchilar o'rtasida teng bo'ling",
+        tool_zakat_t: 'Zakot kalkulyatori',
+        tool_zakat_s: "Islomiy qoidalar bo'yicha hisob-kitob (2.5%)",
+        tool_plan_t: "To'lovlarni rejalashtirish",
+        tool_plan_s: "Kelgusi va muntazam to'lovlar jadvali",
+        tool_loy_t: 'Sodiqlik kartalari',
+        tool_loy_s: "Do'konlarning bonus kartalari bir joyda",
+        tool_bkp_t: 'JSON zaxira nusxasi',
+        tool_bkp_s: "Ma'lumotlar faylini qo'lda eksport yoki import qilish",
+        undo: '↩️ Bekor qilish',
+        create_new_title: 'Yangi yozuv yaratish',
+        add_tx_t: "Operatsiya qo'shish",
+        add_tx_s: "Xarajat, maqsadga ajratish, daromad yoki o'tkazma",
+        add_debt_t: "Qarz qo'shish",
+        add_debt_s: 'Qarz berish yoki olingan qarzni yozish',
+        create_tx_title: 'Operatsiya yaratish',
+        trf_between: "⇄ Hisoblar o'rtasida o'tkazma",
+        amt_ph: 'Summa * (masalan: 50 000)',
+        choose_cat: 'Kategoriyani tanlang *',
+        sub_goal_title: "Maqsadni (jamg'armani) tanlang:",
+        new_goal_btn: '+ Yangi maqsad',
+        no_goals_hint: "Hali maqsadlar yo'q. O'ngdagi «+ Yangi maqsad» tugmasini bosing.",
+        sub_inc_title: 'Pul qayerdan keldi ({c}):',
+        sub_exp_title: '«{c}» ichida (ixtiyoriy):',
+        note_ph: 'Izoh (qayerdan kelgani yoki nimaga sarflangani)',
+        create_btn: 'Yaratish',
+        op_title: 'Operatsiya',
+        del_op_btn: "🗑 Operatsiyani o'chirish",
+        create_debt_title: 'Qarz yaratish',
+        lend_btn: 'Qarz berish',
+        borrow_btn: 'Qarz olish',
+        person_ph: 'Qarz oluvchi / beruvchi ismi *',
+        phone_ph: 'Telefon raqami (+998...)',
+        debt_amt_ph: 'Summa * (masalan: 500 000)',
+        date_from: 'Dan *',
+        date_to: 'Gacha (muddat)',
+        desc_ph: 'Tavsif',
+        choose_acc_title: 'Karta / hisobni tanlang',
+        add_acc_title: "+ Hisob qo'shish",
+        acc_name_ph: 'Nomi (masalan: Hamkor *2206, Seyf)',
+        acc_bal_ph: "Boshlang'ich balans",
+        add_acc_btn: "Hisob qo'shish",
+        acc_on: 'Yoqilgan',
+        acc_off: 'Yashirilgan',
+        clear: 'Tozalash',
+        filters: 'Filtrlar',
+        f_all: 'Barcha operatsiyalar',
+        f_exp: 'Faqat xarajatlar',
+        f_inc: 'Faqat daromadlar',
+        f_trf: "Faqat o'tkazmalar",
+        all_accs: 'Barcha hisoblar',
+        apply: "Qo'llash",
+        menu_title: '👑 Menyu',
+        dr_stats: '📊 Statistika va tahlil',
+        dr_goals: '🎯 Moliyaviy maqsadlar',
+        dr_cloud: '🔑 Kalit va sinxronizatsiya',
+        dr_accs: '💳 Hisoblar va valyutalar',
+        dr_budget: '👛 Oylik byudjet',
+        dr_rates: "💱 O'zR MB kursini yangilash",
+        dr_backup: '💾 JSON zaxira nusxasi',
+        pwa_title: '📲 «Bosh ekran»ga qo‘shish',
+        pwa_desc: 'Safarida <b>ibrohim-gold-dayx.vercel.app</b> saytini oching → <b>Ulashish</b> (□↑) → <b>«Bosh ekranga qo‘shish»</b>ni bosing.',
+        budget_modal_t: '🎯 Oylik byudjet',
+        budget_modal_d: "Oylik xarajat limitini UZSda kiriting (0 — o'chirish):",
+        budget_ph: 'Masalan: 2 000 000',
+        save_limit_btn: 'Limitni saqlash',
+        cloud_title: '🔑 Bulutli kabinet va kalit',
+        cloud_your_key: 'Shaxsiy hamyon kalitingiz:',
+        loading: 'Yuklanmoqda...',
+        copy_key_btn: 'Kalitni nusxalash',
+        cloud_switch_t: 'Boshqa kalit bilan kirish',
+        cloud_switch_d: 'Hamyoningizni ochish uchun Telegram-botdagi (<b>/key</b>) yoki eski telefondagi kalitni kiriting.',
+        connect_wallet_btn: 'Hamyonni ulash',
+        split_title: "🧾 Gold Split — hisobni bo'lish",
+        split_tot_ph: 'Umumiy hisob summasi (UZS)',
+        split_ppl_ph: 'Odamlar soni',
+        split_tip_ph: 'Choychaqa / xizmat haqi (%)',
+        split_each: 'Har bir kishidan:',
+        zakat_title: '🕌 Zakot kalkulyatori (2.5%)',
+        zakat_cash_ph: 'Naqd pul va kartadagi mablag‘lar (UZS)',
+        zakat_gold_ph: 'Oltin, tovar va investitsiyalar (UZS)',
+        zakat_debt_ph: 'Ayriladigan shoshilinch qarzlaringiz (UZS)',
+        zakat_nisab: 'Nisob ≈ 85 g oltin (~85 000 000 UZS)',
+        zakat_res: 'Zakot: {v} UZS',
+        zakat_below: 'Nisob miqdoridan kam (0 UZS)',
+        cal_title: '📅 Taqvim — {m} {y}',
+        cal_empty: "{d}-sanada operatsiyalar yo'q",
+        goals_modal_t: "🎯 Moliyaviy maqsadlar (Jamg'armalar)",
+        goal_name_ph: 'Maqsad nomi (masalan: Yangi noutbuk)',
+        goal_target_ph: 'Kerakli summa (masalan: 8 520 000)',
+        goal_create_btn: '+ Maqsad yaratish',
+        goal_edit_btn: "✏️ O'zgartirish",
+        goal_rem: "Yana yig'ish kerak: {v} UZS",
+        goal_done: '✅ Maqsadga erishildi!',
+        goal_amt_ph: 'Summa (50 000)',
+        goal_dep_btn: "+ To'ldirish",
+        goal_wdr_btn: '− Olish',
+        goal_edit_title: "✏️ Maqsadni o'zgartirish",
+        goal_lbl_name: 'Maqsad nomi',
+        goal_lbl_saved: "Yig'ilgan summa (UZS) — ko'paytirish yoki kamaytirish mumkin",
+        goal_lbl_target: 'Kerakli summa / Maqsad (UZS)',
+        save_changes_btn: "O'zgarishlarni saqlash",
+        debt_part_title: "💸 Qarzni qisman to'lash",
+        debt_cur_rem: 'Joriy qoldiq:',
+        debt_part_hint: "Qoldiqni ko'rish uchun summani kiriting",
+        debt_verb_in: 'Qancha berdingiz ({c}) *',
+        debt_verb_out: 'Qancha qaytarishdi ({c}) *',
+        debt_part_ph: 'Masalan: 1 000 000',
+        debt_acc_lbl: 'Operatsiya hisobi',
+        debt_tx_in: 'Ushbu summani hisobdan yechish (xarajatlarga)',
+        debt_tx_out: "Ushbu summani hisobga qo'shish (daromadlarga)",
+        save_pay_btn: "To'lovni saqlash",
+        debt_prev_done: "✅ Qarz to'liq yopiladi (qoldiq: 0 {c})",
+        debt_prev_rem: 'Qoladigan qarz:',
+        debt_edit_title: "✏️ Qarzni o'zgartirish",
+        debt_lbl_name: 'Ism *',
+        debt_lbl_amt: 'Qolgan qarz summasi *',
+        debt_lbl_acc: 'Hisob',
+        debt_lbl_phone: 'Telefon',
+        debt_lbl_desc: 'Tavsif',
+        plan_title: "🗓️ To'lovlarni rejalashtirish",
+        plan_ph: "To'lov (masalan: Kontrakt, Internet, Ijara)",
+        plan_amt_ph: 'Summa UZS',
+        plan_btn: "Jadvalga qo'shish",
+        loy_title: '💳 Sodiqlik kartalari',
+        loy_shop_ph: "Do'kon (Korzinka, Makro, Havas...)",
+        loy_code_ph: 'Bonus karta raqami',
+        loy_btn: 'Kartani saqlash',
+        bkp_title: '⇅ JSON zaxira nusxasi',
+        bkp_desc: "Matn ko'rinishidagi qo'shimcha lokal ma'lumotlar arxivi.",
+        bkp_copy_btn: 'JSON arxivni nusxalash',
+        bkp_ph: 'Tiklash uchun JSON kodni shu yerga joylashtiring...',
+        bkp_paste_btn: 'JSON dan tiklash',
+        t_synced: 'Bulut bilan sinxronlashtirildi',
+        t_sync_err: 'Bulut bilan aloqa xatosi',
+        t_rates_ok: "O'zR MB kurslari yangilandi",
+        t_rates_err: "MB kursini yangilab bo'lmadi",
+        t_bad_amt: "To'g'ri summani kiriting",
+        t_diff_accs: 'Har xil hisoblarni tanlang',
+        t_create_goal_first: 'Avval maqsad yarating («+ Yangi maqsad»)',
+        t_choose_goal: "To'ldirish uchun maqsadni tanlang",
+        t_goal_added: "«{g}» maqsadiga qo'shildi",
+        t_tx_added: "Yozuv qo'shildi",
+        t_tx_deleted: "Operatsiya o'chirildi",
+        t_tx_restored: 'Yozuv tiklandi',
+        t_enter_name_amt: 'Ism va summani kiriting',
+        t_debt_added: "Qarz qo'shildi",
+        t_debt_closed_full: "Qarz ({p}) to'liq yopildi",
+        t_debt_rem: 'Qolgan qarz: {v} {c}',
+        t_enter_name: 'Ismni kiriting',
+        t_neg_amt: "Summa manfiy bo'lishi mumkin emas",
+        t_debt_updated: 'Qarz yangilandi',
+        t_debt_closed: 'Qarz ({p}) yopildi',
+        t_debt_reopened: 'Faol qarzlarga qaytarildi',
+        t_debt_deleted: "Qarz ({p}) o'chirildi",
+        t_acc_added: "Hisob qo'shildi",
+        t_budget_ok: 'Byudjet yangilandi',
+        t_key_copied: '{k} kaliti nusxalandi',
+        t_key_fmt: 'Kalit formati: GF-XXXX-XXXX',
+        t_wallet_ok: '{k} hamyoni ulandi',
+        t_wallet_404: 'Bunday kalitli hamyon topilmadi',
+        t_server_err: 'Server bilan aloqa xatosi',
+        t_goal_updated: '«{g}» maqsadi yangilandi',
+        t_goal_created: '«{g}» maqsadi yaratildi',
+        t_goal_deleted: "Maqsad o'chirildi",
+        t_goal_less: "Jamg'armada bu summadan kam mablag' bor",
+        t_goal_withdrawn: '«{g}» maqsadidan {v} {c} olindi',
+        t_plan_ok: "To'lov rejalashtirildi",
+        t_loy_ok: 'Karta saqlandi',
+        t_bkp_copied: 'JSON arxiv nusxalandi',
+        t_bkp_restored: "Ma'lumotlar tiklandi",
+        t_bkp_bad: "Noto'g'ri JSON formati",
+        t_lang_changed: "Til: O'zbekcha"
+      },
+      en: {
+        locale: 'en-US',
+        months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+        months_gen: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        months_short: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        dow_short: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        dow_full: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+        year_suffix: '',
+        year_word: 'year',
+        link_title: '🔗 Link with Telegram Bot',
+        link_desc: 'Enter your bot key (/key) so Telegram entries appear here automatically.',
+        link_btn: 'Enter key GF-XXXX-XXXX',
+        total_bal: 'Total balance',
+        accs_included: 'Accounts included: {n}',
+        manage: 'Manage',
+        cashflow: 'Cash flow',
+        expenses: 'Expenses',
+        income: 'Income',
+        net_bal: 'Net balance:',
+        quick_input: 'Quick entry',
+        transfer: 'Transfer',
+        expense: 'Expense',
+        income_sg: 'Income',
+        diagnosis: 'Diagnosis',
+        accounts: 'Accounts',
+        all: 'All',
+        categories: 'Categories',
+        statistics: 'Statistics',
+        budgets: 'Budgets',
+        edit: 'Edit',
+        add_budget: '👛 Add budget',
+        no_limit: 'No limit set yet',
+        spent_lbl: 'Spent: {v}',
+        limit_lbl: 'Limit: {v} ({p}%)',
+        rates_title: 'Exchange rates',
+        cbu_short: 'CBU',
+        cbu_date: 'CBU rate for {d}',
+        cbu_actual: 'Actual Central Bank of Uzbekistan rate',
+        converter: 'Converter',
+        usd_name: 'US Dollar',
+        eur_name: 'Euro',
+        rub_name: 'Russian Ruble',
+        stats_card_title: '📊 Statistics & diagnosis',
+        stats_card_sub: 'Charts by dates, weekdays, months, and years',
+        debts_card_title: '🤝 Debts & loans',
+        debts_sub_empty: 'Keep track of money lent and borrowed',
+        debts_sub_act: 'Active loans: {n}',
+        goals_card_title: '🎯 Financial goals (Savings)',
+        goals_sub_empty: 'Create savings goals and allocate from expenses',
+        goals_sub_act: 'Active goals: {n}',
+        nav_home: 'Home',
+        nav_history: 'History',
+        nav_debts: 'Debts',
+        nav_more: 'More',
+        search_ph: 'Search by note, goal, or category...',
+        monthly_bal: 'Monthly balance',
+        no_ops_month: 'No transactions for this period',
+        no_chart_month: 'No transactions in {m}',
+        archive_btn: 'Archive ({n})',
+        active_btn: 'Active',
+        debts_lent: '↗ Money lent',
+        debts_borrowed: '↙ Money borrowed',
+        add_debt_btn: '+ Add debt',
+        archive_empty: 'Archive is empty',
+        debts_empty: 'Keep all details about money lent or borrowed in one place',
+        lent_tag: 'Lent',
+        borrowed_tag: 'Borrowed',
+        was_paid_line: 'Initial: {orig} {cur} • Paid: {paid} {cur}',
+        part_btn: '💸 Partial',
+        close_btn: 'Close',
+        back_home: '← Home',
+        per_day: 'By day',
+        per_dow: 'Weekdays',
+        per_month: 'Months',
+        per_year: 'Years',
+        st_title_day: 'By date ({m})',
+        st_title_dow: 'Activity by weekday',
+        st_title_month: 'Dynamics for {y}',
+        st_title_year: 'Year-over-year',
+        diag_title: '🩺 Financial diagnosis',
+        diag_empty: 'No records in "{m}" for the selected period yet.',
+        diag_peak: 'Peak ({m}):',
+        diag_of_period: '{p}% of period',
+        diag_top: 'Top category:',
+        diag_ops_cnt: 'entries: {n}',
+        diag_avg: 'Average transaction:',
+        diag_total_rec: 'total entries: {n}',
+        st_hint_default: 'Tap any bar to view exact dates and transactions',
+        st_no_ops_day: 'No transactions on this date',
+        st_br_people: 'Breakdown by person',
+        st_br_cats: 'Breakdown by category',
+        st_br_empty: 'No data to build breakdown',
+        st_subcat_title: '📱 Inside "Telecom & Subs"',
+        tools_title: 'Gold Finance Tools',
+        lang_menu_title: 'App language',
+        lang_modal_title: '🌐 Language / Язык / Til',
+        lang_drawer_lbl: '🌐 Language / Язык / Til',
+        tool_stats_t: 'Statistics & diagnosis',
+        tool_stats_s: 'Analysis by dates, weekdays, months, and years',
+        tool_goals_t: 'Financial goals (Savings)',
+        tool_goals_s: 'Edit saved and target amounts',
+        tool_cloud_t: 'Cloud wallet & key',
+        tool_cloud_s: 'Sync and transfer to another device',
+        key_sub: 'Key: {k}',
+        tool_cal_t: 'Calendar',
+        tool_cal_s: 'Transactions and calendar in one place',
+        tool_split_s: 'Split a shared bill equally among people',
+        tool_zakat_t: 'Zakat calculator',
+        tool_zakat_s: 'Islamic wealth purification calculation (2.5%)',
+        tool_plan_t: 'Scheduled payments',
+        tool_plan_s: 'Schedule of upcoming and recurring bills',
+        tool_loy_t: 'Loyalty cards',
+        tool_loy_s: 'Store reward cards in one place',
+        tool_bkp_t: 'JSON backup',
+        tool_bkp_s: 'Manually export or import data file',
+        undo: '↩️ Undo',
+        create_new_title: 'Create new record',
+        add_tx_t: 'Add transaction',
+        add_tx_s: 'Expense, goal deposit, income, or transfer',
+        add_debt_t: 'Add debt',
+        add_debt_s: 'Lend money or record a borrowed loan',
+        create_tx_title: 'Create transaction',
+        trf_between: '⇄ Transfer between accounts',
+        amt_ph: 'Amount * (e.g., 50 000)',
+        choose_cat: 'Choose category *',
+        sub_goal_title: 'Select goal (savings jar):',
+        new_goal_btn: '+ New goal',
+        no_goals_hint: 'No goals yet. Tap "+ New goal" on the right.',
+        sub_inc_title: 'Source ({c}):',
+        sub_exp_title: 'Inside "{c}" (optional):',
+        note_ph: 'Note (source or purpose)',
+        create_btn: 'Create',
+        op_title: 'Transaction',
+        del_op_btn: '🗑 Delete transaction',
+        create_debt_title: 'Create loan',
+        lend_btn: 'Lend',
+        borrow_btn: 'Borrow',
+        person_ph: 'Borrower / lender name *',
+        phone_ph: 'Phone number (+998...)',
+        debt_amt_ph: 'Amount * (e.g., 500 000)',
+        date_from: 'From *',
+        date_to: 'Due date',
+        desc_ph: 'Description',
+        choose_acc_title: 'Select card / account',
+        add_acc_title: '+ Add account',
+        acc_name_ph: 'Name (e.g., Hamkor *2206, Safe)',
+        acc_bal_ph: 'Initial balance',
+        add_acc_btn: 'Add account',
+        acc_on: 'Active',
+        acc_off: 'Hidden',
+        clear: 'Clear',
+        filters: 'Filters',
+        f_all: 'All transaction types',
+        f_exp: 'Expenses only',
+        f_inc: 'Income only',
+        f_trf: 'Transfers only',
+        all_accs: 'All accounts',
+        apply: 'Apply',
+        menu_title: '👑 Menu',
+        dr_stats: '📊 Statistics & diagnosis',
+        dr_goals: '🎯 Financial goals',
+        dr_cloud: '🔑 Key & sync',
+        dr_accs: '💳 Accounts & currencies',
+        dr_budget: '👛 Monthly budget',
+        dr_rates: '💱 Refresh CBU rates',
+        dr_backup: '💾 JSON backup',
+        pwa_title: '📲 Add to Home Screen',
+        pwa_desc: 'Open <b>ibrohim-gold-dayx.vercel.app</b> in Safari → tap <b>Share</b> (□↑) → <b>"Add to Home Screen"</b>.',
+        budget_modal_t: '🎯 Monthly budget',
+        budget_modal_d: 'Set monthly expense limit in UZS (0 to disable):',
+        budget_ph: 'E.g., 2 000 000',
+        save_limit_btn: 'Save limit',
+        cloud_title: '🔑 Cloud wallet & key',
+        cloud_your_key: 'Your personal wallet key:',
+        loading: 'Loading...',
+        copy_key_btn: 'Copy key',
+        cloud_switch_t: 'Sign in with another key',
+        cloud_switch_d: 'Paste the key from Telegram bot (<b>/key</b>) or your old phone to open your wallet here.',
+        connect_wallet_btn: 'Connect wallet',
+        split_title: '🧾 Gold Split — split the bill',
+        split_tot_ph: 'Total bill amount (UZS)',
+        split_ppl_ph: 'Number of people',
+        split_tip_ph: 'Tips / service (%)',
+        split_each: 'Per person:',
+        zakat_title: '🕌 Zakat calculator (2.5%)',
+        zakat_cash_ph: 'Cash and bank balances (UZS)',
+        zakat_gold_ph: 'Gold, goods & investments (UZS)',
+        zakat_debt_ph: 'Short-term debts to deduct (UZS)',
+        zakat_nisab: 'Nisab ≈ 85g gold (~85 000 000 UZS)',
+        zakat_res: 'Zakat: {v} UZS',
+        zakat_below: 'Below Nisab threshold (0 UZS)',
+        cal_title: '📅 Calendar — {m} {y}',
+        cal_empty: 'No transactions on day {d}',
+        goals_modal_t: '🎯 Financial goals (Savings)',
+        goal_name_ph: 'Goal name (e.g., New Laptop)',
+        goal_target_ph: 'Target amount (e.g., 8 520 000)',
+        goal_create_btn: '+ Create goal',
+        goal_edit_btn: '✏️ Edit',
+        goal_rem: 'Remaining to save: {v} UZS',
+        goal_done: '✅ Goal reached!',
+        goal_amt_ph: 'Amount (50 000)',
+        goal_dep_btn: '+ Deposit',
+        goal_wdr_btn: '− Withdraw',
+        goal_edit_title: '✏️ Edit goal',
+        goal_lbl_name: 'Goal name',
+        goal_lbl_saved: 'Saved amount (UZS) — can increase or decrease',
+        goal_lbl_target: 'Target amount (UZS)',
+        save_changes_btn: 'Save changes',
+        debt_part_title: '💸 Partial debt payment',
+        debt_cur_rem: 'Current remaining:',
+        debt_part_hint: 'Enter amount to preview remaining balance',
+        debt_verb_in: 'Amount paid ({c}) *',
+        debt_verb_out: 'Amount returned ({c}) *',
+        debt_part_ph: 'E.g., 1 000 000',
+        debt_acc_lbl: 'Account',
+        debt_tx_in: 'Deduct this amount from account (as expense)',
+        debt_tx_out: 'Add this amount to account (as income)',
+        save_pay_btn: 'Save payment',
+        debt_prev_done: '✅ Debt will be fully settled (remaining: 0 {c})',
+        debt_prev_rem: 'Remaining debt:',
+        debt_edit_title: '✏️ Edit debt',
+        debt_lbl_name: 'Name *',
+        debt_lbl_amt: 'Remaining debt amount *',
+        debt_lbl_acc: 'Account',
+        debt_lbl_phone: 'Phone',
+        debt_lbl_desc: 'Description',
+        plan_title: '🗓️ Scheduled payments',
+        plan_ph: 'Payment (e.g., Tuition, Internet, Rent)',
+        plan_amt_ph: 'Amount UZS',
+        plan_btn: 'Add to schedule',
+        loy_title: '💳 Loyalty cards',
+        loy_shop_ph: 'Store (Korzinka, Makro, Havas...)',
+        loy_code_ph: 'Bonus card number',
+        loy_btn: 'Save card',
+        bkp_title: '⇅ JSON backup',
+        bkp_desc: 'Additional local data archive in plain text format.',
+        bkp_copy_btn: 'Copy JSON archive',
+        bkp_ph: 'Paste JSON code here to restore...',
+        bkp_paste_btn: 'Restore from JSON',
+        t_synced: 'Synced with cloud',
+        t_sync_err: 'Cloud connection error',
+        t_rates_ok: 'CBU rates updated',
+        t_rates_err: 'Failed to update CBU rates',
+        t_bad_amt: 'Enter a valid amount',
+        t_diff_accs: 'Select different accounts',
+        t_create_goal_first: 'Create a goal first ("+ New goal")',
+        t_choose_goal: 'Select a goal to deposit into',
+        t_goal_added: 'Added to "{g}"',
+        t_tx_added: 'Entry added',
+        t_tx_deleted: 'Transaction deleted',
+        t_tx_restored: 'Entry restored',
+        t_enter_name_amt: 'Enter name and amount',
+        t_debt_added: 'Debt added',
+        t_debt_closed_full: 'Debt ({p}) fully settled',
+        t_debt_rem: 'Remaining debt: {v} {c}',
+        t_enter_name: 'Enter a name',
+        t_neg_amt: 'Amount cannot be negative',
+        t_debt_updated: 'Debt updated',
+        t_debt_closed: 'Debt ({p}) closed',
+        t_debt_reopened: 'Moved back to active',
+        t_debt_deleted: 'Debt ({p}) deleted',
+        t_acc_added: 'Account added',
+        t_budget_ok: 'Budget updated',
+        t_key_copied: 'Key {k} copied',
+        t_key_fmt: 'Key format: GF-XXXX-XXXX',
+        t_wallet_ok: 'Wallet {k} connected',
+        t_wallet_404: 'Wallet with this key not found',
+        t_server_err: 'Server connection error',
+        t_goal_updated: 'Goal "{g}" updated',
+        t_goal_created: 'Goal "{g}" created',
+        t_goal_deleted: 'Goal deleted',
+        t_goal_less: 'Saved amount is less than this',
+        t_goal_withdrawn: 'Withdrew {v} {c} from "{g}"',
+        t_plan_ok: 'Payment scheduled',
+        t_loy_ok: 'Card saved',
+        t_bkp_copied: 'JSON archive copied',
+        t_bkp_restored: 'Data restored',
+        t_bkp_bad: 'Invalid JSON format',
+        t_lang_changed: 'Language: English'
+      }
+    };
+
+    const CAT_TR = {
+      'Еда': { uz: 'Ovqat', en: 'Food' },
+      'Транспорт': { uz: 'Transport', en: 'Transport' },
+      'Цели': { uz: 'Maqsadlar', en: 'Goals' },
+      'Пожертвования': { uz: 'Xayriya', en: 'Charity' },
+      'Учёба': { uz: "O'qish", en: 'Education' },
+      'Одежда': { uz: 'Kiyim-kechak', en: 'Clothes' },
+      'Китай и Карго': { uz: 'Xitoy va Kargo', en: 'China & Cargo' },
+      'Связь и подписки': { uz: 'Aloqa va obunalar', en: 'Telecom & Subs' },
+      'Дом': { uz: 'Uy-joy', en: 'Home' },
+      'Оплата долга': { uz: "Qarz to'lovi", en: 'Debt payment' },
+      'Здоровье': { uz: "Sog'liq", en: 'Health' },
+      'Покупки': { uz: 'Xaridlar', en: 'Shopping' },
+      'Уход и спорт': { uz: 'Parvarish va sport', en: 'Care & Sport' },
+      'Прочее': { uz: 'Boshqa', en: 'Other' },
+      'Зарплата': { uz: 'Oylik maosh', en: 'Salary' },
+      'Аванс': { uz: 'Avans', en: 'Advance' },
+      'Кешбэк': { uz: 'Keshbek', en: 'Cashback' },
+      'Продажи': { uz: 'Sotuvlar', en: 'Sales' },
+      'Подарок': { uz: "Sovg'a", en: 'Gift' },
+      'Возврат': { uz: 'Qaytarish', en: 'Refund' },
+      'Другое': { uz: 'Boshqa', en: 'Other' },
+      'Переводы': { uz: "O'tkazmalar", en: 'Transfers' }
+    };
+
+    const SUBCAT_TR = {
+      'Закят (Zakot)': { uz: 'Zakot', en: 'Zakat' },
+      'Садака (Sadaqa)': { uz: 'Sadaqa', en: 'Sadaqah' },
+      'Фитр-садака (Fitr)': { uz: 'Fitr sadaqa', en: 'Fitr Sadaqah' },
+      'Помощь / Эхсон (Ehson)': { uz: 'Ehson / Yordam', en: 'Ehson / Help' },
+      'Благотворительность': { uz: 'Xayriya', en: 'Charity' },
+      'Сим-карта / Тариф': { uz: 'SIM-karta / Tarif', en: 'SIM / Mobile plan' },
+      'Интернет / Wi-Fi': { uz: 'Internet / Wi-Fi', en: 'Internet / Wi-Fi' },
+      'Яндекс Плюс': { uz: 'Yandex Plus', en: 'Yandex Plus' },
+      'Кинопоиск': { uz: 'Kinopoisk', en: 'Kinopoisk' },
+      'Netflix': { uz: 'Netflix', en: 'Netflix' },
+      'YouTube / Музыка': { uz: 'YouTube / Musiqa', en: 'YouTube / Music' },
+      'Telegram / AI': { uz: 'Telegram / AI', en: 'Telegram / AI' },
+      'Другая подписка': { uz: 'Boshqa obuna', en: 'Other subscription' },
+      'Контракт': { uz: 'Kontrakt', en: 'Tuition contract' },
+      'Тетрадь и ручка': { uz: 'Daftar va ruchka', en: 'Notebooks & pens' },
+      'Книги / Курсы': { uz: 'Kitoblar / Kurslar', en: 'Books / Courses' },
+      'Товар из Китая': { uz: 'Xitoydan tovar', en: 'Goods from China' },
+      'Оплата карго': { uz: "Kargo to'lovi", en: 'Cargo fee' },
+      'Uzum Bank': { uz: 'Uzum Bank', en: 'Uzum Bank' },
+      'Hamkorbank': { uz: 'Hamkorbank', en: 'Hamkorbank' },
+      'TBC Bank': { uz: 'TBC Bank', en: 'TBC Bank' },
+      'Payme / Click': { uz: 'Payme / Click', en: 'Payme / Click' },
+      'Другой кешбэк': { uz: 'Boshqa keshbek', en: 'Other cashback' }
+    };
+
+    const ACC_TR = {
+      'Наличные UZS': { uz: 'Naqd UZS', en: 'Cash UZS' },
+      'Карта UZS': { uz: 'Karta UZS', en: 'Card UZS' },
+      'Наличные USD': { uz: 'Naqd USD', en: 'Cash USD' },
+      'Наличные RUB': { uz: 'Naqd RUB', en: 'Cash RUB' }
+    };
+
+    let currentLang = localStorage.getItem('gf_lang') || 'ru';
+    if (!I18N[currentLang]) currentLang = 'ru';
+
+    function tr(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.ru;
+      let str = dict[key] !== undefined ? dict[key] : (I18N.ru[key] || key);
+      Object.entries(vars).forEach(([k, v]) => {
+        str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+      });
+      return str;
+    }
+
+    function trCat(name) {
+      if (!name) return '';
+      if (name.includes(' → ')) {
+        const parts = name.split(' → ');
+        return `${trAccName(parts[0])} → ${trAccName(parts[1])}`;
+      }
+      if (currentLang === 'ru') return name;
+      return CAT_TR[name]?.[currentLang] || name;
+    }
+
+    function trSubcat(name) {
+      if (!name || currentLang === 'ru') return name || '';
+      return SUBCAT_TR[name]?.[currentLang] || name;
+    }
+
+    function trAccName(name) {
+      if (!name || currentLang === 'ru') return name || '';
+      return ACC_TR[name]?.[currentLang] || name;
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLang;
+      const codeUpper = currentLang.toUpperCase();
+      const topBtn = document.getElementById('topLangBtn');
+      if (topBtn) topBtn.textContent = `🌐 ${codeUpper}`;
+
+      ['ru', 'uz', 'en'].forEach(lc => {
+        const drBtn = document.getElementById(`drLang_${lc}`);
+        if (drBtn) drBtn.classList.toggle('active', lc === currentLang);
+        const optRow = document.getElementById(`langOpt_${lc}`);
+        if (optRow) optRow.classList.toggle('lang-active', lc === currentLang);
+        const chk = document.getElementById(`langCheck_${lc}`);
+        if (chk) chk.textContent = lc === currentLang ? '✓' : '';
+      });
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        const val = tr(k);
+        if (val.includes('<b>')) el.innerHTML = val;
+        else el.textContent = val;
+      });
+
+      const phMap = {
+        searchInput: 'search_ph',
+        fxAmt: 'amt_ph',
+        txAmt: 'amt_ph',
+        txNote: 'note_ph',
+        dPerson: 'person_ph',
+        dPhone: 'phone_ph',
+        dAmt: 'debt_amt_ph',
+        dNote: 'desc_ph',
+        newAccName: 'acc_name_ph',
+        newAccBal: 'acc_bal_ph'
+      };
+      Object.entries(phMap).forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        if (el) el.placeholder = tr(k);
+      });
+    }
+
+    function setLanguage(lang, fromModal = false) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      localStorage.setItem('gf_lang', lang);
+      state.lang = lang;
+      applyStaticTranslations();
+      if (fromModal) closeModals();
+      saveData(false);
+      renderAll();
+      showToast(tr('t_lang_changed'));
+    }
 
     const CATS = {
       exp: [
@@ -705,6 +1723,7 @@
     let walletKey = '';
     let state = {
       walletKey: '',
+      lang: currentLang,
       updatedAt: 0,
       hideBal: false,
       rates: { UZS: 1, USD: 12138.78, RUB: 146.66, EUR: 13146.00 },
@@ -839,7 +1858,7 @@
       if (!walletKey) return;
       setSyncStatus(false, '↻');
       await pullCloud(false);
-      showToast('Синхронизировано с облаком');
+      showToast(tr('t_synced'));
     }
 
     function schedulePushCloud(immediate = false) {
@@ -919,6 +1938,11 @@
           } else if (cloudUpdated > localUpdated) {
             state = Object.assign(state, cloud);
             state.walletKey = walletKey;
+            if (cloud.lang && I18N[cloud.lang] && !localStorage.getItem('gf_lang')) {
+              currentLang = cloud.lang;
+              localStorage.setItem('gf_lang', currentLang);
+              applyStaticTranslations();
+            }
             applyDeletedIds();
             localStorage.setItem('gf_gold_v3', JSON.stringify(state));
             renderAll();
@@ -934,7 +1958,7 @@
           setSyncStatus(true, '☁️');
         }
       } catch (e) {
-        if (!silent) showToast('Ошибка связи с облаком');
+        if (!silent) showToast(tr('t_sync_err'));
       }
     }
 
@@ -1005,10 +2029,10 @@
             localStorage.setItem('gf_gold_v3', JSON.stringify(state));
             schedulePushCloud(false);
           }
-          if (manual) showToast('Курсы ЦБ РУз обновлены');
+          if (manual) showToast(tr('t_rates_ok'));
         }
       } catch (e) {
-        if (manual) showToast('Не удалось обновить курс ЦБ');
+        if (manual) showToast(tr('t_rates_err'));
       } finally {
         if (btn) btn.textContent = '↻';
       }
@@ -1022,6 +2046,7 @@
           applyDeletedIds();
         }
       } catch (e) {}
+      applyStaticTranslations();
       renderAll();
       await initCloudWallet();
       renderAll();
@@ -1032,6 +2057,7 @@
       applyDeletedIds();
       lastLocalMutation = Date.now();
       state.walletKey = walletKey;
+      state.lang = currentLang;
       state.updatedAt = lastLocalMutation;
       localStorage.setItem('gf_gold_v3', JSON.stringify(state));
       schedulePushCloud(immediate);
@@ -1124,13 +2150,13 @@
     function renderRatesOnly() {
       const dLabel = state.rateMeta?.USD?.date;
       const dateEl = document.getElementById('ratesDateLabel');
-      if (dateEl) dateEl.textContent = dLabel ? `Курс ЦБ на ${dLabel}` : 'Актуальный курс ЦБ Узбекистана';
+      if (dateEl) dateEl.textContent = dLabel ? tr('cbu_date', { d: dLabel }) : tr('cbu_actual');
       const body = document.getElementById('ratesBody');
       if (body) {
         body.innerHTML =
-          renderRateRow('🇺🇸', 'Доллар США', 'USD') +
-          renderRateRow('🇪🇺', 'Евро', 'EUR') +
-          renderRateRow('🇷🇺', 'Российский рубль', 'RUB');
+          renderRateRow('🇺🇸', tr('usd_name'), 'USD') +
+          renderRateRow('🇪🇺', tr('eur_name'), 'EUR') +
+          renderRateRow('🇷🇺', tr('rub_name'), 'RUB');
       }
       if (document.getElementById('fxConvBox')?.style.display !== 'none') calcFxConv();
     }
@@ -1162,7 +2188,7 @@
         if (a.on) { totalUzs += toUZS(bals[a.id] || 0, a.cur); activeAccs++; }
       });
       document.getElementById('heroBalance').textContent = state.hideBal ? '•••••• UZS' : `${fmt(totalUzs)} UZS`;
-      document.getElementById('accCountLabel').textContent = `Включено счетов: ${activeAccs}`;
+      document.getElementById('accCountLabel').textContent = tr('accs_included', { n: activeAccs });
       document.getElementById('accBadge').textContent = state.accounts.length;
 
       const car = document.getElementById('accountsCarousel');
@@ -1172,7 +2198,7 @@
           const b = bals[a.id] || 0;
           const el = document.createElement('div');
           el.className = 'acc-card';
-          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${a.name}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${trAccName(a.name)}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
           car.appendChild(el);
         });
       }
@@ -1180,14 +2206,16 @@
     }
 
     function renderAll() {
+      const dict = I18N[currentLang];
       const moreSub = document.getElementById('moreKeySub');
-      if (moreSub) moreSub.textContent = walletKey ? `Ключ: ${walletKey}` : 'Синхронизация и перенос на новый телефон';
+      if (moreSub) moreSub.textContent = walletKey ? tr('key_sub', { k: walletKey }) : tr('tool_cloud_s');
 
       const bals = renderHeroOnly();
 
-      const mLabel = `${MONTHS[selMonth].toLowerCase()} ${selYear} г. ▾`;
-      document.getElementById('homeMonthBtn').textContent = mLabel;
-      document.getElementById('histMonthLabel').textContent = `${MONTHS[selMonth]} ${selYear}`;
+      const mName = dict.months[selMonth];
+      const ySuf = dict.year_suffix ? ` ${dict.year_suffix}` : '';
+      document.getElementById('homeMonthBtn').textContent = `${mName.toLowerCase()} ${selYear}${ySuf} ▾`;
+      document.getElementById('histMonthLabel').textContent = `${mName} ${selYear}`;
 
       let mInc = 0, mExp = 0;
       monthTxs().forEach(t => {
@@ -1205,16 +2233,16 @@
       const bBody = document.getElementById('budgetCardBody');
       if (state.budget > 0) {
         const pct = Math.min(100, Math.round((mExp / state.budget) * 100));
-        bBody.innerHTML = `<div class="row-between muted"><span>Потрачено: ${fmt(mExp)}</span><span>Лимит: ${fmt(state.budget)} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${pct>90?'#EF4444':'var(--gold-grad)'}"></div></div>`;
+        bBody.innerHTML = `<div class="row-between muted"><span>${tr('spent_lbl', { v: fmt(mExp) })}</span><span>${tr('limit_lbl', { v: fmt(state.budget), p: pct })}</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${pct>90?'#EF4444':'var(--gold-grad)'}"></div></div>`;
       } else {
-        bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="openBudgetModal()"><span>👛 Добавить бюджет</span><span class="muted">Лимит пока не установлен</span></div>`;
+        bBody.innerHTML = `<div class="list-row" style="margin:0" onclick="openBudgetModal()"><span>${tr('add_budget')}</span><span class="muted">${tr('no_limit')}</span></div>`;
       }
 
       renderRatesOnly();
 
       const actDebts = state.debts.filter(d => !d.closed);
-      document.getElementById('homeDebtSummary').textContent = actDebts.length ? `Активных займов: ${actDebts.length}` : 'Храните информацию о выданных или полученных займах';
-      document.getElementById('homeGoalSummary').textContent = state.goals.length ? `Активных целей (копилок): ${state.goals.length}` : 'Создайте копилки и откладывайте из расходов';
+      document.getElementById('homeDebtSummary').textContent = actDebts.length ? tr('debts_sub_act', { n: actDebts.length }) : tr('debts_sub_empty');
+      document.getElementById('homeGoalSummary').textContent = state.goals.length ? tr('goals_sub_act', { n: state.goals.length }) : tr('goals_sub_empty');
       document.getElementById('notifDot').style.display = (actDebts.length || state.planned.length) ? 'block' : 'none';
 
       renderAccountsModal(bals);
@@ -1244,7 +2272,8 @@
         total += u;
       });
       if (!total) {
-        area.innerHTML = `<div class="empty" style="width:100%">Нет операций за ${MONTHS[selMonth].toLowerCase()}</div>`;
+        const mLow = I18N[currentLang].months[selMonth].toLowerCase();
+        area.innerHTML = `<div class="empty" style="width:100%">${tr('no_chart_month', { m: mLow })}</div>`;
         return;
       }
       const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
@@ -1258,7 +2287,7 @@
         const col = CHART_COLORS[idx % CHART_COLORS.length];
         circles += `<circle cx="52" cy="52" r="${r}" fill="transparent" stroke="${col}" stroke-width="11" stroke-dasharray="${dash} ${c}" stroke-dashoffset="${-offset}" />`;
         offset += dash;
-        legend += `<div class="leg-row"><span><span class="leg-dot" style="background:${col}"></span>${cat} (${Math.round(pct*100)}%)</span><strong>${fmt(val)}</strong></div>`;
+        legend += `<div class="leg-row"><span><span class="leg-dot" style="background:${col}"></span>${trCat(cat)} (${Math.round(pct*100)}%)</span><strong>${fmt(val)}</strong></div>`;
       });
       legend += '</div>';
       area.innerHTML = `
@@ -1306,7 +2335,7 @@
       CATS[txType].forEach(c => {
         const b = document.createElement('div');
         b.className = 'cat-chip' + (c.n === selCat.n ? ' active' : '');
-        b.textContent = `${c.i} ${c.n}`;
+        b.textContent = `${c.i} ${trCat(c.n)}`;
         b.onclick = () => {
           selCat = c;
           selSubcat = '';
@@ -1329,10 +2358,10 @@
       if (txType === 'exp' && selCat?.n === 'Цели') {
         box.style.display = 'block';
         quickGoalBtn.style.display = 'inline-block';
-        document.getElementById('txSubcatsTitle').textContent = 'Выберите цель (копилку):';
+        document.getElementById('txSubcatsTitle').textContent = tr('sub_goal_title');
         grid.innerHTML = '';
         if (!state.goals.length) {
-          grid.innerHTML = '<span class="muted" style="font-size:12px">У вас пока нет целей. Нажмите «+ Новая цель» справа.</span>';
+          grid.innerHTML = `<span class="muted" style="font-size:12px">${tr('no_goals_hint')}</span>`;
           return;
         }
         state.goals.forEach(gl => {
@@ -1357,13 +2386,13 @@
       }
       box.style.display = 'block';
       document.getElementById('txSubcatsTitle').textContent = txType === 'inc'
-        ? `Откуда пришли деньги (${selCat.n}):`
-        : `Внутри «${selCat.n}» (необязательно):`;
+        ? tr('sub_inc_title', { c: trCat(selCat.n) })
+        : tr('sub_exp_title', { c: trCat(selCat.n) });
       grid.innerHTML = '';
       subs.forEach(s => {
         const chip = document.createElement('div');
         chip.className = 'sub-chip' + (selSubcat === s.n ? ' active' : '');
-        chip.textContent = `${s.i} ${s.n}`;
+        chip.textContent = `${s.i} ${trSubcat(s.n)}`;
         chip.onclick = () => {
           selSubcat = selSubcat === s.n ? '' : s.n;
           renderTxSubcats();
@@ -1375,16 +2404,16 @@
     function saveTx() {
       if (saveLock) return;
       const amt = parseAmt(document.getElementById('txAmt').value);
-      if (!amt || amt <= 0) return showToast('Введи корректную сумму');
+      if (!amt || amt <= 0) return showToast(tr('t_bad_amt'));
       const accId = document.getElementById('txAcc').value;
       const toAccId = document.getElementById('txAccTo').value;
-      if (txType === 'trf' && accId === toAccId) return showToast('Выбери разные счета');
+      if (txType === 'trf' && accId === toAccId) return showToast(tr('t_diff_accs'));
 
       let chosenGoal = null;
       if (txType === 'exp' && selCat?.n === 'Цели') {
-        if (!state.goals.length) return showToast('Сначала создай цель («+ Новая цель»)');
+        if (!state.goals.length) return showToast(tr('t_create_goal_first'));
         chosenGoal = state.goals.find(g => String(g.id) === String(selGoalId)) || state.goals[0];
-        if (!chosenGoal) return showToast('Выбери цель для пополнения');
+        if (!chosenGoal) return showToast(tr('t_choose_goal'));
       }
 
       saveLock = true;
@@ -1399,12 +2428,13 @@
 
       if (chosenGoal) {
         finalSubcat = chosenGoal.name;
-        finalNote = rawNote ? `Цель: ${chosenGoal.name} • ${rawNote}` : `Цель: ${chosenGoal.name}`;
+        finalNote = rawNote ? `${chosenGoal.name} • ${rawNote}` : chosenGoal.name;
         const addUzs = toUZS(amt, fromAcc ? fromAcc.cur : 'UZS');
         chosenGoal.saved = (Number(chosenGoal.saved) || 0) + addUzs;
       } else if (txType !== 'trf' && selSubcat) {
         finalSubcat = selSubcat;
-        finalNote = rawNote ? `${selSubcat} • ${rawNote}` : selSubcat;
+        const dispSub = trSubcat(selSubcat);
+        finalNote = rawNote ? `${dispSub} • ${rawNote}` : dispSub;
       }
 
       state.txs.unshift({
@@ -1424,7 +2454,7 @@
       saveData(true);
       closeModals();
       renderAll();
-      showToast(chosenGoal ? `Отложено в «${chosenGoal.name}»` : 'Запись добавлена');
+      showToast(chosenGoal ? tr('t_goal_added', { g: chosenGoal.name }) : tr('t_tx_added'));
       setTimeout(() => { saveLock = false; if (btn) btn.disabled = false; }, 350);
     }
 
@@ -1441,6 +2471,17 @@
       renderHistory();
     }
 
+    function formatLocalizedFullDate(dObj) {
+      const dict = I18N[currentLang];
+      if (currentLang === 'uz') {
+        return `${dObj.getDate()}-${dict.months_gen[dObj.getMonth()]}, ${dObj.getFullYear()}`;
+      }
+      if (currentLang === 'en') {
+        return `${dict.months[dObj.getMonth()]} ${dObj.getDate()}, ${dObj.getFullYear()}`;
+      }
+      return dObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
     function renderHistory() {
       const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
       const ft = document.getElementById('fType')?.value || 'all';
@@ -1448,7 +2489,9 @@
       let list = monthTxs().filter(t => {
         if (ft !== 'all' && t.type !== ft) return false;
         if (fa !== 'all' && t.accId !== fa) return false;
-        if (q && !(t.cat.toLowerCase().includes(q) || (t.subcat || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
+        const dispCat = trCat(t.cat).toLowerCase();
+        const dispSub = trSubcat(t.subcat).toLowerCase();
+        if (q && !(t.cat.toLowerCase().includes(q) || dispCat.includes(q) || (t.subcat || '').toLowerCase().includes(q) || dispSub.includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
         return true;
       });
 
@@ -1460,7 +2503,7 @@
         if (t.type === 'inc') inc += u;
         if (t.type === 'exp') exp += u;
         const dObj = new Date(t.date);
-        const key = dObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+        const key = formatLocalizedFullDate(dObj);
         if (!groups[key]) groups[key] = { items: [], sum: 0 };
         groups[key].items.push(t);
         groups[key].sum += (t.type === 'inc' ? u : t.type === 'exp' ? -u : 0);
@@ -1474,7 +2517,7 @@
       box.innerHTML = '';
       const keys = Object.keys(groups);
       if (!keys.length) {
-        box.innerHTML = '<div class="empty">Операций за этот период нет</div>';
+        box.innerHTML = `<div class="empty">${tr('no_ops_month')}</div>`;
         return;
       }
       keys.forEach(day => {
@@ -1492,8 +2535,8 @@
               <div style="display:flex;gap:10px;align-items:center;min-width:0">
                 <div class="badge-ico">${t.ico}</div>
                 <div style="min-width:0">
-                  <strong style="font-size:14px">${t.cat}</strong>
-                  <div class="muted" style="font-size:11px">${a ? a.name : ''}</div>
+                  <strong style="font-size:14px">${trCat(t.cat)}</strong>
+                  <div class="muted" style="font-size:11px">${a ? trAccName(a.name) : ''}</div>
                   ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"${t.note}"</div>` : ''}
                 </div>
               </div>
@@ -1514,16 +2557,18 @@
       const a = state.accounts.find(x => x.id === t.accId);
       const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
       const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
-      const dStr = new Date(t.date).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const dObj = new Date(t.date);
+      const timeStr = dObj.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      const dStr = `${formatLocalizedFullDate(dObj)}, ${timeStr}`;
       document.getElementById('txDetailBody').innerHTML = `
         <div class="card" style="text-align:center">
           <div style="font-size:32px;margin-bottom:6px">${t.ico}</div>
-          <strong style="font-size:18px">${t.cat}</strong>
+          <strong style="font-size:18px">${trCat(t.cat)}</strong>
           <div class="${cls}" style="font-size:24px;font-weight:800;margin:8px 0">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
-          <div class="muted">${a ? a.name : ''} • ${dStr}</div>
+          <div class="muted">${a ? trAccName(a.name) : ''} • ${dStr}</div>
           ${t.note ? `<div style="margin-top:8px;color:#D1C7A3;font-size:13px">"${t.note}"</div>` : ''}
         </div>
-        <button class="btn-danger" onclick="deleteTxNow('${t.id}')">🗑 Удалить операцию</button>
+        <button class="btn-danger" onclick="deleteTxNow('${t.id}')">${tr('del_op_btn')}</button>
       `;
       openModal('txDetailModal');
     }
@@ -1553,7 +2598,7 @@
       closeModals();
       saveData(true);
       renderAll();
-      showToast('Операция удалена', () => {
+      showToast(tr('t_tx_deleted'), () => {
         state.deletedIds = (state.deletedIds || []).filter(x => x !== strId);
         state.txs.splice(Math.min(idx, state.txs.length), 0, removed);
         if (linkedGoal && goalDeltaUzs !== 0) {
@@ -1561,11 +2606,11 @@
         }
         saveData(true);
         renderAll();
-        showToast('Запись восстановлена');
+        showToast(tr('t_tx_restored'));
       });
     }
 
-    /* ================= ДОЛГИ: СОЗДАНИЕ, ЧАСТИЧНАЯ ОПЛАТА И РЕДАКТИРОВАНИЕ ================= */
+    /* ================= ДОЛГИ ================= */
     function openDebtForm(dir) {
       closeModals();
       fillAccSelects();
@@ -1591,7 +2636,7 @@
       if (saveLock) return;
       const person = document.getElementById('dPerson').value.trim();
       const amount = parseAmt(document.getElementById('dAmt').value);
-      if (!person || !amount || amount <= 0) return showToast('Укажи имя и сумму');
+      if (!person || !amount || amount <= 0) return showToast(tr('t_enter_name_amt'));
 
       saveLock = true;
       const btn = document.getElementById('debtSaveBtn');
@@ -1613,7 +2658,7 @@
       saveData(true);
       closeModals();
       renderAll();
-      showToast('Долг добавлен');
+      showToast(tr('t_debt_added'));
       setTimeout(() => { saveLock = false; if (btn) btn.disabled = false; }, 350);
     }
 
@@ -1625,7 +2670,7 @@
     function renderDebts() {
       let outSum = 0, inSum = 0;
       const archCount = state.debts.filter(d => d.closed).length;
-      document.getElementById('debtArchiveBtn').textContent = showArchivedDebts ? 'Активные' : `Архив (${archCount})`;
+      document.getElementById('debtArchiveBtn').textContent = showArchivedDebts ? tr('active_btn') : tr('archive_btn', { n: archCount });
 
       state.debts.filter(d => !d.closed).forEach(d => {
         const a = state.accounts.find(x => x.id === d.accId);
@@ -1639,7 +2684,7 @@
       const box = document.getElementById('debtsContainer');
       box.innerHTML = '';
       if (!list.length) {
-        box.innerHTML = `<div class="empty">${showArchivedDebts ? 'Архив пуст' : 'Храните всю информацию о выданных или полученных займах в одном месте'}</div>`;
+        box.innerHTML = `<div class="empty">${showArchivedDebts ? tr('archive_empty') : tr('debts_empty')}</div>`;
         return;
       }
       list.forEach(d => {
@@ -1651,17 +2696,17 @@
         row.innerHTML = `
           <div class="row-between">
             <div style="min-width:0">
-              <strong>${d.person}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
+              <strong>${d.person}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? tr('lent_tag') : tr('borrowed_tag')}</span>
             </div>
             <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:800;font-size:16px;flex-shrink:0">${fmt(d.amount)} ${cur}</div>
           </div>
-          ${hasPartial ? `<div class="muted" style="font-size:11.5px;margin-top:4px">Было: ${fmt(d.origAmount)} ${cur} • Оплачено: ${fmt(d.origAmount - d.amount)} ${cur}</div>` : ''}
+          ${hasPartial ? `<div class="muted" style="font-size:11.5px;margin-top:4px">${tr('was_paid_line', { orig: fmt(d.origAmount), paid: fmt(d.origAmount - d.amount), cur })}</div>` : ''}
           <div class="muted" style="font-size:12px;margin-top:4px">${d.phone || ''} ${d.from ? '• ' + d.from : ''} ${d.to ? '→ ' + d.to : ''}</div>
           ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:3px">"${d.note}"</div>` : ''}
           <div class="debt-actions">
-            ${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${d.id}')">💸 Часть</button>` : ''}
+            ${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${d.id}')">${tr('part_btn')}</button>` : ''}
             <button class="pill-gold" style="padding:7px 11px" onclick="openDebtEditModal('${d.id}')">✏️</button>
-            ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${d.id}')">Закрыть</button>` : ''}
+            ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${d.id}')">${tr('close_btn')}</button>` : ''}
             <button class="pill-red" style="padding:7px 10px" onclick="deleteDebtNow('${d.id}')">🗑</button>
           </div>`;
         box.appendChild(row);
@@ -1673,28 +2718,28 @@
       if (!d) return;
       const a = state.accounts.find(x => x.id === d.accId);
       const cur = a ? a.cur : 'UZS';
-      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${ac.name} (${ac.cur})</option>`).join('');
-      const actionVerb = d.dir === 'in' ? 'Сколько отдали' : 'Сколько вам вернули';
+      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${trAccName(ac.name)} (${ac.cur})</option>`).join('');
+      const actionVerb = d.dir === 'in' ? tr('debt_verb_in', { c: cur }) : tr('debt_verb_out', { c: cur });
 
-      document.getElementById('editTitle').textContent = '💸 Частичная оплата долга';
+      document.getElementById('editTitle').textContent = tr('debt_part_title');
       document.getElementById('editBody').innerHTML = `
         <div class="card" style="padding:12px">
           <div class="row-between">
             <strong>${d.person}</strong>
-            <span class="pill-gold" style="font-size:10px">${d.dir === 'out' ? 'Одолжил' : 'Занял'}</span>
+            <span class="pill-gold" style="font-size:10px">${d.dir === 'out' ? tr('lent_tag') : tr('borrowed_tag')}</span>
           </div>
-          <div class="muted" style="margin-top:6px">Текущий остаток: <strong class="gold-txt">${fmt(d.amount)} ${cur}</strong></div>
-          <div id="dpPreview" class="muted" style="margin-top:4px;font-size:12px">Введи сумму, чтобы увидеть остаток</div>
+          <div class="muted" style="margin-top:6px">${tr('debt_cur_rem')} <strong class="gold-txt">${fmt(d.amount)} ${cur}</strong></div>
+          <div id="dpPreview" class="muted" style="margin-top:4px;font-size:12px">${tr('debt_part_hint')}</div>
         </div>
-        <label class="field-lbl">${actionVerb} (${cur}) *</label>
-        <input type="text" id="dpPayAmt" inputmode="decimal" placeholder="Например: 1 000 000" oninput="bindAmountMask(this);updateDebtPartPreview(${Number(d.amount)}, '${cur}')" />
-        <label class="field-lbl">Счёт операции</label>
+        <label class="field-lbl">${actionVerb}</label>
+        <input type="text" id="dpPayAmt" inputmode="decimal" placeholder="${tr('debt_part_ph')}" oninput="bindAmountMask(this);updateDebtPartPreview(${Number(d.amount)}, '${cur}')" />
+        <label class="field-lbl">${tr('debt_acc_lbl')}</label>
         <select id="dpAcc">${accOpts}</select>
         <label style="display:flex;align-items:center;gap:9px;font-size:13px;margin:4px 0 14px;cursor:pointer">
           <input type="checkbox" id="dpCreateTx" checked />
-          <span>${d.dir === 'in' ? 'Списать эту сумму со счёта (в расходы)' : 'Зачислить эту сумму на счёт (в доходы)'}</span>
+          <span>${d.dir === 'in' ? tr('debt_tx_in') : tr('debt_tx_out')}</span>
         </label>
-        <button class="btn-gold" onclick="saveDebtPart('${d.id}')">Сохранить оплату</button>
+        <button class="btn-gold" onclick="saveDebtPart('${d.id}')">${tr('save_pay_btn')}</button>
       `;
       openModal('editModal');
     }
@@ -1704,14 +2749,14 @@
       const prev = document.getElementById('dpPreview');
       if (!prev) return;
       if (!paid || paid <= 0) {
-        prev.innerHTML = 'Введи сумму, чтобы увидеть остаток';
+        prev.innerHTML = tr('debt_part_hint');
         return;
       }
       const rem = Math.max(0, curAmt - paid);
       if (rem === 0) {
-        prev.innerHTML = `<span class="inc">✅ Долг будет полностью закрыт (остаток: 0 ${cur})</span>`;
+        prev.innerHTML = `<span class="inc">${tr('debt_prev_done', { c: cur })}</span>`;
       } else {
-        prev.innerHTML = `Останется долг: <strong class="gold-txt">${fmt(rem)} ${cur}</strong>`;
+        prev.innerHTML = `${tr('debt_prev_rem')} <strong class="gold-txt">${fmt(rem)} ${cur}</strong>`;
       }
     }
 
@@ -1719,7 +2764,7 @@
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
       const paid = parseAmt(document.getElementById('dpPayAmt')?.value);
-      if (!paid || paid <= 0) return showToast('Введи сумму оплаты');
+      if (!paid || paid <= 0) return showToast(tr('t_bad_amt'));
 
       const accId = document.getElementById('dpAcc')?.value || d.accId;
       const createTx = document.getElementById('dpCreateTx')?.checked;
@@ -1749,7 +2794,7 @@
           ico: isPayingMyDebt ? '💳' : '↩️',
           cat: isPayingMyDebt ? 'Оплата долга' : 'Возврат',
           subcat: '',
-          note: isPayingMyDebt ? `Часть долга: ${d.person}` : `Возврат долга: ${d.person}`,
+          note: d.person,
           date: nowLocal.toISOString().slice(0, 16)
         });
       }
@@ -1758,36 +2803,36 @@
       closeEditModal();
       renderAll();
       const cur = debtAcc ? debtAcc.cur : 'UZS';
-      showToast(newAmount <= 0 ? `Долг (${d.person}) полностью закрыт` : `Остаток долга: ${fmt(newAmount)} ${cur}`);
+      showToast(newAmount <= 0 ? tr('t_debt_closed_full', { p: d.person }) : tr('t_debt_rem', { v: fmt(newAmount), c: cur }));
     }
 
     function openDebtEditModal(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
       editDebtDir = d.dir || 'out';
-      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${ac.name} (${ac.cur})</option>`).join('');
+      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${trAccName(ac.name)} (${ac.cur})</option>`).join('');
 
-      document.getElementById('editTitle').textContent = '✏️ Изменить долг';
+      document.getElementById('editTitle').textContent = tr('debt_edit_title');
       document.getElementById('editBody').innerHTML = `
         <div class="seg" style="margin-top:0">
-          <button id="edTabOut" class="${editDebtDir === 'out' ? 'active' : ''}" onclick="setEditDebtDir('out')">Одолжил</button>
-          <button id="edTabIn" class="${editDebtDir === 'in' ? 'active' : ''}" onclick="setEditDebtDir('in')">Занял</button>
+          <button id="edTabOut" class="${editDebtDir === 'out' ? 'active' : ''}" onclick="setEditDebtDir('out')">${tr('lent_tag')}</button>
+          <button id="edTabIn" class="${editDebtDir === 'in' ? 'active' : ''}" onclick="setEditDebtDir('in')">${tr('borrowed_tag')}</button>
         </div>
-        <label class="field-lbl">Имя *</label>
+        <label class="field-lbl">${tr('debt_lbl_name')}</label>
         <input type="text" id="edPerson" value="${d.person.replace(/"/g, '&quot;')}" maxlength="32" />
-        <label class="field-lbl">Оставшаяся сумма долга *</label>
+        <label class="field-lbl">${tr('debt_lbl_amt')}</label>
         <input type="text" id="edAmt" inputmode="decimal" value="${fmt(d.amount)}" oninput="bindAmountMask(this)" />
-        <label class="field-lbl">Счёт</label>
+        <label class="field-lbl">${tr('debt_lbl_acc')}</label>
         <select id="edAcc">${accOpts}</select>
-        <label class="field-lbl">Телефон</label>
+        <label class="field-lbl">${tr('debt_lbl_phone')}</label>
         <input type="tel" id="edPhone" value="${(d.phone || '').replace(/"/g, '&quot;')}" placeholder="+998..." />
         <div class="date-grid">
-          <div class="date-col"><span class="muted" style="font-size:11px">От</span><input type="date" id="edFrom" value="${d.from || ''}" /></div>
-          <div class="date-col"><span class="muted" style="font-size:11px">До (срок)</span><input type="date" id="edTo" value="${d.to || ''}" /></div>
+          <div class="date-col"><span class="muted" style="font-size:11px">${tr('date_from')}</span><input type="date" id="edFrom" value="${d.from || ''}" /></div>
+          <div class="date-col"><span class="muted" style="font-size:11px">${tr('date_to')}</span><input type="date" id="edTo" value="${d.to || ''}" /></div>
         </div>
-        <label class="field-lbl">Описание</label>
-        <input type="text" id="edNote" value="${(d.note || '').replace(/"/g, '&quot;')}" placeholder="Описание" />
-        <button class="btn-gold" onclick="saveDebtEdit('${d.id}')">Сохранить изменения</button>
+        <label class="field-lbl">${tr('debt_lbl_desc')}</label>
+        <input type="text" id="edNote" value="${(d.note || '').replace(/"/g, '&quot;')}" placeholder="${tr('desc_ph')}" />
+        <button class="btn-gold" onclick="saveDebtEdit('${d.id}')">${tr('save_changes_btn')}</button>
       `;
       openModal('editModal');
     }
@@ -1803,8 +2848,8 @@
       if (!d) return;
       const person = document.getElementById('edPerson').value.trim();
       const amount = parseAmt(document.getElementById('edAmt').value);
-      if (!person) return showToast('Укажи имя');
-      if (amount < 0) return showToast('Сумма не может быть отрицательной');
+      if (!person) return showToast(tr('t_enter_name'));
+      if (amount < 0) return showToast(tr('t_neg_amt'));
 
       d.dir = editDebtDir;
       d.person = person;
@@ -1820,7 +2865,7 @@
       saveData(true);
       closeEditModal();
       renderAll();
-      showToast('Долг обновлён');
+      showToast(tr('t_debt_updated'));
     }
 
     function closeDebtNow(id) {
@@ -1829,11 +2874,11 @@
       d.closed = true;
       saveData(true);
       renderAll();
-      showToast(`Долг (${d.person}) закрыт`, () => {
+      showToast(tr('t_debt_closed', { p: d.person }), () => {
         d.closed = false;
         saveData(true);
         renderAll();
-        showToast('Возвращено в активные');
+        showToast(tr('t_debt_reopened'));
       });
     }
 
@@ -1848,20 +2893,23 @@
       state.debts.splice(idx, 1);
       saveData(true);
       renderAll();
-      showToast(`Долг (${removed.person}) удалён`, () => {
+      showToast(tr('t_debt_deleted', { p: removed.person }), () => {
         state.deletedIds = (state.deletedIds || []).filter(x => x !== strId);
         state.debts.splice(Math.min(idx, state.debts.length), 0, removed);
         saveData(true);
         renderAll();
-        showToast('Долг восстановлен');
+        showToast(tr('t_tx_restored'));
       });
     }
 
-    /* ================= СТАТИСТИКА И ДИАГНОСТИКА (С КОНКРЕТНЫМИ ДАТАМИ) ================= */
+    /* ================= СТАТИСТИКА И ДИАГНОСТИКА ================= */
     function formatShortDate(dateStr) {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return '';
-      return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+      const mGen = I18N[currentLang].months_gen[d.getMonth()];
+      if (currentLang === 'uz') return `${d.getDate()}-${mGen}`;
+      if (currentLang === 'en') return `${mGen} ${d.getDate()}`;
+      return `${d.getDate()} ${mGen}`;
     }
 
     function setStatsMetric(m) {
@@ -1896,14 +2944,15 @@
     }
 
     function renderStats() {
+      const dict = I18N[currentLang];
       const navRow = document.getElementById('stNavRow');
       const curLbl = document.getElementById('stCursorLabel');
       if (statsPeriod === 'day' || statsPeriod === 'dow') {
         navRow.style.display = 'flex';
-        curLbl.textContent = `${MONTHS[statsMonth]} ${statsYear}`;
+        curLbl.textContent = `${dict.months[statsMonth]} ${statsYear}`;
       } else if (statsPeriod === 'month') {
         navRow.style.display = 'flex';
-        curLbl.textContent = `${statsYear} год`;
+        curLbl.textContent = dict.year_word ? `${statsYear} ${dict.year_word}` : `${statsYear}`;
       } else {
         navRow.style.display = 'none';
       }
@@ -1912,12 +2961,14 @@
       if (statsMetric === 'debt') {
         rawItems = state.debts.map(d => {
           const a = state.accounts.find(x => x.id === d.accId);
+          const tag = d.dir === 'out' ? tr('lent_tag').toLowerCase() : tr('borrowed_tag').toLowerCase();
           return {
             dateStr: d.from || new Date().toISOString().slice(0, 10),
             uzs: toUZS(Number(d.amount) || 0, a ? a.cur : 'UZS'),
-            group: `${d.person} (${d.dir === 'out' ? 'одолжил' : 'занял'})`,
+            group: `${d.person} (${tag})`,
+            isDebtGroup: true,
             ico: d.dir === 'out' ? '↗' : '↙',
-            sub: d.closed ? 'Погашен' : 'Активен',
+            sub: d.closed ? tr('close_btn') : tr('active_btn'),
             raw: d
           };
         });
@@ -1930,8 +2981,9 @@
               dateStr: t.date,
               uzs: toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS'),
               group: t.cat,
+              isDebtGroup: false,
               ico: t.ico,
-              sub: t.note || (a ? a.name : ''),
+              sub: t.note || (a ? trAccName(a.name) : ''),
               raw: t
             };
           });
@@ -1955,10 +3007,15 @@
         const daysInMonth = new Date(statsYear, statsMonth + 1, 0).getDate();
         buckets = Array.from({ length: daysInMonth }, (_, idx) => {
           const dayNum = idx + 1;
+          const fullStr = currentLang === 'uz'
+            ? `${dayNum}-${dict.months_gen[statsMonth]}, ${statsYear}`
+            : currentLang === 'en'
+              ? `${dict.months[statsMonth]} ${dayNum}, ${statsYear}`
+              : `${dayNum} ${dict.months_gen[statsMonth]} ${statsYear}`;
           return {
             key: dayNum,
             lbl: String(dayNum),
-            full: `${dayNum} ${MONTHS_GEN[statsMonth]} ${statsYear}`,
+            full: fullStr,
             sum: 0,
             items: []
           };
@@ -1970,38 +3027,40 @@
             buckets[dNum - 1].items.push(it);
           }
         });
-        document.getElementById('statsChartTitle').textContent = `По числам (${MONTHS[statsMonth].toLowerCase()})`;
+        document.getElementById('statsChartTitle').textContent = tr('st_title_day', { m: dict.months[statsMonth].toLowerCase() });
       } else if (statsPeriod === 'dow') {
-        buckets = DOW_SHORT.map((lbl, idx) => ({ key: idx, lbl, full: DOW_FULL[idx], sum: 0, items: [] }));
+        buckets = dict.dow_short.map((lbl, idx) => ({ key: idx, lbl, full: dict.dow_full[idx], sum: 0, items: [] }));
         filtered.forEach(it => {
           const jsDay = new Date(it.dateStr).getDay();
           const monIdx = (jsDay + 6) % 7;
           buckets[monIdx].sum += it.uzs;
           buckets[monIdx].items.push(it);
         });
-        document.getElementById('statsChartTitle').textContent = 'Активность по дням недели';
+        document.getElementById('statsChartTitle').textContent = tr('st_title_dow');
       } else if (statsPeriod === 'month') {
-        buckets = MONTHS_SHORT.map((lbl, idx) => ({ key: idx, lbl, full: MONTHS[idx], sum: 0, items: [] }));
+        buckets = dict.months_short.map((lbl, idx) => ({ key: idx, lbl, full: dict.months[idx], sum: 0, items: [] }));
         filtered.forEach(it => {
           const m = new Date(it.dateStr).getMonth();
           buckets[m].sum += it.uzs;
           buckets[m].items.push(it);
         });
-        document.getElementById('statsChartTitle').textContent = `Динамика за ${statsYear} год`;
+        document.getElementById('statsChartTitle').textContent = tr('st_title_month', { y: statsYear });
       } else {
         const yearMap = {};
         filtered.forEach(it => {
           const y = new Date(it.dateStr).getFullYear();
-          if (!yearMap[y]) yearMap[y] = { key: y, lbl: String(y), full: `${y} год`, sum: 0, items: [] };
+          const yFull = dict.year_word ? `${y} ${dict.year_word}` : `${y}`;
+          if (!yearMap[y]) yearMap[y] = { key: y, lbl: String(y), full: yFull, sum: 0, items: [] };
           yearMap[y].sum += it.uzs;
           yearMap[y].items.push(it);
         });
         buckets = Object.values(yearMap).sort((a, b) => a.key - b.key);
         if (!buckets.length) {
           const cy = new Date().getFullYear();
-          buckets = [{ key: cy, lbl: String(cy), full: `${cy} год`, sum: 0, items: [] }];
+          const cyFull = dict.year_word ? `${cy} ${dict.year_word}` : `${cy}`;
+          buckets = [{ key: cy, lbl: String(cy), full: cyFull, sum: 0, items: [] }];
         }
-        document.getElementById('statsChartTitle').textContent = 'Сравнение по годам';
+        document.getElementById('statsChartTitle').textContent = tr('st_title_year');
       }
 
       const total = filtered.reduce((s, x) => s + x.uzs, 0);
@@ -2017,28 +3076,29 @@
 
       const catMap = {};
       filtered.forEach(it => {
-        if (!catMap[it.group]) catMap[it.group] = { name: it.group, ico: it.ico, sum: 0, count: 0 };
+        if (!catMap[it.group]) catMap[it.group] = { name: it.group, isDebtGroup: it.isDebtGroup, ico: it.ico, sum: 0, count: 0 };
         catMap[it.group].sum += it.uzs;
         catMap[it.group].count += 1;
       });
       const catList = Object.values(catMap).sort((a, b) => b.sum - a.sum);
 
       const diagBox = document.getElementById('statsDiagnosisBox');
-      const metricName = statsMetric === 'exp' ? 'расходов' : statsMetric === 'inc' ? 'доходов' : 'долгов';
+      const metricName = statsMetric === 'exp' ? tr('expenses').toLowerCase() : statsMetric === 'inc' ? tr('income').toLowerCase() : tr('nav_debts').toLowerCase();
       if (!total) {
         diagBox.innerHTML = `
-          <strong style="font-size:15px;color:var(--gold-hi)">🩺 Финансовый диагноз</strong>
-          <div class="muted" style="margin-top:6px">За выбранный период записей в категории ${metricName} пока нет.</div>`;
+          <strong style="font-size:15px;color:var(--gold-hi)">${tr('diag_title')}</strong>
+          <div class="muted" style="margin-top:6px">${tr('diag_empty', { m: metricName })}</div>`;
       } else {
         const peakShare = Math.round((peak.sum / total) * 100);
         const topCat = catList[0];
+        const topDispName = topCat ? (topCat.isDebtGroup ? topCat.name : trCat(topCat.name)) : '';
         const topShare = topCat ? Math.round((topCat.sum / total) * 100) : 0;
         const avgOp = Math.round(total / filtered.length);
         diagBox.innerHTML = `
-          <strong style="font-size:15px;color:var(--gold-hi)">🩺 Финансовый диагноз</strong>
-          <div class="diag-item"><span>📌</span><div><strong>Пик ${metricName}:</strong> ${peak.full} — <span class="gold-txt">${fmt(peak.sum)} UZS</span> (${peakShare}% от периода).</div></div>
-          ${topCat ? `<div class="diag-item"><span>🎯</span><div><strong>Главная статья:</strong> ${topCat.ico} ${topCat.name} — <b>${fmt(topCat.sum)} UZS</b> (${topShare}%, операций: ${topCat.count}).</div></div>` : ''}
-          <div class="diag-item"><span>⚖️</span><div><strong>Средняя операция:</strong> ${fmt(avgOp)} UZS (всего записей: ${filtered.length}).</div></div>
+          <strong style="font-size:15px;color:var(--gold-hi)">${tr('diag_title')}</strong>
+          <div class="diag-item"><span>📌</span><div><strong>${tr('diag_peak', { m: metricName })}</strong> ${peak.full} — <span class="gold-txt">${fmt(peak.sum)} UZS</span> (${tr('diag_of_period', { p: peakShare })}).</div></div>
+          ${topCat ? `<div class="diag-item"><span>🎯</span><div><strong>${tr('diag_top')}</strong> ${topCat.ico} ${topDispName} — <b>${fmt(topCat.sum)} UZS</b> (${topShare}%, ${tr('diag_ops_cnt', { n: topCat.count })}).</div></div>` : ''}
+          <div class="diag-item"><span>⚖️</span><div><strong>${tr('diag_avg')}</strong> ${fmt(avgOp)} UZS (${tr('diag_total_rec', { n: filtered.length })}).</div></div>
         `;
       }
 
@@ -2066,7 +3126,7 @@
         if (selB) {
           hint.innerHTML = `<strong class="gold-txt">${selB.full}</strong>: ${fmt(selB.sum)} UZS`;
           if (!selB.items.length) {
-            detBox.innerHTML = `<div class="muted" style="font-size:12px">В эту дату операций нет</div>`;
+            detBox.innerHTML = `<div class="muted" style="font-size:12px">${tr('st_no_ops_day')}</div>`;
           } else {
             let dateChipsHtml = '';
             if (statsPeriod !== 'day') {
@@ -2082,10 +3142,11 @@
             }
             detBox.innerHTML = dateChipsHtml + selB.items.slice(0, 15).map(it => {
               const dShort = formatShortDate(it.dateStr);
+              const gDisp = it.isDebtGroup ? it.group : trCat(it.group);
               return `
                 <div class="list-row" style="padding:9px 11px">
                   <div style="min-width:0">
-                    <div>${it.ico} <strong>${it.group}</strong> <span class="muted" style="font-size:11px">${it.sub}</span></div>
+                    <div>${it.ico} <strong>${gDisp}</strong> <span class="muted" style="font-size:11px">${it.sub}</span></div>
                     ${dShort ? `<div class="muted" style="font-size:10.5px;margin-top:2px">📅 ${dShort}</div>` : ''}
                   </div>
                   <strong class="gold-txt" style="flex-shrink:0">${fmt(it.uzs)}</strong>
@@ -2094,21 +3155,22 @@
           }
         }
       } else {
-        hint.textContent = 'Нажми на любой столбец, чтобы увидеть точные даты и список операций';
+        hint.textContent = tr('st_hint_default');
         detBox.innerHTML = '';
       }
 
-      document.getElementById('statsBreakdownTitle').textContent = statsMetric === 'debt' ? 'Разбивка по людям' : 'Структура по категориям';
+      document.getElementById('statsBreakdownTitle').textContent = statsMetric === 'debt' ? tr('st_br_people') : tr('st_br_cats');
       const brList = document.getElementById('statsBreakdownList');
       if (!catList.length) {
-        brList.innerHTML = '<div class="empty">Нет данных для построения структуры</div>';
+        brList.innerHTML = `<div class="empty">${tr('st_br_empty')}</div>`;
       } else {
         brList.innerHTML = catList.map(c => {
           const pct = Math.round((c.sum / total) * 100);
+          const dispName = c.isDebtGroup ? c.name : trCat(c.name);
           return `
             <div style="margin-top:10px">
               <div class="row-between" style="font-size:13px">
-                <span>${c.ico} <strong>${c.name}</strong> <span class="muted">(${pct}%)</span></span>
+                <span>${c.ico} <strong>${dispName}</strong> <span class="muted">(${pct}%)</span></span>
                 <strong class="gold-txt">${fmt(c.sum)} UZS</strong>
               </div>
               <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
@@ -2118,13 +3180,14 @@
 
       const subCard = document.getElementById('statsSubcatCard');
       const subListEl = document.getElementById('statsSubcatList');
+      document.getElementById('statsSubcatTitle').textContent = tr('st_subcat_title');
       const subItems = filtered.filter(it => it.group === 'Связь и подписки');
       if (statsMetric === 'exp' && subItems.length > 0) {
         const subMap = {};
         let subTot = 0;
         subItems.forEach(it => {
-          const label = it.raw?.subcat || (it.raw?.note ? it.raw.note.split('•')[0].trim() : 'Тариф / Подписка');
-          subMap[label] = (subMap[label] || 0) + it.uzs;
+          const rawSub = it.raw?.subcat ? trSubcat(it.raw.subcat) : (it.raw?.note ? it.raw.note.split('•')[0].trim() : trCat('Связь и подписки'));
+          subMap[rawSub] = (subMap[rawSub] || 0) + it.uzs;
           subTot += it.uzs;
         });
         const sortedSubs = Object.entries(subMap).sort((a, b) => b[1] - a[1]);
@@ -2159,15 +3222,15 @@
         state.accounts.forEach(a => {
           const opt = document.createElement('option');
           opt.value = a.id;
-          opt.textContent = `${a.name} (${a.cur})`;
+          opt.textContent = `${trAccName(a.name)} (${a.cur})`;
           s.appendChild(opt);
         });
       });
       const fa = document.getElementById('fAcc');
-      fa.innerHTML = '<option value="all">Все счета</option>';
+      fa.innerHTML = `<option value="all">${tr('all_accs')}</option>`;
       state.accounts.forEach(a => {
         const opt = document.createElement('option');
-        opt.value = a.id; opt.textContent = a.name; fa.appendChild(opt);
+        opt.value = a.id; opt.textContent = trAccName(a.name); fa.appendChild(opt);
       });
     }
 
@@ -2177,7 +3240,7 @@
       state.accounts.forEach(a => {
         const r = document.createElement('div');
         r.className = 'list-row';
-        r.innerHTML = `<div><strong>${a.name}</strong><div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div></div><button class="pill-gold" onclick="toggleAccOn('${a.id}')">${a.on ? 'Включён' : 'Скрыт'}</button>`;
+        r.innerHTML = `<div><strong>${trAccName(a.name)}</strong><div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div></div><button class="pill-gold" onclick="toggleAccOn('${a.id}')">${a.on ? tr('acc_on') : tr('acc_off')}</button>`;
         box.appendChild(r);
       });
     }
@@ -2200,16 +3263,16 @@
       document.getElementById('newAccName').value = '';
       document.getElementById('newAccBal').value = '';
       saveData(true); renderAll();
-      showToast('Счёт добавлен');
+      showToast(tr('t_acc_added'));
     }
 
     function openBudgetModal() {
       closeModals();
-      document.getElementById('toolTitle').textContent = '🎯 Месячный бюджет';
+      document.getElementById('toolTitle').textContent = tr('budget_modal_t');
       document.getElementById('toolBody').innerHTML = `
-        <div class="muted" style="margin-bottom:8px">Укажи лимит расходов на месяц в UZS (0 — отключить):</div>
-        <input type="text" id="budgetInputVal" inputmode="decimal" value="${state.budget ? fmt(state.budget) : ''}" placeholder="Например: 2 000 000" oninput="bindAmountMask(this)" />
-        <button class="btn-gold" onclick="applyBudgetModal()">Сохранить лимит</button>
+        <div class="muted" style="margin-bottom:8px">${tr('budget_modal_d')}</div>
+        <input type="text" id="budgetInputVal" inputmode="decimal" value="${state.budget ? fmt(state.budget) : ''}" placeholder="${tr('budget_ph')}" oninput="bindAmountMask(this)" />
+        <button class="btn-gold" onclick="applyBudgetModal()">${tr('save_limit_btn')}</button>
       `;
       openModal('toolModal');
     }
@@ -2220,7 +3283,7 @@
       saveData(true);
       closeModals();
       renderAll();
-      showToast('Бюджет обновлён');
+      showToast(tr('t_budget_ok'));
     }
 
     function openNotifications() { openTool('planned'); }
@@ -2230,54 +3293,52 @@
       const title = document.getElementById('toolTitle');
       const body = document.getElementById('toolBody');
       if (name === 'cloud') {
-        title.textContent = '🔑 Облачный кабинет и ключ';
+        title.textContent = tr('cloud_title');
         body.innerHTML = `
           <div class="card">
-            <div class="muted">Твой личный ключ кошелька:</div>
-            <div class="key-box" id="curKeyDisplay">${walletKey || 'Загрузка...'}</div>
-            <button class="btn-gold" onclick="copyWalletKey()">Скопировать ключ</button>
+            <div class="muted">${tr('cloud_your_key')}</div>
+            <div class="key-box" id="curKeyDisplay">${walletKey || tr('loading')}</div>
+            <button class="btn-gold" onclick="copyWalletKey()">${tr('copy_key_btn')}</button>
           </div>
           <div class="card">
-            <strong style="font-size:14px;display:block;margin-bottom:6px">Войти по другому ключу</strong>
-            <div class="muted" style="font-size:12px;margin-bottom:8px">
-              Вставь ключ из Telegram-бота (<b>/key</b>) или со старого телефона, чтобы открыть свой кошелёк здесь.
-            </div>
+            <strong style="font-size:14px;display:block;margin-bottom:6px">${tr('cloud_switch_t')}</strong>
+            <div class="muted" style="font-size:12px;margin-bottom:8px">${tr('cloud_switch_d')}</div>
             <input type="text" id="switchKeyInput" placeholder="GF-XXXX-XXXX" autocapitalize="characters" />
-            <button class="btn-dark" onclick="switchWalletByKey()">Подключить кошелёк</button>
+            <button class="btn-dark" onclick="switchWalletByKey()">${tr('connect_wallet_btn')}</button>
           </div>`;
       } else if (name === 'split') {
-        title.textContent = '🧾 Gold Split — разделить счёт';
+        title.textContent = tr('split_title');
         body.innerHTML = `
-          <input type="text" id="spTotal" inputmode="decimal" placeholder="Общая сумма счёта (UZS)" oninput="bindAmountMask(this);calcSplit()" />
-          <input type="number" id="spPeople" value="2" placeholder="Количество человек" oninput="calcSplit()" />
-          <input type="number" id="spTip" value="0" placeholder="Чаевые / обслуживание (%)" oninput="calcSplit()" />
-          <div class="card" style="text-align:center"><div class="muted">С каждого человека:</div><div class="bal-big" id="spRes" style="margin:6px 0">0 UZS</div></div>`;
+          <input type="text" id="spTotal" inputmode="decimal" placeholder="${tr('split_tot_ph')}" oninput="bindAmountMask(this);calcSplit()" />
+          <input type="number" id="spPeople" value="2" placeholder="${tr('split_ppl_ph')}" oninput="calcSplit()" />
+          <input type="number" id="spTip" value="0" placeholder="${tr('split_tip_ph')}" oninput="calcSplit()" />
+          <div class="card" style="text-align:center"><div class="muted">${tr('split_each')}</div><div class="bal-big" id="spRes" style="margin:6px 0">0 UZS</div></div>`;
       } else if (name === 'zakat') {
-        title.textContent = '🕌 Калькулятор закята (2.5%)';
+        title.textContent = tr('zakat_title');
         body.innerHTML = `
-          <input type="text" id="zkCash" inputmode="decimal" placeholder="Наличные и деньги на картах (UZS)" oninput="bindAmountMask(this);calcZakat()" />
-          <input type="text" id="zkGold" inputmode="decimal" placeholder="Золото, товар и инвестиции (UZS)" oninput="bindAmountMask(this);calcZakat()" />
-          <input type="text" id="zkDebt" inputmode="decimal" placeholder="Ваши срочные долги к вычету (UZS)" oninput="bindAmountMask(this);calcZakat()" />
-          <div class="card"><div class="muted">Нисаб ≈ 85 г золота (~85 000 000 UZS)</div><div class="bal-big" id="zkRes" style="font-size:24px;margin:8px 0 0">Закят: 0 UZS</div></div>`;
+          <input type="text" id="zkCash" inputmode="decimal" placeholder="${tr('zakat_cash_ph')}" oninput="bindAmountMask(this);calcZakat()" />
+          <input type="text" id="zkGold" inputmode="decimal" placeholder="${tr('zakat_gold_ph')}" oninput="bindAmountMask(this);calcZakat()" />
+          <input type="text" id="zkDebt" inputmode="decimal" placeholder="${tr('zakat_debt_ph')}" oninput="bindAmountMask(this);calcZakat()" />
+          <div class="card"><div class="muted">${tr('zakat_nisab')}</div><div class="bal-big" id="zkRes" style="font-size:24px;margin:8px 0 0">${tr('zakat_res', { v: 0 })}</div></div>`;
       } else if (name === 'calendar') {
-        title.textContent = `📅 Календарь — ${MONTHS[selMonth]} ${selYear}`;
+        title.textContent = tr('cal_title', { m: I18N[currentLang].months[selMonth], y: selYear });
         renderCalendarTool(body);
       } else if (name === 'goals') {
-        title.textContent = '🎯 Финансовые цели (Копилки)';
+        title.textContent = tr('goals_modal_t');
         renderGoalsTool(body);
       } else if (name === 'planned') {
-        title.textContent = '🗓️ Планирование платежей';
+        title.textContent = tr('plan_title');
         renderPlannedTool(body);
       } else if (name === 'loyalty') {
-        title.textContent = '💳 Карты лояльности';
+        title.textContent = tr('loy_title');
         renderLoyaltyTool(body);
       } else if (name === 'backup') {
-        title.textContent = '⇅ Резервная копия JSON';
+        title.textContent = tr('bkp_title');
         body.innerHTML = `
-          <p class="muted" style="margin-bottom:10px">Дополнительный локальный архив данных в текстовом виде.</p>
-          <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">Скопировать JSON-архив</button>
-          <textarea id="pasteJsonArea" rows="4" placeholder="Вставь сюда JSON-код для восстановления..." style="width:100%;background:var(--card2);border:1px solid var(--gold-border);color:var(--text);padding:10px;border-radius:12px;margin-bottom:8px"></textarea>
-          <button class="btn-dark" onclick="pasteBackup()">Восстановить из JSON</button>`;
+          <p class="muted" style="margin-bottom:10px">${tr('bkp_desc')}</p>
+          <button class="btn-gold" style="margin-bottom:8px" onclick="copyBackup()">${tr('bkp_copy_btn')}</button>
+          <textarea id="pasteJsonArea" rows="4" placeholder="${tr('bkp_ph')}" style="width:100%;background:var(--card2);border:1px solid var(--gold-border);color:var(--text);padding:10px;border-radius:12px;margin-bottom:8px"></textarea>
+          <button class="btn-dark" onclick="pasteBackup()">${tr('bkp_paste_btn')}</button>`;
       }
       openModal('toolModal');
     }
@@ -2285,12 +3346,12 @@
     function copyWalletKey() {
       if (!walletKey) return;
       if (navigator.clipboard) navigator.clipboard.writeText(walletKey);
-      showToast(`Ключ ${walletKey} скопирован`);
+      showToast(tr('t_key_copied', { k: walletKey }));
     }
 
     async function switchWalletByKey() {
       const k = (document.getElementById('switchKeyInput').value || '').trim().toUpperCase();
-      if (!/^GF-\d{4}-\d{4}$/.test(k)) return showToast('Формат ключа: GF-XXXX-XXXX');
+      if (!/^GF-\d{4}-\d{4}$/.test(k)) return showToast(tr('t_key_fmt'));
       try {
         const res = await fetch(`/api/sync?key=${encodeURIComponent(k)}&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
@@ -2305,12 +3366,12 @@
           document.getElementById('linkBanner').style.display = 'none';
           closeModals();
           renderAll();
-          showToast(`Кошелёк ${walletKey} подключён`);
+          showToast(tr('t_wallet_ok', { k: walletKey }));
         } else {
-          showToast('Кошелёк с таким ключом не найден');
+          showToast(tr('t_wallet_404'));
         }
       } catch (e) {
-        showToast('Ошибка связи с сервером');
+        showToast(tr('t_server_err'));
       }
     }
 
@@ -2324,7 +3385,7 @@
     function calcZakat() {
       const net = parseAmt(document.getElementById('zkCash').value) + parseAmt(document.getElementById('zkGold').value) - parseAmt(document.getElementById('zkDebt').value);
       const zakat = net >= 85000000 ? net * 0.025 : 0;
-      document.getElementById('zkRes').textContent = net >= 85000000 ? `Закят: ${fmt(zakat)} UZS` : 'Ниже порога Нисаба (0 UZS)';
+      document.getElementById('zkRes').textContent = net >= 85000000 ? tr('zakat_res', { v: fmt(zakat) }) : tr('zakat_below');
     }
 
     function renderCalendarTool(body) {
@@ -2336,21 +3397,21 @@
       }
       grid += '</div><div style="margin-top:12px">';
       const dayItems = monthTxs().filter(t => new Date(t.date).getDate() === calDay);
-      if (!dayItems.length) grid += `<div class="empty">За ${calDay} число операций нет</div>`;
+      if (!dayItems.length) grid += `<div class="empty">${tr('cal_empty', { d: calDay })}</div>`;
       dayItems.forEach(t => {
-        grid += `<div class="list-row"><span>${t.ico} ${t.cat} ${t.note?'('+t.note+')':''}</span><strong class="${t.type==='inc'?'inc':'exp'}">${fmt(t.amount)}</strong></div>`;
+        grid += `<div class="list-row"><span>${t.ico} ${trCat(t.cat)} ${t.note?'('+t.note+')':''}</span><strong class="${t.type==='inc'?'inc':'exp'}">${fmt(t.amount)}</strong></div>`;
       });
       grid += '</div>';
       body.innerHTML = grid;
     }
 
-    /* ================= ЦЕЛИ (КОПИЛКИ): РЕДАКТИРОВАНИЕ, ПОПОЛНЕНИЕ И СНЯТИЕ ================= */
+    /* ================= ЦЕЛИ ================= */
     function renderGoalsTool(body) {
-      const accOpts = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.cur})</option>`).join('');
+      const accOpts = state.accounts.map(a => `<option value="${a.id}">${trAccName(a.name)} (${a.cur})</option>`).join('');
       let html = `
-        <input type="text" id="gName" placeholder="Название цели / копилки (например: Новый ноутбук)" />
-        <input type="text" id="gTarget" inputmode="decimal" placeholder="Нужная сумма (например: 8 520 000)" oninput="bindAmountMask(this)" />
-        <button class="btn-gold" onclick="addGoal()">+ Создать цель</button>`;
+        <input type="text" id="gName" placeholder="${tr('goal_name_ph')}" />
+        <input type="text" id="gTarget" inputmode="decimal" placeholder="${tr('goal_target_ph')}" oninput="bindAmountMask(this)" />
+        <button class="btn-gold" onclick="addGoal()">${tr('goal_create_btn')}</button>`;
 
       state.goals.forEach(g => {
         const saved = Number(g.saved) || 0;
@@ -2362,20 +3423,20 @@
             <div class="row-between">
               <strong style="font-size:16px">🎯 ${g.name}</strong>
               <div style="display:flex;gap:6px">
-                <button class="pill-gold" style="padding:4px 10px;font-size:12px" onclick="openGoalEditModal('${g.id}')">✏️ Изменить</button>
+                <button class="pill-gold" style="padding:4px 10px;font-size:12px" onclick="openGoalEditModal('${g.id}')">${tr('goal_edit_btn')}</button>
                 <button class="pill-red" style="padding:4px 9px;font-size:12px" onclick="deleteGoal('${g.id}')">🗑</button>
               </div>
             </div>
             <div class="muted" style="margin-top:5px"><strong class="gold-txt">${fmt(saved)}</strong> / ${fmt(target)} UZS (${pct}%)</div>
-            <div class="muted" style="font-size:11.5px;margin-top:2px">${rem > 0 ? 'Осталось собрать: ' + fmt(rem) + ' UZS' : '✅ Цель достигнута!'}</div>
+            <div class="muted" style="font-size:11.5px;margin-top:2px">${rem > 0 ? tr('goal_rem', { v: fmt(rem) }) : tr('goal_done')}</div>
             <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="goal-topup-row">
-              <input type="text" id="gAdd_${g.id}" inputmode="decimal" placeholder="Сумма (50 000)" oninput="bindAmountMask(this)" />
+              <input type="text" id="gAdd_${g.id}" inputmode="decimal" placeholder="${tr('goal_amt_ph')}" oninput="bindAmountMask(this)" />
               <select id="gAcc_${g.id}">${accOpts}</select>
             </div>
             <div class="goal-btn-row">
-              <button class="btn-gold" style="padding:11px" onclick="topupGoalCustom('${g.id}')">+ Пополнить</button>
-              <button class="btn-dark" style="padding:11px" onclick="withdrawGoalCustom('${g.id}')">− Взять</button>
+              <button class="btn-gold" style="padding:11px" onclick="topupGoalCustom('${g.id}')">${tr('goal_dep_btn')}</button>
+              <button class="btn-dark" style="padding:11px" onclick="withdrawGoalCustom('${g.id}')">${tr('goal_wdr_btn')}</button>
             </div>
           </div>`;
       });
@@ -2385,15 +3446,15 @@
     function openGoalEditModal(id) {
       const g = state.goals.find(x => String(x.id) === String(id));
       if (!g) return;
-      document.getElementById('editTitle').textContent = '✏️ Изменить цель';
+      document.getElementById('editTitle').textContent = tr('goal_edit_title');
       document.getElementById('editBody').innerHTML = `
-        <label class="field-lbl">Название цели</label>
+        <label class="field-lbl">${tr('goal_lbl_name')}</label>
         <input type="text" id="egName" value="${g.name.replace(/"/g, '&quot;')}" />
-        <label class="field-lbl">Накопленная сумма (UZS) — можно увеличить или уменьшить</label>
+        <label class="field-lbl">${tr('goal_lbl_saved')}</label>
         <input type="text" id="egSaved" inputmode="decimal" value="${fmt(Number(g.saved) || 0)}" oninput="bindAmountMask(this)" />
-        <label class="field-lbl">Нужная сумма / Цель (UZS)</label>
+        <label class="field-lbl">${tr('goal_lbl_target')}</label>
         <input type="text" id="egTarget" inputmode="decimal" value="${fmt(Number(g.target) || 0)}" oninput="bindAmountMask(this)" />
-        <button class="btn-gold" onclick="saveGoalEdit('${g.id}')">Сохранить изменения</button>
+        <button class="btn-gold" onclick="saveGoalEdit('${g.id}')">${tr('save_changes_btn')}</button>
       `;
       openModal('editModal');
     }
@@ -2404,9 +3465,9 @@
       const name = document.getElementById('egName').value.trim();
       const saved = parseAmt(document.getElementById('egSaved').value);
       const target = parseAmt(document.getElementById('egTarget').value);
-      if (!name) return showToast('Укажи название цели');
-      if (!target || target <= 0) return showToast('Нужная сумма должна быть больше 0');
-      if (saved < 0) return showToast('Накопленная сумма не может быть меньше 0');
+      if (!name) return showToast(tr('t_enter_name'));
+      if (!target || target <= 0) return showToast(tr('t_bad_amt'));
+      if (saved < 0) return showToast(tr('t_neg_amt'));
 
       g.name = name;
       g.saved = saved;
@@ -2418,29 +3479,29 @@
       if (document.getElementById('toolModal').classList.contains('open')) {
         renderGoalsTool(document.getElementById('toolBody'));
       }
-      showToast(`Цель «${name}» обновлена`);
+      showToast(tr('t_goal_updated', { g: name }));
     }
 
     function addGoal() {
       const name = document.getElementById('gName').value.trim();
       const target = parseAmt(document.getElementById('gTarget').value);
-      if (!name || !target || target <= 0) return showToast('Укажи название и нужную сумму');
+      if (!name || !target || target <= 0) return showToast(tr('t_enter_name_amt'));
       state.goals.push({ id: Date.now(), name, target, saved: 0 });
       saveData(true); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
-      showToast(`Цель «${name}» создана`);
+      showToast(tr('t_goal_created', { g: name }));
     }
 
     function deleteGoal(id) {
       state.goals = state.goals.filter(g => String(g.id) !== String(id));
       saveData(true); renderAll(); renderGoalsTool(document.getElementById('toolBody'));
-      showToast('Цель удалена');
+      showToast(tr('t_goal_deleted'));
     }
 
     function topupGoalCustom(id) {
       const g = state.goals.find(x => String(x.id) === String(id));
       if (!g) return;
       const amt = parseAmt(document.getElementById(`gAdd_${id}`)?.value);
-      if (!amt || amt <= 0) return showToast('Введи сумму пополнения');
+      if (!amt || amt <= 0) return showToast(tr('t_bad_amt'));
       const accId = document.getElementById(`gAcc_${id}`)?.value || state.accounts[0]?.id;
       const acc = state.accounts.find(a => a.id === accId);
       const addUzs = toUZS(amt, acc ? acc.cur : 'UZS');
@@ -2460,25 +3521,25 @@
         subcat: g.name,
         goalId: g.id,
         goalOp: 'deposit',
-        note: `Цель: ${g.name}`,
+        note: g.name,
         date: nowLocal.toISOString().slice(0, 16)
       });
 
       saveData(true);
       renderAll();
       renderGoalsTool(document.getElementById('toolBody'));
-      showToast(`+${fmt(amt)} ${acc ? acc.cur : 'UZS'} в цель «${g.name}»`);
+      showToast(tr('t_goal_added', { g: g.name }));
     }
 
     function withdrawGoalCustom(id) {
       const g = state.goals.find(x => String(x.id) === String(id));
       if (!g) return;
       const amt = parseAmt(document.getElementById(`gAdd_${id}`)?.value);
-      if (!amt || amt <= 0) return showToast('Введи сумму, которую берёшь из цели');
+      if (!amt || amt <= 0) return showToast(tr('t_bad_amt'));
       const accId = document.getElementById(`gAcc_${id}`)?.value || state.accounts[0]?.id;
       const acc = state.accounts.find(a => a.id === accId);
       const subUzs = toUZS(amt, acc ? acc.cur : 'UZS');
-      if (subUzs > (Number(g.saved) || 0)) return showToast('В копилке меньше этой суммы');
+      if (subUzs > (Number(g.saved) || 0)) return showToast(tr('t_goal_less'));
 
       g.saved = Math.max(0, (Number(g.saved) || 0) - subUzs);
       const nowLocal = new Date();
@@ -2495,18 +3556,18 @@
         subcat: g.name,
         goalId: g.id,
         goalOp: 'withdraw',
-        note: `Взято из цели: ${g.name}`,
+        note: g.name,
         date: nowLocal.toISOString().slice(0, 16)
       });
 
       saveData(true);
       renderAll();
       renderGoalsTool(document.getElementById('toolBody'));
-      showToast(`Взято ${fmt(amt)} ${acc ? acc.cur : 'UZS'} из цели «${g.name}»`);
+      showToast(tr('t_goal_withdrawn', { v: fmt(amt), c: acc ? acc.cur : 'UZS', g: g.name }));
     }
 
     function renderPlannedTool(body) {
-      let html = `<input type="text" id="pName" placeholder="Платеж (например: Контракт, Интернет, Аренда)" /><div class="date-grid"><input type="text" id="pAmt" inputmode="decimal" placeholder="Сумма UZS" oninput="bindAmountMask(this)" /><input type="date" id="pDate" /></div><button class="btn-gold" onclick="addPlanned()">Добавить в график</button>`;
+      let html = `<input type="text" id="pName" placeholder="${tr('plan_ph')}" /><div class="date-grid"><input type="text" id="pAmt" inputmode="decimal" placeholder="${tr('plan_amt_ph')}" oninput="bindAmountMask(this)" /><input type="date" id="pDate" /></div><button class="btn-gold" onclick="addPlanned()">${tr('plan_btn')}</button>`;
       state.planned.forEach(p => {
         html += `<div class="list-row"><div><strong>${p.name}</strong><div class="muted">${p.date || ''}</div></div><div><strong class="gold-txt">${fmt(p.amount)}</strong> <span onclick="delPlanned(${p.id})" style="color:var(--red);margin-left:8px;padding:4px">✕</span></div></div>`;
       });
@@ -2519,7 +3580,7 @@
       if (!name || !amount) return;
       state.planned.push({ id: Date.now(), name, amount, date: document.getElementById('pDate').value });
       saveData(true); renderAll(); renderPlannedTool(document.getElementById('toolBody'));
-      showToast('Платёж запланирован');
+      showToast(tr('t_plan_ok'));
     }
 
     function delPlanned(id) {
@@ -2528,7 +3589,7 @@
     }
 
     function renderLoyaltyTool(body) {
-      let html = `<input type="text" id="lShop" placeholder="Магазин (Korzinka, Makro, Havas...)" /><input type="text" id="lCode" placeholder="Номер бонусной карты" /><button class="btn-gold" onclick="addLoyalty()">Сохранить карту</button>`;
+      let html = `<input type="text" id="lShop" placeholder="${tr('loy_shop_ph')}" /><input type="text" id="lCode" placeholder="${tr('loy_code_ph')}" /><button class="btn-gold" onclick="addLoyalty()">${tr('loy_btn')}</button>`;
       state.loyalty.forEach(l => {
         html += `<div class="list-row"><div><strong>${l.shop}</strong><div class="gold-txt" style="font-size:15px;letter-spacing:1px">${l.code}</div></div><span onclick="delLoyalty(${l.id})" style="color:var(--red);padding:4px">✕</span></div>`;
       });
@@ -2541,7 +3602,7 @@
       if (!shop || !code) return;
       state.loyalty.push({ id: Date.now(), shop, code });
       saveData(true); renderLoyaltyTool(document.getElementById('toolBody'));
-      showToast('Карта сохранена');
+      showToast(tr('t_loy_ok'));
     }
 
     function delLoyalty(id) {
@@ -2554,12 +3615,12 @@
       if (navigator.clipboard) navigator.clipboard.writeText(raw);
       const area = document.getElementById('pasteJsonArea');
       if (area) area.value = raw;
-      showToast('JSON-архив скопирован');
+      showToast(tr('t_bkp_copied'));
     }
 
     function pasteBackup() {
       const raw = (document.getElementById('pasteJsonArea')?.value || '').trim();
-      if (!raw) return showToast('Вставь JSON-код в поле выше');
+      if (!raw) return showToast(tr('t_bkp_bad'));
       try {
         const obj = JSON.parse(raw);
         if (obj.accounts && obj.txs) {
@@ -2568,10 +3629,10 @@
           saveData(true);
           closeModals();
           renderAll();
-          showToast('Данные восстановлены');
+          showToast(tr('t_bkp_restored'));
         }
       } catch (e) {
-        showToast('Неверный формат JSON');
+        showToast(tr('t_bkp_bad'));
       }
     }
 
