@@ -465,7 +465,6 @@
     <span id="toastText">Готово</span>
     <button class="pill-gold" id="toastUndoBtn" style="display:none;padding:5px 10px" data-i18n="undo">↩️ Отменить</button>
   </div>
-
   <!-- MODAL: ВЫБОР ЯЗЫКА -->
   <div class="modal top-modal" id="langModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
@@ -664,7 +663,6 @@
       <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.6</div>
     </div>
   </div>
-
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -1511,7 +1509,6 @@
         t_lang_changed: 'Language: English'
       }
     };
-
     const CAT_TR = {
       'Еда': { uz: 'Ovqat', en: 'Food' },
       'Транспорт': { uz: 'Transport', en: 'Transport' },
@@ -1772,7 +1769,6 @@
     let lastLocalMutation = 0;
     let saveLock = false;
     let toastTimer = null;
-
     function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
     function fmtCompact(n) {
       const a = Math.abs(n);
@@ -2296,7 +2292,6 @@
           ${circles}
         </svg>${legend}`;
     }
-
     function openTxForm(type) {
       closeModals();
       fillAccSelects();
@@ -2819,19 +2814,19 @@
           <button id="edTabIn" class="${editDebtDir === 'in' ? 'active' : ''}" onclick="setEditDebtDir('in')">${tr('borrowed_tag')}</button>
         </div>
         <label class="field-lbl">${tr('debt_lbl_name')}</label>
-        <input type="text" id="edPerson" value="${d.person.replace(/"/g, '&quot;')}" maxlength="32" />
+        <input type="text" id="edPerson" value="${d.person.replace(/"/g, '"')}" maxlength="32" />
         <label class="field-lbl">${tr('debt_lbl_amt')}</label>
         <input type="text" id="edAmt" inputmode="decimal" value="${fmt(d.amount)}" oninput="bindAmountMask(this)" />
         <label class="field-lbl">${tr('debt_lbl_acc')}</label>
         <select id="edAcc">${accOpts}</select>
         <label class="field-lbl">${tr('debt_lbl_phone')}</label>
-        <input type="tel" id="edPhone" value="${(d.phone || '').replace(/"/g, '&quot;')}" placeholder="+998..." />
+        <input type="tel" id="edPhone" value="${(d.phone || '').replace(/"/g, '"')}" placeholder="+998..." />
         <div class="date-grid">
           <div class="date-col"><span class="muted" style="font-size:11px">${tr('date_from')}</span><input type="date" id="edFrom" value="${d.from || ''}" /></div>
           <div class="date-col"><span class="muted" style="font-size:11px">${tr('date_to')}</span><input type="date" id="edTo" value="${d.to || ''}" /></div>
         </div>
         <label class="field-lbl">${tr('debt_lbl_desc')}</label>
-        <input type="text" id="edNote" value="${(d.note || '').replace(/"/g, '&quot;')}" placeholder="${tr('desc_ph')}" />
+        <input type="text" id="edNote" value="${(d.note || '').replace(/"/g, '"')}" placeholder="${tr('desc_ph')}" />
         <button class="btn-gold" onclick="saveDebtEdit('${d.id}')">${tr('save_changes_btn')}</button>
       `;
       openModal('editModal');
@@ -2901,7 +2896,6 @@
         showToast(tr('t_tx_restored'));
       });
     }
-
     /* ================= СТАТИСТИКА И ДИАГНОСТИКА ================= */
     function formatShortDate(dateStr) {
       const d = new Date(dateStr);
@@ -3449,7 +3443,7 @@
       document.getElementById('editTitle').textContent = tr('goal_edit_title');
       document.getElementById('editBody').innerHTML = `
         <label class="field-lbl">${tr('goal_lbl_name')}</label>
-        <input type="text" id="egName" value="${g.name.replace(/"/g, '&quot;')}" />
+        <input type="text" id="egName" value="${g.name.replace(/"/g, '"')}" />
         <label class="field-lbl">${tr('goal_lbl_saved')}</label>
         <input type="text" id="egSaved" inputmode="decimal" value="${fmt(Number(g.saved) || 0)}" oninput="bindAmountMask(this)" />
         <label class="field-lbl">${tr('goal_lbl_target')}</label>
