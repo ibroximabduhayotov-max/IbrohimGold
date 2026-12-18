@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+import html
 import base64
 import random
 import struct
@@ -52,6 +53,8 @@ _ICON_CACHE: bytes | None = None
 _RATES_CACHE: dict | None = None
 
 
+# ── Redis ─────────────────────────────────────────────────────────────────────
+
 def _redis_cmd_sync(cmd: list):
     if not REDIS_URL or not REDIS_TOKEN:
         return None
@@ -73,9 +76,18 @@ async def redis_get(key: str):
     return await asyncio.to_thread(_redis_cmd_sync, ["GET", key])
 
 
-async def redis_set(key: str, value: str):
-    return await asyncio.to_thread(_redis_cmd_sync, ["SET", key, value])
+async def redis_set(key: str, value: str, ex: int | None = None):
+    cmd = ["SET", key, value]
+    if ex:
+        cmd.extend(["EX", str(int(ex))])
+    return await asyncio.to_thread(_redis_cmd_sync, cmd)
 
+
+async def redis_del(key: str):
+    return await asyncio.to_thread(_redis_cmd_sync, ["DEL", key])
+
+
+# ── Wallet State ──────────────────────────────────────────────────────────────
 
 def default_wallet_state(wallet_key: str) -> dict:
     return {
@@ -133,15 +145,11 @@ async def load_wallet(wallet_key: str) -> dict:
         try:
             data = json.loads(raw)
             data["walletKey"] = wallet_key
-            data.setdefault("accounts", default_wallet_state(wallet_key)["accounts"])
+            data.setdefault("deletedIds", [])
             data.setdefault("txs", [])
             data.setdefault("debts", [])
-            data.setdefault("deletedIds", [])
             data.setdefault("goals", [])
-            data.setdefault("planned", [])
-            data.setdefault("loyalty", [])
-            data.setdefault("budget", 0)
-            data.setdefault("rates", {"UZS": 1, "USD": 12138.78, "RUB": 146.66, "EUR": 13146.00})
+            data.setdefault("accounts", default_wallet_state(wallet_key)["accounts"])
             return data
         except Exception:
             pass
@@ -180,61 +188,699 @@ async def save_wallet(wallet_key: str, data: dict, existing: dict | None = None)
     return data
 
 
-def get_gold_icon_png() -> bytes:
-    global _ICON_CACHE
-    if _ICON_CACHE is not None:
-        return _ICON_CACHE
-    w = h = 180
-    cx = cy = w / 2
-    raw = bytearray()
-    for y in range(h):
-        raw.append(0)
-        for x in range(w):
-            dx, dy = x - cx, y - cy
-            d2 = dx * dx + dy * dy
-            diamond = abs(dx) + abs(dy)
-            if (50 * 50 <= d2 <= 64 * 64) or (12 <= diamond <= 28):
-                raw.extend((245, 200, 76, 255))
-            else:
-                raw.extend((9, 9, 11, 255))
+# ── Helpers ───────────────────────────────────────────────────────────────────
 
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack("!I", len(data))
-            + tag
-            + data
-            + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+def h(val: object) -> str:
+    return html.escape(str(val or ""), quote=False)
+
+
+def fmt_num(n: float) -> str:
+    return f"{round(float(n or 0)):,}".replace(",", " ")
+
+
+def now_tashkent_str() -> str:
+    return datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M")
+
+
+def normalize_text(text: str) -> str:
+    return re.sub(r"[‘’ʻʼ`´]", "'", text.strip())
+
+
+def _next_id(wallet: dict, offset: int = 0) -> int:
+    used = {str(t.get("id")) for t in wallet.get("txs", [])}
+    used.update(str(d.get("id")) for d in wallet.get("debts", []))
+    for d in wallet.get("debts", []):
+        for ev in d.get("history", []) or []:
+            used.add(str(ev.get("id")))
+    cand = int(time.time() * 1000) + offset
+    while str(cand) in used:
+        cand += 1
+    return cand
+
+
+def _parse_amount(num_raw: str, mult_raw: str = "") -> float:
+    s = num_raw.replace(" ", "")
+    if "," in s and "." in s:
+        if s.rfind(".") > s.rfind(","):
+            s = s.replace(",", "")
+        else:
+            s = s.replace(".", "").replace(",", ".")
+    elif re.match(r"^\d{1,3}([.,]\d{3})+$", s):
+        s = re.sub(r"[.,]", "", s)
+    else:
+        s = s.replace(",", ".")
+    val = float(s)
+    m = (mult_raw or "").lower().strip()
+    if m:
+        if re.match(r"^(млн|mln|миллион|million|лям)", m):
+            val *= 1_000_000.0
+        else:
+            val *= 1_000.0
+    return val
+
+
+def _extract_amount_and_currency(
+    raw_text: str,
+) -> tuple[float | None, str | None, bool, tuple[int, int]]:
+    amt_field = re.search(
+        r"(?:Сумма|Summa|Miqdor)\s*:\s*(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)",
+        raw_text,
+        re.IGNORECASE,
+    )
+    low = raw_text.lower()
+    is_bank_notif = bool(
+        re.search(
+            r"\b(?:spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|uzcard|humo|visauzum|card|karta|карта|balans|ostatok|остаток|доступно|qoldiq|miqdor|summa|сумма)\b",
+            low,
         )
-
-    ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-    _ICON_CACHE = (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", ihdr)
-        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-        + chunk(b"IEND", b"")
+        and (":" in raw_text or "*" in raw_text)
     )
-    return _ICON_CACHE
+
+    if amt_field:
+        num_val = _parse_amount(amt_field.group(1))
+        span = amt_field.span()
+    else:
+        no_bal = re.sub(
+            r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?\s*\d[\d\s.,]*",
+            " ",
+            raw_text,
+            flags=re.IGNORECASE,
+        )
+        sanitized = re.sub(r"\*{1,4}\d{4}", " ", no_bal)
+        sanitized = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", sanitized)
+        sanitized = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", sanitized)
+        m = re.search(
+            r"(?<!\d)(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*"
+            r"(млн\.?|mln\.?|миллион\w*|million\w*|лям\w*|к|k|тыс\.?|тысяч[иа]?|тыщ\w*|ming|минг)?(?=$|\s|[^\w])",
+            sanitized,
+            re.IGNORECASE,
+        )
+        if not m:
+            num_val = None
+            span = (0, 0)
+        else:
+            num_val = _parse_amount(m.group(1), m.group(2) or "")
+            span = (0, 0)
+
+    if num_val is not None and num_val <= 0:
+        num_val = None
+
+    explicit_cur = None
+    if re.search(r"\$|\b(?:usd|доллар\w*|бакс\w*|dollar\w*)\b", low):
+        explicit_cur = "USD"
+    elif re.search(r"€|\b(?:eur|евро|euro)\b", low):
+        explicit_cur = "EUR"
+    elif re.search(r"₽|\b(?:rub|рубл\w*|ruble\w*)\b", low):
+        explicit_cur = "RUB"
+    elif re.search(r"\b(?:uzs|сум\w*|so'm|som|сўм)\b", low):
+        explicit_cur = "UZS"
+
+    return num_val, explicit_cur, is_bank_notif, span
 
 
-def _fetch_cbu_sync() -> dict:
-    req = urllib.request.Request(
-        "https://cbu.uz/ru/arkhiv-kursov-valyut/json/",
-        headers={"User-Agent": "Mozilla/5.0"},
+def choose_account(
+    accounts: list[dict],
+    cur: str,
+    raw_text: str,
+    is_bank_notif: bool = False,
+) -> dict:
+    low = raw_text.lower()
+    card_match = re.search(r"\*{1,4}(\d{4})", raw_text)
+    card_last4 = card_match.group(1) if card_match else ""
+
+    want_card = is_bank_notif or bool(
+        re.search(
+            r"\b(?:карт\w*|на карт\w*|с карт\w*|uzcard|humo|visa|mastercard|безнал\w*|терминал\w*|karta|kartaga|kartadan|card|uzum\s*bank|hamkor\w*|tbc)\b",
+            low,
+        )
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:
-        items = json.loads(resp.read().decode("utf-8"))
-    rates = {"UZS": 1.0}
-    meta = {}
-    for item in items:
-        ccy = item.get("Ccy")
-        if ccy in ("USD", "EUR", "RUB"):
-            rates[ccy] = float(item.get("Rate", 0))
-            meta[ccy] = {
-                "diff": str(item.get("Diff", "0")),
-                "date": str(item.get("Date", "")),
-            }
-    return {"ok": True, "rates": rates, "meta": meta}
+    want_cash = bool(
+        re.search(r"\b(?:налич\w*|кеш|кэш|нал|naqd|нақд|cash)\b", low)
+    ) and not is_bank_notif
 
+    if card_last4:
+        for a in accounts:
+            if card_last4 in a.get("name", ""):
+                return a
+
+    for a in accounts:
+        aname = a.get("name", "").lower()
+        if a.get("cur") == cur:
+            if want_cash and ("налич" in aname or "naqd" in aname or "cash" in aname):
+                return a
+            if want_card and any(
+                k in aname
+                for k in ("карт", "uzcard", "humo", "visa", "hamkor", "tez", "uzum", "tbc", "card")
+            ):
+                return a
+
+    for a in accounts:
+        if a.get("cur") == cur:
+            return a
+
+    return accounts[0] if accounts else {"id": "a1", "name": "Наличные UZS", "cur": cur}
+
+
+# ── Categories (All Expense & Income Categories; NO Goals) ────────────────────
+
+EXPENSE_CAT_RULES = [
+    (
+        "🤲",
+        "Пожертвования",
+        r"\b(?:пожертвован\w*|закят\w*|закот\w*|закат\w*|zakot|zakat|садака|садақа|sadaqa|эхсон|эҳсон|ehson|exson|фитр|fitr|хайрия|xayriya|hayriya|благотворит\w*|милостын\w*|донат\w*|donat\w*|charity|donation)\b",
+    ),
+    (
+        "📱",
+        "Связь и подписки",
+        r"\b(?:яндекс\s*(?:плюс|подписк\w*|музык\w*|станц\w*)|yandex\s*(?:plus|sub|music)|кинопоиск|kinopoisk|netflix|нетфликс|абонент\w*|подписк\w*|тариф\w*|симк\w*|сим[\s-]*карт\w*|связь|мобил\w*\s*(?:связ\w*|интернет\w*)?|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс|perfectum|вайфай|wi-?fi|интернет\w*|узонлайн|uzonline|sarkor|turon|comnet|youtube\s*prem\w*|ютуб\s*прем\w*|spotify|спотифай|apple\s*music|telegram\s*prem\w*|телеграм\s*прем\w*|тг\s*прем\w*|icloud|chatgpt|gpt|gemini|claude|adguard|vpn|впн|paynet|пайнет|баланс\s*(?:телефон\w*|сим\w*|номер\w*))\b",
+    ),
+    (
+        "🎓",
+        "Учёба",
+        r"\b(?:контракт\w*|kontrakt|контакт\s+(?:за\s+)?уч[её]б\w*|учеб\w*|учёб\w*|o'qish|oqish|ўқиш|универ\w*|институт\w*|академи\w*|репетитор\w*|курс\w*|kurs\w*|книг\w*|kitob\w*|китоб\w*|тетрад\w*|daftar\w*|дафтар\w*|ручк\w*|ruchka|карандаш\w*|qalam|блокнот\w*|канцтовар\w*|распечатк\w*|ксерокс\w*|семинар\w*|tuition|university|course|study|books?)\b",
+    ),
+    (
+        "🇨🇳",
+        "Китай и Карго",
+        r"\b(?:кита[йяею]\w*|xitoy|хитой|china|карго|kargo|cargo|pinduoduo|пиндуодуо|pdd|taobao|таобао|1688|poizon|пойзон|dewu|aliexpress|алиэкспресс|temu|тему|shein|wildberries|wb|ozon|озон|посылк\w*|posilka|tez_?china|доставк\w*\s+(?:вес\w*|кита\w*|карго|товар\w*))\b",
+    ),
+    (
+        "👕",
+        "Одежда",
+        r"\b(?:одежд\w*|обув\w*|куртк\w*|пуховик\w*|пальто|кроссовк\w*|кеды|ботинк\w*|туфл\w*|тапочк\w*|брюк\w*|штан\w*|джинс\w*|рубашк\w*|футболк\w*|поло|худи|свитшот\w*|свитер\w*|кофт\w*|костюм\w*|пиджак\w*|ремен\w*|шапк\w*|кепк\w*|перчатк\w*|шарф\w*|носк\w*|бель[её]|kiyim|кийим|oyoq\s*kiyim|krossovka|shim|ko'ylak|koylak|kurtka|futbolka|jinsi|paypoq|clothes|shoes|jacket|sneakers|shirt|pants|wear)\b",
+    ),
+    (
+        "🚕",
+        "Транспорт",
+        r"\b(?:такси|taxi|яндекс(?:\s*го|\s*такси)?|yandex(?:\s*go|\s*taxi)?|uklon|my\s*taxi|метро|metro|автобус\w*|avtobus\w*|маршрутк\w*|bus|atto|атто|toshshahartrans|бензин\w*|benzin|проезд\w*|транспорт\w*|дорог\w*|yo'l|yol|йўл|парковк\w*|заправк\w*|мойк\w*\s*авто|штраф\w*|метан|пропан|авиабилет\w*|билет\w*|поезд\w*|самол[её]т\w*|fuel|transport)\b",
+    ),
+    (
+        "🍔",
+        "Еда",
+        r"\b(?:еда|еду|обед\w*|ужин\w*|завтрак\w*|перекус\w*|ланч\w*|кофе|kofe|кафе|ресторан\w*|столов\w*|чайхан\w*|choyxona|фастфуд|продукт\w*|базар\w*|bozor|бозор|рынок|хлеб\w*|нон|non|леп[её]шк\w*|напит\w*|вода|воды|сув|suv|кол[ауы]|пепси|pepsi|fanta|сок\w*|чай|шаурм\w*|лаваш|донер\w*|плов\w*|ош|osh|самс\w*|сомс\w*|somsa|лагман\w*|lag'?mon|манты|шашлык\w*|шурп\w*|бургер\w*|пицц\w*|торт\w*|сладост\w*|шоколад\w*|морожен\w*|фрукт\w*|овощ\w*|мяс\w*|куриц\w*|молок\w*|яйц\w*|сыр|масл\w*|рис|сахар\w*|колбас\w*|ovqat|овқат|tushlik|nonushta|ichimlik|korzinka|корзинка|makro|макро|havas|хавас|baraka|барака|safia|сафия|evos|эвос|oqtepa|октепа|bellissimo|kfc|кфс|feed\s*up|les\s*ailes|max\s*way|street\s*77|dodo|food|lunch|dinner|breakfast|coffee|grocery|groceries|cafe|restaurant|burger|pizza|plov|water)\b",
+    ),
+    (
+        "🏠",
+        "Дом",
+        r"\b(?:дом|дома|дому|домом|квартир\w*|аренд\w*|ijara|ижара|квартплат\w*|коммунал\w*|kommunal|свет|электрич\w*|tok|газ|gaz|отоплен\w*|жкх|ремонт\w*|мебел\w*|mebel|посуд\w*|хозтовар\w*|бытов\w*\s*хими\w*|порошок|мыло|шампун\w*|салфетк\w*|уборк\w*|uy|уй|rent|home|house|utilities|furniture|cleaning)\b",
+    ),
+    (
+        "💊",
+        "Здоровье",
+        r"\b(?:аптек\w*|aptek\w*|dorixona|дорихона|лекарств\w*|таблетк\w*|витамин\w*|dori|дори|врач\w*|доктор\w*|shifokor|больниц\w*|клиник\w*|поликлиник\w*|анализ\w*|узи|мрт|стоматолог\w*|зубн\w*|зуб\w*|tish|очки|линз\w*|здоров\w*|salomatlik|массаж|спортзал|зал|фитнес|gym|тренировк\w*|бассейн\w*|pharmacy|medicine|doctor|hospital|dentist|health|clinic)\b",
+    ),
+    (
+        "💳",
+        "Оплата долга",
+        r"\b(?:кредит\w*|рассрочк\w*|насия|nasiya|ипотек\w*|uzum\s*nasiya|alif\s*nasiya|alif\s*shop|погашен\w*\s*кредит\w*)\b",
+    ),
+    (
+        "💸",
+        "Переводы",
+        r"\b(?:p2p|perevod|перевод\w*|o'tkazma|otkazma|ўтказма|переслал\w*|скинул\w*\s+на\s+карт\w*)\b",
+    ),
+    (
+        "🛍",
+        "Покупки",
+        r"\b(?:покупк\w*|магазин\w*|magazin|do'kon|dokon|дўкон|маркет|техник\w*|телефон\w*|айфон|iphone|чехол\w*|зарядк\w*|наушник\w*|ноутбук\w*|компьютер\w*|гаджет\w*|парфюм|духи|косметик\w*|стрижк\w*|парикмах\w*|барбер\w*|sartarosh|подар\w*|sovg'a|sovga|совға|цветы|игрушк\w*|uzum\s*market|узум\s*маркет|yandex\s*market|яндекс\s*маркет|olx|олх|xarid|харид|shopping|shop|store|phone|electronics|barber|haircut|gift)\b",
+    ),
+]
+
+INCOME_CAT_RULES = [
+    ("💸", "Кешбэк", r"\b(?:к[еэ]шб[еэ]к\w*|cashback|keshbek|кешбек)\b"),
+    ("💼", "Зарплата", r"\b(?:зарплат\w*|зп|оклад\w*|получк\w*|oylik|ойлик|ish\s*haqi|маош|salary|wage|paycheck)\b"),
+    ("🤝", "Аванс", r"\b(?:аванс\w*|avans|предоплат\w*)\b"),
+    (
+        "💰",
+        "Продажи",
+        r"\b(?:продаж\w*|продал\w*|выручк\w*|комисси\w*|процент\w*|бонус\w*\s+с\s+продаж\w*|фриланс\w*|freelance|подработк\w*|шабашк\w*|sotdim|sotuv|сотув|сотувдан|клиент\w*\s+оплат\w*|оплатил\w*\s+заказ\w*|sale|sold)\b",
+    ),
+    (
+        "🎁",
+        "Подарок",
+        r"\b(?:подарил\w*|в\s*подарок|получил\w*\s*подарок|подарок\s+от|sovg'a\s*berishdi|gift\s*from|received\s*gift)\b",
+    ),
+    ("↩️", "Возврат", r"\b(?:возврат\w*|вернул\w*\s+за|отмен\w*\s+заказ\w*|refund|qaytarish)\b"),
+]
+
+ALLOWED_EXP_CATS = {cat: ico for ico, cat, _ in EXPENSE_CAT_RULES} | {
+    "Прочее": "🧩",
+    "Одолжил": "📤",
+    "Оплата долга": "💳",
+}
+ALLOWED_INC_CATS = {cat: ico for ico, cat, _ in INCOME_CAT_RULES} | {
+    "Другое": "✨",
+    "Занял": "🤝",
+    "Вернули долг": "↩️",
+}
+
+
+def _detect_subcat(cat: str, low: str) -> str:
+    if cat == "Пожертвования":
+        if re.search(r"закят|закот|закат|zakot|zakat", low):
+            return "Закят (Zakot)"
+        if re.search(r"фитр|fitr", low):
+            return "Фитр-садака (Fitr)"
+        if re.search(r"садака|садақа|sadaqa", low):
+            return "Садака (Sadaqa)"
+        if re.search(r"эхсон|эҳсон|ehson|exson|помощ|yordam", low):
+            return "Помощь / Эхсон (Ehson)"
+        return "Благотворительность"
+    if cat == "Кешбэк":
+        if re.search(r"uzum|узум", low):
+            return "Uzum Bank"
+        if re.search(r"hamkor|хамкор", low):
+            return "Hamkorbank"
+        if re.search(r"tbc|тбс", low):
+            return "TBC Bank"
+        if re.search(r"alif|алиф", low):
+            return "Alif"
+        if re.search(r"payme|пейми|click|клик", low):
+            return "Payme / Click"
+        return ""
+    if cat == "Связь и подписки":
+        if re.search(r"яндекс\s*(?:плюс|подписк\w*|музык\w*|станц\w*)|yandex\s*(?:plus|sub|music)", low):
+            return "Яндекс Плюс"
+        if re.search(r"кинопоиск|kinopoisk", low):
+            return "Кинопоиск"
+        if re.search(r"netflix|нетфликс", low):
+            return "Netflix"
+        if re.search(r"youtube|ютуб|spotify|спотифай|apple\s*music", low):
+            return "YouTube / Музыка"
+        if re.search(r"telegram|телеграм|тг\s*прем|chatgpt|gpt|gemini|claude|icloud|vpn|впн|adguard", low):
+            return "Telegram / AI"
+        if re.search(r"вайфай|wi-?fi|домашн\w*\s*интернет|узонлайн|uzonline|sarkor|turon|comnet", low):
+            return "Интернет / Wi-Fi"
+        if re.search(r"сим|тариф|баланс|мобил|paynet|пайнет|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс|perfectum", low):
+            return "Сим-карта / Тариф"
+        return "Подписка / Тариф"
+    if cat == "Учёба":
+        if re.search(r"контракт|kontrakt|контакт\s+(?:за\s+)?уч[её]б|tuition", low):
+            return "Контракт"
+        if re.search(r"ручк|ruchka|тетрад|daftar|дафтар|карандаш|qalam|блокнот|канцтовар|распечатк|ксерокс", low):
+            return "Тетрадь и ручка"
+        if re.search(r"курс|kurs|книг|kitob|китоб|репетитор", low):
+            return "Курсы и книги"
+    if cat == "Китай и Карго":
+        if re.search(r"карго|kargo|cargo|доставк|вес", low):
+            return "Оплата карго"
+        return "Товар из Китая"
+    if cat == "Оплата долга":
+        if re.search(r"uzum\s*nasiya", low):
+            return "Uzum Nasiya"
+        if re.search(r"alif", low):
+            return "Alif Nasiya"
+        if re.search(r"кредит|ипотек", low):
+            return "Кредит"
+        if re.search(r"рассрочк|насия|nasiya", low):
+            return "Рассрочка"
+    return ""
+
+
+# ── Debt Parsing & Matching ───────────────────────────────────────────────────
+
+_NAME_STOPWORDS = {
+    "в", "у", "на", "за", "по", "от", "из", "со", "до", "ко", "к", "с", "и", "я", "мне", "меня", "себе", "ему", "ей", "им",
+    "долг", "долга", "долги", "долгу", "долгом", "вдолг", "должен", "должна",
+    "взял", "взяла", "занял", "заняла", "одолжил", "одолжила", "дал", "дала",
+    "отдал", "отдала", "вернул", "вернула", "вернули", "погасил", "погасила", "оплатил", "оплатила", "закрыл", "закрыла",
+    "оплата", "выплата", "возврат", "заём", "займ", "кредит", "рассрочка", "полностью", "весь", "всю", "часть", "остаток",
+    "наличными", "наличные", "наличка", "нал", "картой", "карту", "карты", "карте", "безнал", "налич",
+    "сум", "сумов", "сума", "uzs", "usd", "eur", "rub", "доллар", "долларов", "доллара", "бакс", "баксов", "рубл", "рублей", "евро", "so'm", "som", "сўм",
+    "тыс", "тысяч", "тысячи", "тыщ", "млн", "mln", "миллион", "миллиона", "миллионов", "million", "лям", "лямов", "ming", "минг", "k", "к",
+    "qarz", "qarzni", "qarzim", "qarzimni", "oldim", "berdim", "qaytardim", "qaytardi", "qaytdi", "toladim", "to'ladim", "uzdim", "yopdi", "yopdim", "men", "menga",
+    "қарз", "қарзни", "қарзимни", "олдим", "бердим", "қайтардим", "қайтарди", "тўладим", "уздим", "мен", "менга",
+    "borrowed", "lent", "loaned", "loan", "debt", "from", "to", "me", "repaid", "paid", "back", "closed", "full", "all",
+    "uzcard", "humo", "visa", "cash", "card", "сегодня", "вчера", "позавчера", "только", "что", "ещё", "еще", "через", "счет", "счёт", "всчет", "всчёт",
+}
+
+_HONORIFICS = {"ака", "опа", "ука", "aka", "opa", "uka", "брат", "сестра", "дост", "дўст"}
+
+
+def _clean_person_name(fragment: str) -> str:
+    s = re.sub(r"\d[\d\s.,]*", " ", fragment)
+    s = re.sub(r"[\$€₽+\-.,:;!?/\\|()\[\]{}\"']+", " ", s)
+    tokens = []
+    for raw_tok in s.split():
+        low = raw_tok.lower().strip()
+        if not low or low in _NAME_STOPWORDS:
+            continue
+        if len(low) > 4:
+            if low.endswith(("дан", "dan")):
+                raw_tok = raw_tok[:-3]
+                low = raw_tok.lower()
+            elif low.endswith(("га", "ga", "ка", "ka", "қа", "qa", "ни", "ni")) and low not in _HONORIFICS:
+                raw_tok = raw_tok[:-2]
+                low = raw_tok.lower()
+        if low in _NAME_STOPWORDS:
+            continue
+        tokens.append(raw_tok.capitalize() if low not in _HONORIFICS else low)
+    if not tokens:
+        return ""
+    return " ".join(tokens[:3]).strip()
+
+
+def _name_stem(word: str) -> str:
+    w = word.lower().strip()
+    if w in _HONORIFICS or len(w) <= 3:
+        return w
+    for suf in (
+        "ович", "евна", "дан", "dan", "ому", "ему", "ой", "ею", "ую",
+        "га", "ga", "ка", "ka", "қа", "qa", "а", "я", "у", "ю", "е", "и", "ы", "ом", "ем",
+    ):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[:-len(suf)]
+    return w
+
+
+def find_matching_debts(
+    debts: list[dict],
+    target_dir: str,
+    person_hint: str = "",
+    raw_text: str = "",
+    cur: str | None = None,
+    only_open: bool = True,
+) -> list[dict]:
+    pool = [
+        d for d in debts
+        if d.get("dir") == target_dir and (not only_open or not d.get("closed"))
+    ]
+    if not pool:
+        return []
+
+    def _matches(dname: str, candidate: str) -> bool:
+        dn_low = dname.lower().strip()
+        c_low = candidate.lower().strip()
+        if not dn_low or not c_low:
+            return False
+        if dn_low == c_low or dn_low in c_low or c_low in dn_low:
+            return True
+        dn_words = [_name_stem(w) for w in dn_low.split() if w not in _HONORIFICS]
+        c_words = [_name_stem(w) for w in c_low.split() if w not in _HONORIFICS]
+        return bool(dn_words and c_words and dn_words[0] == c_words[0] and len(dn_words[0]) >= 3)
+
+    matches = [d for d in pool if _matches(str(d.get("name", "")), person_hint)] if person_hint else []
+    if not matches and raw_text:
+        low_text = normalize_text(raw_text).lower()
+        text_stems = {_name_stem(w) for w in re.findall(r"[a-zа-яёўқғҳ']+", low_text)}
+        for d in pool:
+            dname = str(d.get("name", "")).strip()
+            if not dname:
+                continue
+            d_main = [w for w in dname.lower().split() if w not in _HONORIFICS]
+            if dname.lower() in low_text or (
+                d_main and len(_name_stem(d_main[0])) >= 3 and _name_stem(d_main[0]) in text_stems
+            ):
+                matches.append(d)
+
+    if cur and matches:
+        cur_matches = [d for d in matches if (d.get("cur") or "UZS") == cur]
+        if cur_matches:
+            matches = cur_matches
+    return matches
+
+
+def detect_debt_intent(raw_text: str, debts: list[dict]) -> dict | None:
+    norm = normalize_text(raw_text)
+    low = norm.lower()
+
+    if (
+        re.search(r"\b(?:кредит\w*|рассрочк\w*|насия|nasiya|ипотек\w*|uzum\s*nasiya|alif\s*nasiya)\b", low)
+        and not re.search(r"\b(?:у|от)\s+[а-яёa-z]", low)
+    ):
+        return None
+
+    if re.search(r"возврат\w*\s+за\b|отмен\w*\s+заказ|refund|магазин\w*\s+вернул|ozon|wildberries|uzum\s*market", low):
+        return None
+
+    close_all = bool(
+        re.search(r"\b(?:полностью|весь|всю|закрыл\w*|закрыли|yopdi|yopdim|uzdim|уздим|full\s*debt|closed)\b", low)
+    )
+
+    m_borrow_ru = re.search(
+        r"(?:занял\w*|взял\w*\s+(?:в\s*долг|долг)|в\s*долг\s+взял\w*|одолжил\w*\s+у|получил\w*\s+(?:в\s*долг|займ|за[её]м)\s+от|займ\s+у|за[её]м\s+у|в\s*долг\s+у|должен(?:\s+стал)?)\s+(?:у\s+|от\s+)?(.+)",
+        low,
+    )
+    m_borrow_uz = re.search(
+        r"([a-zа-яёўқғҳ']+(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:дан|dan))\s+(?:қарз|qarz)\s+(?:олдим|oldim)|"
+        r"(?:қарз|qarz)\s+(?:олдим|oldim)\s+([a-zа-яёўқғҳ']+(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:дан|dan))",
+        low,
+    )
+    m_borrow_en = re.search(r"(?:borrowed|took\s+debt|took\s+loan)\b.*?\bfrom\s+(.+)", low)
+    m_borrow_generic = re.search(
+        r"\b(?:занял\w*|взял\w*\s+в\s*долг|в\s*долг\s+взял\w*|за[её]м|займ|qarz\s+oldim|қарз\s+олдим|borrowed)\b",
+        low,
+    )
+
+    m_repay_owed_before = re.search(
+        r"^(.+?)\s+(?:вернул[аи]?\s+(?:мне\s+)?(?:долг)?|отдал[аи]?\s+(?:мне\s+)?(?:долг)|погасил[аи]?\s+(?:долг|мне)|закрыл[аи]?\s+(?:свой\s+)?долг|qarz(?:imni)?\s+qaytardi|қарз(?:имни)?\s+қайтарди|qarzni\s+yopdi|repaid\s+me|paid\s+(?:me\s+)?back)",
+        low,
+    )
+    m_repay_owed_after = re.search(
+        r"(?:мне\s+вернул[аи]?(?:\s+долг)?|вернули\s+(?:мне\s+)?долг(?:\s+от)?|возврат\s+долга(?:\s+от)?|debt\s+returned(?:\s+from)?|получил\s+возврат\s+долга(?:\s+от)?|([a-zа-яёўқғҳ']+(?:дан|dan))\s+(?:қарз|qarz)\s+(?:қайтди|qaytdi))\s*(.*)",
+        low,
+    )
+
+    m_repay_owe_ru = re.search(
+        r"(?:отдал\w*\s+долг|вернул\w*\s+долг|погасил\w*\s+долг|оплатил\w*\s+долг|оплата\s+долга|выплата\s+долга|закрыл\w*\s+долг|погасил\w*|долг\s+отдал\w*|долг\s+вернул\w*)\s*(.*)",
+        low,
+    )
+    m_repay_owe_name_mid = re.search(
+        r"(?:отдал\w*|вернул\w*|выплатил\w*)\s+([a-zа-яёўқғҳ']+(?:\s+(?:ака|опа|ука|aka|opa|uka))?)\s+(?:долг|часть\s+долга|за\s+долг)",
+        low,
+    )
+    m_repay_owe_uz = re.search(
+        r"([a-zа-яёўқғҳ']+(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:га|ga|ка|ka|қа|qa))\s+(?:қарз\w*|qarz\w*)\s+(?:қайтардим|qaytardim|тўладим|toladim|to'ladim|уздим|uzdim|ёпдим|yopdim)|"
+        r"(?:қарз\w*|qarz\w*)\s+(?:қайтардим|qaytardim|тўладим|toladim|to'ladim|уздим|uzdim|ёпдим|yopdim)\s*([a-zа-яёўқғҳ']*(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:га|ga|ка|ka|қа|qa)?)",
+        low,
+    )
+    m_repay_owe_en = re.search(
+        r"(?:repaid|paid\s+back|paid\s+debt)\s+(?:\d[\d\s.,]*\S*\s+)?(?:to\s+)?(.+)",
+        low,
+    )
+
+    m_lend_ru = re.search(
+        r"(?:дал\w*\s+(?:в\s*долг|долг)|отдал\w*\s+в\s*долг|одолжил\w*(?!\s+у\b)|в\s*долг\s+дал\w*|в\s*долг(?=\s+[a-zа-яёўқғҳ']))\s*(.+)",
+        low,
+    )
+    m_lend_ru_rev = re.search(r"^(.+?)\s+(?:взял\w*\s+у\s+меня\s+в\s*долг|дал\s+в\s*долг)", low)
+    m_lend_uz = re.search(
+        r"([a-zа-яёўқғҳ']+(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:га|ga|ка|ka|қа|qa))\s+(?:қарз|qarz)\s+(?:бердим|berdim)|"
+        r"(?:қарз|qarz)\s+(?:бердим|berdim)\s*([a-zа-яёўқғҳ']*(?:\s+(?:ака|опа|ука|aka|opa|uka))?(?:га|ga|ка|ka|қа|qa)?)",
+        low,
+    )
+    m_lend_en = re.search(r"(?:lent|loaned)\b(?:\s+\d[\d\s.,]*\S*)?\s*(?:to\s+)?(.+)", low)
+
+    if m_borrow_ru or m_borrow_uz or m_borrow_en:
+        action = "borrow"
+        if m_borrow_ru:
+            person_chunk = m_borrow_ru.group(1)
+        elif m_borrow_uz:
+            person_chunk = m_borrow_uz.group(1) or m_borrow_uz.group(2) or ""
+        else:
+            person_chunk = m_borrow_en.group(1)
+    elif m_repay_owed_before and not re.match(
+        r"^(?:я|мне|уже|сегодня|вчера|оплат\w*|вернул\w*|отдал\w*|погасил\w*|закрыл\w*)\b",
+        m_repay_owed_before.group(1).strip(),
+    ):
+        action = "repay_owed"
+        person_chunk = m_repay_owed_before.group(1)
+    elif m_repay_owed_after:
+        action = "repay_owed"
+        person_chunk = m_repay_owed_after.group(1) or m_repay_owed_after.group(2) or ""
+    elif m_repay_owe_name_mid:
+        action = "repay_owe"
+        person_chunk = m_repay_owe_name_mid.group(1)
+    elif m_repay_owe_ru or m_repay_owe_uz or m_repay_owe_en:
+        action = "repay_owe"
+        if m_repay_owe_ru:
+            person_chunk = m_repay_owe_ru.group(1)
+        elif m_repay_owe_uz:
+            person_chunk = m_repay_owe_uz.group(1) or m_repay_owe_uz.group(2) or ""
+        else:
+            person_chunk = m_repay_owe_en.group(1)
+    elif m_lend_ru_rev:
+        action = "lend"
+        person_chunk = m_lend_ru_rev.group(1)
+    elif m_lend_ru or m_lend_uz or m_lend_en:
+        action = "lend"
+        if m_lend_ru:
+            person_chunk = m_lend_ru.group(1)
+        elif m_lend_uz:
+            person_chunk = m_lend_uz.group(1) or m_lend_uz.group(2) or ""
+        else:
+            person_chunk = m_lend_en.group(1)
+    elif m_borrow_generic:
+        action = "borrow"
+        person_chunk = low
+    else:
+        m_plain_ret = re.search(r"^(.+?)\s+(?:вернул[аи]?|отдал[аи]?|qaytardi|қайтарди)\b", low)
+        if m_plain_ret:
+            cand = _clean_person_name(m_plain_ret.group(1))
+            if cand and find_matching_debts(debts, "owed", cand, raw_text):
+                return {"action": "repay_owed", "person": cand, "close_all": close_all}
+        m_plain_give = re.search(r"^(?:я\s+)?(?:отдал\w*|вернул\w*)\s+(.+)", low)
+        if m_plain_give:
+            cand = _clean_person_name(m_plain_give.group(1))
+            if cand and find_matching_debts(debts, "owe", cand, raw_text):
+                return {"action": "repay_owe", "person": cand, "close_all": close_all}
+        if re.search(r"\b(?:долг|qarz|қарз|debt)\b", low):
+            if re.search(r"\b(?:вернул\w*|qaytardi|қайтарди)\b", low):
+                return {"action": "repay_owed", "person": _clean_person_name(low), "close_all": close_all}
+            return {"action": "repay_owe", "person": _clean_person_name(low), "close_all": close_all}
+        return None
+
+    person = _clean_person_name(person_chunk)
+    if not person and debts:
+        target_dir = "owe" if action in ("borrow", "repay_owe") else "owed"
+        matched = find_matching_debts(debts, target_dir, "", raw_text)
+        if len(matched) == 1:
+            person = matched[0].get("name", "")
+    if not person and action in ("borrow", "lend"):
+        person = _clean_person_name(norm)
+
+    return {"action": action, "person": person, "close_all": close_all}
+
+
+# ── Note Cleanup ──────────────────────────────────────────────────────────────
+
+def _clean_note(raw_text: str, amt_span: tuple[int, int] = (0, 0)) -> str:
+    note_txt = re.sub(
+        r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?.*$",
+        "",
+        raw_text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if amt_span != (0, 0):
+        note_txt = note_txt[: amt_span[0]] + " " + note_txt[amt_span[1] :]
+    else:
+        note_txt = re.sub(r"\d[\d\s.,]*", " ", note_txt)
+    note_txt = re.sub(r"\*{1,4}\d{4}", " ", note_txt)
+    note_txt = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", note_txt)
+    note_txt = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", note_txt)
+    note_txt = re.sub(
+        r"\b(?:расход|доход|сум|сумов|сума|so'm|som|сўм|uzs|usd|eur|rub|доллар\w*|бакс\w*|рубл\w*|евро|"
+        r"млн|mln|миллион\w*|million\w*|лям\w*|тыс|тысяч[иа]?|тыщ\w*|ming|минг|k|к|"
+        r"наличными|наличные|наличка|нал|нақд|naqd|картой|на\s+карту|с\s+карты|kartaga|kartadan|"
+        r"spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|"
+        r"chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|miqdor|summa|сумма|"
+        r"uzcard|humo|card|karta|карта|tashkent|uzb|uz|на|за|по|в|из|со|и|у|от|типа|столько|то|суммы|либо|cash)\b",
+        " ",
+        note_txt,
+        flags=re.IGNORECASE,
+    )
+    note_txt = re.sub(r"[\$€₽+\-.,:;!?/\\|]+", " ", note_txt)
+    note_txt = re.sub(r"\s+", " ", note_txt).strip()
+    if note_txt:
+        note_txt = note_txt[0].upper() + note_txt[1:]
+    return note_txt
+
+
+# ── Deterministic Transaction Parser (No Goals!) ─────────────────────────────
+
+def parse_transaction_text(
+    text: str,
+    accounts: list[dict],
+    debts: list[dict] | None = None,
+    allow_debts: bool = True,
+) -> dict | None:
+    raw_text = normalize_text(text)
+    if not raw_text:
+        return None
+
+    num_val, explicit_cur, is_bank_notif, span = _extract_amount_and_currency(raw_text)
+    cur = explicit_cur or "UZS"
+
+    if allow_debts and not is_bank_notif:
+        debt_info = detect_debt_intent(raw_text, debts or [])
+        if debt_info is not None:
+            action = debt_info["action"]
+            close_all = debt_info["close_all"]
+            person = debt_info["person"]
+            if num_val is not None or (close_all and action in ("repay_owe", "repay_owed")):
+                chosen_acc = choose_account(accounts, cur, raw_text, False)
+                return {
+                    "kind": "debt",
+                    "action": action,
+                    "person": person,
+                    "amount": num_val,
+                    "explicit_cur": explicit_cur,
+                    "cur": cur,
+                    "close_all": close_all,
+                    "accId": chosen_acc["id"],
+                    "accName": chosen_acc["name"],
+                    "accCur": chosen_acc["cur"],
+                    "note": _clean_note(raw_text, span),
+                    "date": now_tashkent_str(),
+                }
+
+    if num_val is None:
+        return None
+
+    low = raw_text.lower()
+
+    is_gift_inc = bool(
+        re.search(r"\b(?:подарил\w*|в\s*подарок|получил\w*\s*подарок|подарок\s+от|sovg'a\s*berishdi|gift\s*from)\b", low)
+    )
+    is_inc = raw_text.startswith("+") or is_gift_inc or bool(
+        re.search(
+            r"\b(?:доход|зарплат\w*|зп|оклад\w*|аванс\w*|пришл\w*|поступлен\w*|возврат\w*|продал\w*|продаж\w*|"
+            r"заработал\w*|получил\w*|к[еэ]шб[еэ]к\w*|cashback|keshbek|popolnenie|пополнение|"
+            r"zachislenie|зачисление|kirimi|kirim|oylik|ойлик|маош|выручк\w*|фриланс\w*|freelance|"
+            r"подработк\w*|шабашк\w*|sotdim|sotuv|сотув|refund|salary|income|received|tushum|pul\s+keldi|pul\s+tushdi)\b",
+            low,
+        )
+    )
+    if raw_text.startswith("-"):
+        is_inc = False
+    elif re.search(r"\b(?:купил\w*|потратил\w*|оплатил\w*)\s+подар", low):
+        is_inc = False
+
+    tx_type = "inc" if is_inc else "exp"
+    chosen_acc = choose_account(accounts, cur, raw_text, is_bank_notif)
+
+    if tx_type == "exp":
+        ico, cat = "🧩", "Прочее"
+        for r_ico, r_cat, pattern in EXPENSE_CAT_RULES:
+            if re.search(pattern, low):
+                ico, cat = r_ico, r_cat
+                break
+    else:
+        ico, cat = "✨", "Другое"
+        for r_ico, r_cat, pattern in INCOME_CAT_RULES:
+            if re.search(pattern, low):
+                ico, cat = r_ico, r_cat
+                break
+
+    subcat = _detect_subcat(cat, low)
+    note_txt = _clean_note(raw_text, span)
+
+    if subcat:
+        if note_txt and subcat.lower() not in note_txt.lower():
+            final_note = f"{subcat} • {note_txt}"
+        else:
+            final_note = note_txt or subcat
+    else:
+        final_note = note_txt
+
+    return {
+        "kind": "tx",
+        "id": int(time.time() * 1000),
+        "type": tx_type,
+        "amount": num_val,
+        "accId": chosen_acc["id"],
+        "accName": chosen_acc["name"],
+        "accCur": chosen_acc["cur"],
+        "toAccId": "",
+        "ico": ico,
+        "cat": cat,
+        "subcat": subcat,
+        "note": final_note,
+        "date": now_tashkent_str(),
+    }
+
+
+# ── Gemini AI Helpers (Voice + Smart Fallback Parser) ─────────────────────────
 
 def transcribe_voice_gemini(audio_bytes: bytes) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -273,502 +919,421 @@ def transcribe_voice_gemini(audio_bytes: bytes) -> str:
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
-def fmt_num(n: float) -> str:
-    val = round(float(n or 0), 2)
-    if abs(val - round(val)) < 1e-9:
-        return f"{int(round(val)):,}".replace(",", " ")
-    int_p, dec_p = f"{val:.2f}".split(".")
-    return f"{int(int_p):,}".replace(",", " ") + "." + dec_p
-
-
-def md_escape(text: str) -> str:
-    return re.sub(r"([_*`\[\]])", r"\\\1", str(text or ""))
-
-
-def _parse_amount(num_raw: str, mult_raw: str = "") -> float:
-    s = num_raw.replace(" ", "")
-    if "," in s and "." in s:
-        if s.rfind(".") > s.rfind(","):
-            s = s.replace(",", "")
-        else:
-            s = s.replace(".", "").replace(",", ".")
-    elif re.match(r"^\d{1,3}([.,]\d{3})+$", s):
-        s = re.sub(r"[.,]", "", s)
-    else:
-        s = s.replace(",", ".")
-    val = float(s)
-    m = (mult_raw or "").lower().strip()
-    if m.startswith(("млн", "миллион", "mln")):
-        val *= 1_000_000.0
-    elif m:
-        val *= 1_000.0
-    return val
-
-
-def _extract_amount_and_span(raw_text: str) -> tuple[float | None, tuple[int, int] | None, bool]:
-    amt_field = re.search(
-        r"(?:Сумма|Summa|Miqdor)\s*:\s*(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)",
-        raw_text,
-        re.IGNORECASE,
-    )
-    if amt_field:
-        return _parse_amount(amt_field.group(1)), amt_field.span(), True
-
-    no_bal = re.sub(
-        r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?\s*\d[\d\s.,]*",
-        " ",
-        raw_text,
-        flags=re.IGNORECASE,
-    )
-    sanitized = re.sub(r"\*{1,4}\d{4}", " ", no_bal)
-    sanitized = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", sanitized)
-    sanitized = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", sanitized)
-    m = re.search(
-        r"(?<!\d)(\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(млн\.?|миллион[а-я]*|mln|к|k|тыс\.?|тысяч[иа]?)?(?=$|\s|[^\w\d]|сум|uzs|usd|eur|rub)",
-        sanitized,
-        re.IGNORECASE,
-    )
-    if not m:
-        return None, None, False
-    val = _parse_amount(m.group(1), (m.group(2) or "").lower())
-    return (val if val > 0 else None), (0, 0), False
-
-
-def _pick_account_and_currency(raw_text: str, low: str, accounts: list[dict], is_bank_notif: bool = False):
-    card_match = re.search(r"\*{1,4}(\d{4})", raw_text)
-    card_last4 = card_match.group(1) if card_match else ""
-
-    if re.search(r"\$|usd|доллар|бакс", low):
-        cur = "USD"
-    elif re.search(r"€|eur|евро", low):
-        cur = "EUR"
-    elif re.search(r"₽|rub|рубл", low):
-        cur = "RUB"
-    else:
-        cur = "UZS"
-
-    want_card = is_bank_notif or bool(
-        re.search(r"\b(карт\w*|uzcard|humo|visa|mastercard|безнал\w*|терминал\w*)\b", low)
-    )
-    want_cash = bool(re.search(r"\b(налич\w*|кеш|кэш|нал)\b", low)) and not is_bank_notif
-
-    chosen_acc = None
-    if card_last4:
-        for a in accounts:
-            if card_last4 in a.get("name", ""):
-                chosen_acc = a
-                break
-    if not chosen_acc:
-        for a in accounts:
-            aname = a.get("name", "").lower()
-            if a.get("cur") == cur:
-                if want_cash and "налич" in aname:
-                    chosen_acc = a
-                    break
-                if want_card and any(k in aname for k in ("карт", "uzcard", "humo", "visa", "hamkor", "tez", "uzum")):
-                    chosen_acc = a
-                    break
-    if not chosen_acc:
-        for a in accounts:
-            if a.get("cur") == cur:
-                chosen_acc = a
-                break
-    if not chosen_acc and accounts:
-        chosen_acc = accounts[0]
-    return chosen_acc, cur
-
-
-def _detect_subcat(cat: str, low: str) -> str:
-    if cat == "Пожертвования":
-        if re.search(r"закят|закот|закат|zakot", low):
-            return "Закят (Zakot)"
-        if re.search(r"фитр|fitr", low):
-            return "Фитр-садака (Fitr)"
-        if re.search(r"садака|садақа|sadaqa", low):
-            return "Садака (Sadaqa)"
-        if re.search(r"эхсон|эҳсон|ehson|помощ", low):
-            return "Помощь / Эхсон (Ehson)"
-        return "Благотворительность"
-    if cat == "Кешбэк":
-        if re.search(r"uzum|узум", low):
-            return "Uzum Bank"
-        if re.search(r"hamkor|хамкор", low):
-            return "Hamkorbank"
-        if re.search(r"tbc|тбс", low):
-            return "TBC Bank"
-        if re.search(r"payme|пейми|click|клик", low):
-            return "Payme / Click"
-        return ""
-    if cat == "Связь и подписки":
-        if re.search(r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)", low):
-            return "Яндекс Плюс"
-        if re.search(r"кинопоиск|kinopoisk", low):
-            return "Кинопоиск"
-        if re.search(r"netflix|нетфликс", low):
-            return "Netflix"
-        if re.search(r"youtube|ютуб|spotify|спотифай|apple\s*music", low):
-            return "YouTube / Музыка"
-        if re.search(r"telegram|телеграм|chatgpt|gpt|gemini|icloud", low):
-            return "Telegram / AI"
-        if re.search(r"вайфай|wi-?fi|домашн\w*\s*интернет|узонлайн|uzonline|sarkor|turon", low):
-            return "Интернет / Wi-Fi"
-        if re.search(r"сим|тариф|баланс|мобил|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс", low):
-            return "Сим-карта / Тариф"
-        return "Подписка / Тариф"
-    if cat == "Учёба":
-        if re.search(r"контракт|контакт\s+(?:за\s+)?уч[её]б", low):
-            return "Контракт"
-        if re.search(r"ручк|тетрад|карандаш|блокнот|канцтовар|распечатк", low):
-            return "Тетрадь и ручка"
-    if cat == "Китай и Карго":
-        if re.search(r"карго|cargo|доставк|вес", low):
-            return "Оплата карго"
-        return "Товар из Китая"
-    return ""
-
-
-def _match_active_debt(debts: list[dict], expected_dir: str, low_text: str) -> tuple[dict | None, list[dict]]:
-    candidates = [d for d in debts if not d.get("closed") and d.get("dir") == expected_dir]
-    if not candidates:
-        return None, []
-
-    tokens = re.findall(r"[а-яёa-zўқғҳ']+", low_text)
-    best = None
-    best_score = 0
-    for d in candidates:
-        pname = str(d.get("person") or "").strip().lower()
-        if not pname:
-            continue
-        score = 0
-        if re.search(rf"(?<!\w){re.escape(pname)}(?!\w)", low_text):
-            score = 3
-        elif pname in low_text and len(pname) >= 3:
-            score = 2
-        else:
-            stem = pname[:-1] if len(pname) >= 4 else pname
-            if len(stem) >= 3:
-                for tok in tokens:
-                    if tok.startswith(stem) or (len(tok) >= 3 and pname.startswith(tok)):
-                        score = 1
-                        break
-        if score > best_score:
-            best_score = score
-            best = d
-
-    if best and best_score > 0:
-        return best, candidates
-    if len(candidates) == 1:
-        return candidates[0], candidates
-    return None, candidates
-
-
-def _clean_debt_person_and_note(raw_text: str, is_uz: bool = False) -> tuple[str, str]:
-    s = re.sub(r"\*{1,4}\d{4}", " ", raw_text)
-    s = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", s)
-    s = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", s)
-    s = re.sub(
-        r"\d[\d\s.,]*(?:млн\.?|миллион[а-я]*|mln|к|k|тыс\.?|тысяч[иа]?)?",
-        " ",
-        s,
-        flags=re.IGNORECASE,
-    )
-    s = re.sub(
-        r"\b(на\s+карту|с\s+карты|на\s+сч[её]т|со\s+сч[её]та|наличными|наличные|наличка|наличкой|картой|карта|кеш|кэш|нал|uzcard|humo|visa|mastercard|hamkor\w*|uzum\w*|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|бакс\w*|только\s+что|сегодня|вчера|позавчера|сейчас|уже|утром|днём|днем|вечером|плюс|минус|мне|себе|ему|ей|нам|им|я|мы|деньги|денег)\b",
-        " ",
-        s,
-        flags=re.IGNORECASE,
-    )
-    s = re.sub(r"[\$€₽+\-.,:;!?/\\|\"'()]+", " ", s)
-    s = re.sub(r"\s+", " ", s).strip()
-
-    note = ""
-    reason_m = re.search(r"\b(?:за|для|на)\s+([а-яёa-zўқғҳ'].+)$", s, re.IGNORECASE)
-    if reason_m:
-        note = reason_m.group(0).strip()
-        s = (s[:reason_m.start()] + " ").strip()
-
-    explicit_person = ""
-    prep_m = re.search(r"\b(?:у|от)\s+([а-яёa-zўқғҳ']+)", s, re.IGNORECASE)
-    if prep_m:
-        cand = prep_m.group(1).strip()
-        if cand.lower() not in {"долг", "долга", "в", "с", "на"}:
-            explicit_person = cand
-
-    cleaned = re.sub(
-        r"\b(взял\w*|занял\w*|дал\w*|одолжил\w*|вернул\w*|отдал\w*|погасил\w*|оплатил\w*|выплатил\w*|закрыл\w*|получил\w*|передал\w*|перевел\w*|перевёл\w*|скинул\w*|возврат\w*|оплат\w*|погашен\w*|долг\w*|в\s+долг|часть|частично|полностью|қарз\w*|qarz\w*|олдим|олди|бердим|берди|қайтардим|қайтарди|тўладим|туладим|oldim|oldi|berdim|berdi|qaytardim|qaytardi|to'?ladim|у|от|в|к|по|с|со|из|и|на|за|для)\b",
-        " ",
-        s,
-        flags=re.IGNORECASE,
-    )
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-
-    person = explicit_person if explicit_person else cleaned
-    if is_uz and person and len(person) >= 5:
-        p_low = person.lower()
-        if p_low.endswith(("дан", "dan")) and p_low not in {"богдан", "руслан", "жардан"}:
-            person = person[:-3]
-        elif p_low.endswith(("га", "ga")) and not re.match(r"^(ольг|инг|марго|олг)", p_low):
-            person = person[:-2]
-
-    person_words = person.split()[:2]
-    person = " ".join(w[0].upper() + w[1:] for w in person_words if w)
-    if len(person) > 32:
-        person = person[:32].strip()
-    return person, note
-
-
-def parse_debt_action(raw_text: str, accounts: list[dict], debts: list[dict]) -> dict | None:
-    text = raw_text.strip()
-    low = text.lower()
-
-    is_bank_notif = bool(
-        re.search(
-            r"\b(spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|uzcard|humo|visauzum|balans|ostatok|остаток|доступно|qoldiq|miqdor|summa|сумма)\b",
-            low,
-        )
-    )
-    has_explicit_debt_word = bool(re.search(r"\b(в\s+долг|долг\w*|қарз\w*|qarz\w*)\b", low))
-    if is_bank_notif and not has_explicit_debt_word:
+def parse_text_gemini(raw_text: str, accounts: list[dict], debts: list[dict]) -> dict | None:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
         return None
-    if re.search(r"кредит\w*|рассрочк\w*|ипотек\w*", low) and not re.search(r"\b(в\s+долг|қарз\w*|qarz\w*)\b", low):
-        return None
+    open_debts = [
+        {
+            "dir": d.get("dir"),
+            "name": d.get("name"),
+            "cur": d.get("cur"),
+            "remaining": round(float(d.get("amount") or 0) - float(d.get("paid") or 0), 2),
+        }
+        for d in debts
+        if not d.get("closed")
+    ]
+    exp_cats = [c for _, c, _ in EXPENSE_CAT_RULES] + ["Прочее"]
+    inc_cats = [c for _, c, _ in INCOME_CAT_RULES] + ["Другое"]
+    acc_hint_list = [f"{a.get('name')} ({a.get('cur')})" for a in accounts]
 
-    is_uz = bool(re.search(r"\b(қарз\w*|qarz\w*|олдим|бердим|қайтардим|қайтарди|тўладим|oldim|berdim|qaytardim|qaytardi|to'?ladim)\b", low))
-
-    action = ""
-    debt_dir = ""
-
-    # 1. Кто-то вернул долг МНЕ (repay, dir='out', tx='inc')
-    lead_stripped = re.sub(
-        r"^(?:сегодня|вчера|позавчера|утром|днём|днем|вечером|только\s+что|уже|сейчас)\s+",
-        "",
-        low,
+    prompt = (
+        "Ты парсер финансовых записей для Telegram-бота Gold Finance (RU / UZ латиница и кириллица / EN).\n"
+        "ЦЕЛИ (goals) НЕ ПОДДЕРЖИВАЮТСЯ — никогда не выбирай категорию 'Цели'.\n"
+        f"Категории расходов (exp): {', '.join(exp_cats)}\n"
+        f"Категории доходов (inc): {', '.join(inc_cats)}\n"
+        f"Доступные счета: {', '.join(acc_hint_list)}\n"
+        f"Открытые долги (owe = я должен, owed = мне должны): {json.dumps(open_debts, ensure_ascii=False)}\n\n"
+        "Если сообщение про личный долг между людьми, верни kind='debt' и action:\n"
+        "- 'borrow' (я занял / взял в долг -> я должен, dir='owe', доход)\n"
+        "- 'lend' (я дал в долг / одолжил -> мне должны, dir='owed', расход)\n"
+        "- 'repay_owe' (я вернул / оплатил свой долг -> расход)\n"
+        "- 'repay_owed' (мне вернули долг -> доход)\n"
+        "Если имя совпадает по смыслу/падежу с одним из открытых долгов, используй точное имя из списка.\n"
+        "Для кредитов/рассрочек (Uzum Nasiya, Alif, банк) используй kind='tx', type='exp', cat='Оплата долга'.\n"
+        "Если это НЕ финансовая операция или нет суммы (и нет фразы закрытия долга целиком), верни {\"kind\": \"none\"}.\n\n"
+        "Верни ТОЛЬКО валидный JSON без markdown:\n"
+        "{\"kind\":\"tx|debt|none\",\"type\":\"exp|inc\",\"action\":\"borrow|lend|repay_owe|repay_owed|\",\"person\":\"\",\"close_all\":false,\"amount\":0,\"cur\":\"UZS|USD|EUR|RUB|\",\"pay_method\":\"cash|card|\",\"cat\":\"\",\"subcat\":\"\",\"note\":\"\"}\n\n"
+        f"Сообщение: {raw_text}"
     )
-    name_returned = bool(
-        re.match(
-            r"^(?!(?:я|мы|ты|он|она|они|только|уже|сегодня|вчера|сейчас|вернул\w*|отдал\w*|погасил\w*|закрыл\w*|оплатил\w*|перев[её]л\w*)\b)[а-яёa-zўқғҳ']+\s+(?:мне\s+)?(?:вернул|отдал|погасил|закрыл|скинул)\w*\b",
-            lead_stripped,
-        )
-    )
-    if (
-        re.search(r"\b(вернули\s+долг|мне\s+вернул\w*|отдали\s+долг|погасили\s+долг|возврат\s+долга|получил\w*\s+(?:возврат\s+)?долг\w*|қарз\w*\s+қайтарди\b|qarz\w*\s+qaytardi\b)\b", low)
-        or (re.search(r"\b(вернул\w*|возврат\w*)\b", low) and has_explicit_debt_word and re.search(r"\bот\s+[а-яёa-zўқғҳ']+", low))
-        or (name_returned and has_explicit_debt_word)
-        or (text.startswith("+") and has_explicit_debt_word)
-    ):
-        action = "repay"
-        debt_dir = "out"
 
-    # 2. Я вернул / оплатил СВОЙ долг (repay, dir='in', tx='exp')
-    elif (
-        re.search(r"\b(вернул\w*\s+долг|отдал\w*\s+долг|погасил\w*\s+долг|оплатил\w*\s+долг|выплатил\w*\s+долг|закрыл\w*\s+долг|оплата\s+долга|погашение\s+долга|қарз\w*\s+қайтардим|қарз\w*\s+т[ўу]ладим|qarz\w*\s+qaytardim|qarz\w*\s+to'?ladim)\b", low)
-        or (has_explicit_debt_word and re.search(r"\b(вернул\w*|отдал\w*|погасил\w*|выплатил\w*|оплатил\w*|закрыл\w*)\b", low))
-    ):
-        action = "repay"
-        debt_dir = "in"
-
-    # 3. Я взял в долг (create, dir='in', tx='inc')
-    elif (
-        re.search(r"\b(взял\w*\s+(?:в\s+)?долг|занял\w*\s+(?:в\s+долг|у\s+)|одолжил\w*\s+(?:[\d\s.,кkтысмлн$€₽]+\s+)?у\s+|қарз\w*\s+олдим|qarz\w*\s+oldim|қарз\w*\s+берди\b|qarz\w*\s+berdi\b)\b", low)
-        or re.search(r"\b(взял\w*|занял\w*)\b.*\bв\s+долг\b", low)
-        or (re.search(r"\bзанял\w*\b", low) and not re.search(r"\bдал\w*\b", low))
-    ):
-        action = "create"
-        debt_dir = "in"
-
-    # 4. Я дал в долг (create, dir='out', tx='exp')
-    elif (
-        re.search(r"\b(дал\w*\s+(?:в\s+)?долг|одолжил\w*|қарз\w*\s+бердим|qarz\w*\s+berdim)\b", low)
-        or (re.search(r"\bдал\w*\b", low) and has_explicit_debt_word)
-    ):
-        action = "create"
-        debt_dir = "out"
-
-    else:
-        return None
-
-    amount, _, _ = _extract_amount_and_span(text)
-    if not amount or amount <= 0:
-        return None
-
-    chosen_acc, cur = _pick_account_and_currency(text, low, accounts, is_bank_notif=False)
-    person, note = _clean_debt_person_and_note(text, is_uz=is_uz)
-
-    matched_debt = None
-    candidates = []
-    if action == "repay":
-        matched_debt, candidates = _match_active_debt(debts, debt_dir, low)
-        if matched_debt and not person:
-            person = str(matched_debt.get("person") or "")
-
-    return {
-        "action": action,
-        "dir": debt_dir,
-        "amount": amount,
-        "accId": chosen_acc["id"] if chosen_acc else "a1",
-        "accName": chosen_acc["name"] if chosen_acc else "Наличные UZS",
-        "accCur": chosen_acc["cur"] if chosen_acc else cur,
-        "person": person or "Без имени",
-        "note": note,
-        "matchedDebt": matched_debt,
-        "candidates": candidates,
-        "date": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M"),
-        "dateOnly": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%d"),
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
     }
-
-
-def parse_transaction_text(text: str, accounts: list[dict], goals: list[dict] | None = None) -> dict | None:
-    raw_text = text.strip()
-    num_val, amt_span, is_amt_field = _extract_amount_and_span(raw_text)
-    if not num_val or num_val <= 0:
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt, flags=re.IGNORECASE)
+            parsed = json.loads(txt)
+    except Exception:
         return None
 
-    low = raw_text.lower()
-    is_bank_notif = bool(
-        re.search(
-            r"\b(spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|uzcard|humo|visauzum|card|karta|карта|balans|ostatok|остаток|доступно|qoldiq|miqdor|summa|сумма)\b",
-            low,
-        )
-    )
+    kind = parsed.get("kind")
+    if kind not in ("tx", "debt"):
+        return None
 
-    is_inc = raw_text.startswith("+") or bool(
-        re.search(
-            r"\b(доход|зарплат\w*|зп|аванс\w*|пришл\w*|поступлен\w*|подар\w*|возврат\w*|вернул\w*|продал\w*|продаж\w*|заработал\w*|получил\w*|к[еэ]шб[еэ]к\w*|cashback|popolnenie|пополнение|zachislenie|зачисление|kirimi|kirim)\b",
-            low,
-        )
-    )
-    tx_type = "inc" if is_inc else "exp"
-    chosen_acc, cur = _pick_account_and_currency(raw_text, low, accounts, is_bank_notif=is_bank_notif)
+    amount = parsed.get("amount")
+    try:
+        amount = float(amount) if amount is not None else None
+    except Exception:
+        amount = None
+    if amount is not None and amount <= 0:
+        amount = None
 
+    explicit_cur = parsed.get("cur") if parsed.get("cur") in ("UZS", "USD", "EUR", "RUB") else None
+    cur = explicit_cur or "UZS"
+    pay_method = parsed.get("pay_method") or ""
+    hint_text = raw_text + (
+        " наличные" if pay_method == "cash" else " картой" if pay_method == "card" else ""
+    )
+    chosen_acc = choose_account(accounts, cur, hint_text, False)
+
+    if kind == "debt":
+        action = parsed.get("action")
+        if action not in ("borrow", "lend", "repay_owe", "repay_owed"):
+            return None
+        close_all = bool(parsed.get("close_all"))
+        if amount is None and not (close_all and action in ("repay_owe", "repay_owed")):
+            return None
+        return {
+            "kind": "debt",
+            "action": action,
+            "person": str(parsed.get("person") or "").strip(),
+            "amount": amount,
+            "explicit_cur": explicit_cur,
+            "cur": cur,
+            "close_all": close_all,
+            "accId": chosen_acc["id"],
+            "accName": chosen_acc["name"],
+            "accCur": chosen_acc["cur"],
+            "note": str(parsed.get("note") or "").strip(),
+            "date": now_tashkent_str(),
+        }
+
+    if amount is None:
+        return None
+    tx_type = "inc" if parsed.get("type") == "inc" else "exp"
+    cat = str(parsed.get("cat") or "").strip()
     if tx_type == "exp":
-        cat_rules = [
-            ("🎯", "Цели", r"\bцел[ьи]\b|копилк\w*|накоплен\w*|отложил\w*"),
-            (
-                "🤲",
-                "Пожертвования",
-                r"пожертвован\w*|закят\w*|закот\w*|закат\w*|zakot|садака|садақа|sadaqa|эхсон|эҳсон|ehson|фитр|fitr|хайрия|xayriya|благотворит\w*",
-            ),
-            (
-                "📱",
-                "Связь и подписки",
-                r"яндекс\s*(плюс|подписк\w*|музык\w*)|yandex\s*(plus|sub|music)|кинопоиск|kinopoisk|netflix|нетфликс|абонент\w*|подписк\w*|тариф\w*|симк\w*|сим[\s-]*карт\w*|связь|баланс|мобил\w*|beeline|билайн|ucell|юселл|uzmobile|узмобайл|mobiuz|мобиуз|humans|хьюманс|вайфай|wi-?fi|интернет|узонлайн|uzonline|youtube\s*prem|ютуб\s*прем|spotify|телеграм\s*прем",
-            ),
-            (
-                "🎓",
-                "Учёба",
-                r"контракт\w*|контакт\s+(?:за\s+)?уч[её]б\w*|учеб\w*|учёб\w*|универ\w*|институт\w*|курс\w*|книг\w*|тетрад\w*|ручк\w*|карандаш\w*|блокнот\w*|канцтовар\w*|распечатк\w*",
-            ),
-            (
-                "🇨🇳",
-                "Китай и Карго",
-                r"кита[йяею]\w*|карго|cargo|pinduoduo|пиндуодуо|taobao|таобао|aliexpress|алиэкспресс|посылк\w*",
-            ),
-            (
-                "👕",
-                "Одежда",
-                r"одежд\w*|обув\w*|куртк\w*|кроссовк\w*|ботинк\w*|туфл\w*|брюк\w*|штан\w*|джинс\w*|рубашк\w*|футболк\w*|свитер\w*|костюм\w*|шапк\w*|носк\w*",
-            ),
-            (
-                "🚕",
-                "Транспорт",
-                r"такси|яндекс|yandex|метро|автобус|bus|avtobus|atto|атто|toshshahartrans|бензин|проезд|транспорт|дорог|парковк",
-            ),
-            (
-                "🍔",
-                "Еда",
-                r"еда|обед|ужин|завтрак|перекус|кофе|кафе|ресторан|столов\w*|продукт\w*|хлеб\w*|нон|лепешк\w*|напит\w*|вода|сув|кол[ауы]|пепси|сок\w*|чай|шаурм\w*|плов|самс\w*|лагман|манты|бургер|пицц\w*|корзинк\w*|korzinka|макро|makro|хавас|havas|safia|evos|oqtepa|bellissimo|kfc",
-            ),
-            ("💸", "Переводы", r"\bp2p\b|perevod|перевод"),
-            ("💳", "Оплата долга", r"долг|кредит|рассрочк"),
-            ("🏠", "Дом", r"дом|квартир|аренд|коммунал|свет|газ|ремонт|мебел|посуд"),
-            ("💊", "Здоровье", r"аптек|лекарств|врач|больниц|здоров|стоматолог"),
-            ("🛍", "Покупки", r"покупк\w*|магазин|телефон|техник|подарок|uzum"),
-        ]
-        ico, cat = "🧩", "Прочее"
+        if cat not in ALLOWED_EXP_CATS:
+            cat = "Прочее"
+        ico = ALLOWED_EXP_CATS[cat]
     else:
-        cat_rules = [
-            ("💸", "Кешбэк", r"к[еэ]шб[еэ]к\w*|cashback"),
-            ("💼", "Зарплата", r"зарплат|зп"),
-            ("🤝", "Аванс", r"аванс"),
-            ("💰", "Продажи", r"продаж|продал|клиент"),
-            ("🎁", "Подарок", r"подар"),
-            ("↩️", "Возврат", r"возврат|вернул"),
-        ]
-        ico, cat = "✨", "Другое"
+        if cat not in ALLOWED_INC_CATS:
+            cat = "Другое"
+        ico = ALLOWED_INC_CATS[cat]
 
-    for r_ico, r_cat, pattern in cat_rules:
-        if re.search(pattern, low):
-            ico, cat = r_ico, r_cat
-            break
-
-    matched_goal = None
-    if tx_type == "exp" and goals:
-        for gl in goals:
-            gname = str(gl.get("name", "")).strip()
-            if gname and gname.lower() in low:
-                matched_goal = gl
-                ico, cat = "🎯", "Цели"
-                break
-        if cat == "Цели" and not matched_goal and len(goals) == 1:
-            matched_goal = goals[0]
-
-    subcat = matched_goal["name"] if matched_goal else _detect_subcat(cat, low)
-
-    note_txt = re.sub(
-        r"(?:Остаток|Qoldiq|Баланс|Balans|Доступно)\s*:?.*$",
-        "",
-        raw_text,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    if is_amt_field and amt_span:
-        note_txt = note_txt[:amt_span[0]] + " " + note_txt[amt_span[1]:]
-    else:
-        note_txt = re.sub(
-            r"\d[\d\s.,]*(?:млн\.?|миллион[а-я]*|mln|к|k|тыс\.?|тысяч[иа]?)?",
-            " ",
-            note_txt,
-            flags=re.IGNORECASE,
-        )
-    note_txt = re.sub(r"\*{1,4}\d{4}", " ", note_txt)
-    note_txt = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{2,4}\b", " ", note_txt)
-    note_txt = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", note_txt)
-    note_txt = re.sub(
-        r"\b(расход|доход|сум|сумов|сума|uzs|usd|eur|rub|доллар\w*|рубл\w*|евро|наличными|наличные|наличка|картой|на карту|с карты|spisanie|списание|oplata|оплата|platezh|платеж|платёж|pokupka|покупка|xarid|to'lov|tolov|chiqim|kirim|popolnenie|пополнение|zachislenie|зачисление|kirimi|miqdor|summa|сумма|uzcard|humo|card|karta|карта|tashkent|uzb|uz|на|за|по|в|из|со|и|типа|столько|то|суммы|либо)\b",
-        " ",
-        note_txt,
-        flags=re.IGNORECASE,
-    )
-    note_txt = re.sub(r"[\$€₽+\-.,:;!?/\\|]+", " ", note_txt)
-    note_txt = re.sub(r"\s+", " ", note_txt).strip()
-    if note_txt:
-        note_txt = note_txt[0].upper() + note_txt[1:]
-
-    if matched_goal:
-        final_note = f"Цель: {matched_goal['name']}"
-    elif subcat:
-        if note_txt and subcat.lower() not in note_txt.lower():
-            final_note = f"{subcat} • {note_txt}"
-        else:
-            final_note = note_txt or subcat
-    else:
-        final_note = note_txt
-
+    subcat = str(parsed.get("subcat") or "").strip() or _detect_subcat(cat, raw_text.lower())
+    note = str(parsed.get("note") or "").strip()
     return {
+        "kind": "tx",
         "id": int(time.time() * 1000),
         "type": tx_type,
-        "amount": num_val,
-        "accId": chosen_acc["id"] if chosen_acc else "a1",
-        "accName": chosen_acc["name"] if chosen_acc else "Наличные UZS",
-        "accCur": chosen_acc["cur"] if chosen_acc else cur,
+        "amount": amount,
+        "accId": chosen_acc["id"],
+        "accName": chosen_acc["name"],
+        "accCur": chosen_acc["cur"],
         "toAccId": "",
         "ico": ico,
         "cat": cat,
         "subcat": subcat,
-        "goalId": matched_goal["id"] if matched_goal else "",
-        "note": final_note,
-        "date": datetime.now(TZ_TASHKENT).strftime("%Y-%m-%dT%H:%M"),
+        "note": note,
+        "date": now_tashkent_str(),
     }
 
+
+# ── Debt Execution Helpers ────────────────────────────────────────────────────
+
+def apply_debt_create_or_add(
+    wallet: dict,
+    debt_dir: str,
+    person: str,
+    amount: float,
+    acc: dict,
+    note: str,
+    date_str: str,
+) -> dict:
+    cur = acc.get("cur") or "UZS"
+    debts = wallet.setdefault("debts", [])
+    existing_matches = find_matching_debts(debts, debt_dir, person, person, cur=cur, only_open=True)
+    now_ms = int(time.time() * 1000)
+    tx_id = _next_id(wallet, 0)
+
+    label_verb = "Взял в долг" if debt_dir == "owe" else "Дал в долг"
+    tx_type = "inc" if debt_dir == "owe" else "exp"
+    ico = "🤝" if debt_dir == "owe" else "📤"
+    cat = "Занял" if debt_dir == "owe" else "Одолжил"
+    clean_name = person.strip() or ("Кредитор" if debt_dir == "owe" else "Должник")
+
+    if existing_matches:
+        debt = existing_matches[0]
+        debt_id = debt["id"]
+        debt_op = "add"
+        debt["amount"] = round(float(debt.get("amount") or 0) + amount, 2)
+        debt["closed"] = float(debt.get("paid") or 0) >= debt["amount"] - 1e-6
+        debt["updatedAt"] = now_ms
+        hist_id = _next_id(wallet, 10)
+        debt.setdefault("history", []).append({
+            "id": hist_id,
+            "txId": tx_id,
+            "op": "add",
+            "amount": round(amount, 2),
+            "date": date_str,
+            "note": note or f"Добавлено к долгу ({label_verb.lower()})",
+        })
+        display_name = debt.get("name", clean_name)
+    else:
+        debt_id = _next_id(wallet, 5)
+        hist_id = _next_id(wallet, 10)
+        debt_op = "create"
+        debt = {
+            "id": debt_id,
+            "dir": debt_dir,
+            "name": clean_name,
+            "cur": cur,
+            "amount": round(amount, 2),
+            "paid": 0.0,
+            "closed": False,
+            "note": note or label_verb,
+            "date": date_str,
+            "updatedAt": now_ms,
+            "history": [{
+                "id": hist_id,
+                "txId": tx_id,
+                "op": "create",
+                "amount": round(amount, 2),
+                "date": date_str,
+                "note": note or label_verb,
+            }],
+        }
+        debts.insert(0, debt)
+        display_name = clean_name
+
+    tx_note = f"{display_name}" + (
+        f" • {note}" if note and note.lower() != display_name.lower() else ""
+    )
+    tx_record = {
+        "id": tx_id,
+        "type": tx_type,
+        "amount": round(amount, 2),
+        "accId": acc["id"],
+        "toAccId": "",
+        "ico": ico,
+        "cat": cat,
+        "subcat": display_name,
+        "debtId": debt_id,
+        "debtOp": debt_op,
+        "debtDelta": round(amount, 2),
+        "note": tx_note,
+        "date": date_str,
+    }
+    wallet.setdefault("txs", []).insert(0, tx_record)
+
+    remaining = max(0.0, round(float(debt["amount"]) - float(debt.get("paid") or 0), 2))
+    return {
+        "tx": tx_record,
+        "debt": debt,
+        "op": debt_op,
+        "remaining": remaining,
+        "accName": acc.get("name", ""),
+        "cur": cur,
+    }
+
+
+def apply_debt_repay(
+    wallet: dict,
+    debt: dict,
+    amount: float | None,
+    acc: dict,
+    note: str,
+    date_str: str,
+) -> dict:
+    debt_dir = debt.get("dir", "owe")
+    debt_cur = debt.get("cur") or acc.get("cur") or "UZS"
+    total = float(debt.get("amount") or 0)
+    paid = float(debt.get("paid") or 0)
+    remaining = max(0.0, round(total - paid, 2))
+
+    pay_amt = remaining if (amount is None or amount <= 0) else round(float(amount), 2)
+    applied = min(pay_amt, remaining)
+    overpay = max(0.0, round(pay_amt - remaining, 2))
+
+    now_ms = int(time.time() * 1000)
+    tx_id = _next_id(wallet, 0)
+    hist_id = _next_id(wallet, 10)
+
+    new_paid = round(paid + applied, 2)
+    is_closed = new_paid >= total - 1e-6
+    if is_closed:
+        new_paid = total
+    debt["paid"] = new_paid
+    debt["closed"] = is_closed
+    debt["updatedAt"] = now_ms
+
+    display_name = debt.get("name", "Без имени")
+    default_note = "Погашение долга" if debt_dir == "owe" else "Возврат долга"
+    debt.setdefault("history", []).append({
+        "id": hist_id,
+        "txId": tx_id,
+        "op": "repay",
+        "amount": applied,
+        "date": date_str,
+        "note": note or default_note,
+    })
+
+    tx_type = "exp" if debt_dir == "owe" else "inc"
+    ico = "💳" if debt_dir == "owe" else "↩️"
+    cat = "Оплата долга" if debt_dir == "owe" else "Вернули долг"
+    tx_note = (
+        f"{display_name}"
+        + (" (закрыт)" if is_closed else "")
+        + (f" • {note}" if note and note.lower() != display_name.lower() else "")
+    )
+
+    tx_record = {
+        "id": tx_id,
+        "type": tx_type,
+        "amount": pay_amt,
+        "accId": acc["id"],
+        "toAccId": "",
+        "ico": ico,
+        "cat": cat,
+        "subcat": display_name,
+        "debtId": debt["id"],
+        "debtOp": "repay",
+        "debtDelta": applied,
+        "note": tx_note,
+        "date": date_str,
+    }
+    wallet.setdefault("txs", []).insert(0, tx_record)
+
+    new_remaining = max(0.0, round(total - new_paid, 2))
+    return {
+        "tx": tx_record,
+        "debt": debt,
+        "applied": applied,
+        "overpay": overpay,
+        "remaining": new_remaining,
+        "closed": is_closed,
+        "accName": acc.get("name", ""),
+        "cur": debt_cur,
+    }
+
+
+def rollback_tx(wallet: dict, tx_id_str: str) -> tuple[bool, str]:
+    removed_tx = next((t for t in wallet.get("txs", []) if str(t.get("id")) == tx_id_str), None)
+    if not removed_tx:
+        return False, ""
+
+    extra_msg = ""
+    debt_id = removed_tx.get("debtId")
+    debt_op = removed_tx.get("debtOp")
+    debt_delta = float(removed_tx.get("debtDelta") or removed_tx.get("amount") or 0)
+
+    del_ids = set(str(x) for x in wallet.get("deletedIds", []))
+
+    if debt_id:
+        debt = next((d for d in wallet.get("debts", []) if str(d.get("id")) == str(debt_id)), None)
+        if debt:
+            if isinstance(debt.get("history"), list):
+                debt["history"] = [
+                    ev for ev in debt["history"] if str(ev.get("txId")) != tx_id_str
+                ]
+
+            if debt_op == "create":
+                if float(debt.get("paid") or 0) <= 1e-6 and float(debt.get("amount") or 0) <= debt_delta + 1e-6:
+                    wallet["debts"] = [d for d in wallet.get("debts", []) if str(d.get("id")) != str(debt_id)]
+                    del_ids.add(str(debt_id))
+                    extra_msg = f"Карточка долга «{debt.get('name', '')}» удалена."
+                else:
+                    debt["amount"] = max(float(debt.get("paid") or 0), round(float(debt.get("amount") or 0) - debt_delta, 2))
+                    debt["closed"] = float(debt.get("paid") or 0) >= float(debt["amount"]) - 1e-6
+                    extra_msg = f"Сумма долга «{debt.get('name', '')}» уменьшена."
+            elif debt_op == "add":
+                debt["amount"] = max(float(debt.get("paid") or 0), round(float(debt.get("amount") or 0) - debt_delta, 2))
+                debt["closed"] = float(debt.get("paid") or 0) >= float(debt["amount"]) - 1e-6
+                extra_msg = f"Прибавка к долгу «{debt.get('name', '')}» отменена."
+            elif debt_op == "repay":
+                debt["paid"] = max(0.0, round(float(debt.get("paid") or 0) - debt_delta, 2))
+                debt["closed"] = debt["paid"] >= float(debt.get("amount") or 0) - 1e-6
+                extra_msg = f"Оплата по долгу «{debt.get('name', '')}» возвращена в остаток."
+
+            debt["updatedAt"] = int(time.time() * 1000)
+
+    wallet["txs"] = [t for t in wallet.get("txs", []) if str(t.get("id")) != tx_id_str]
+    del_ids.add(tx_id_str)
+    wallet["deletedIds"] = list(del_ids)[-500:]
+    return True, extra_msg
+
+
+# ── Icons & CBU Rates ─────────────────────────────────────────────────────────
+
+def get_gold_icon_png() -> bytes:
+    global _ICON_CACHE
+    if _ICON_CACHE is not None:
+        return _ICON_CACHE
+    w = h_px = 180
+    cx = cy = w / 2
+    raw = bytearray()
+    for y in range(h_px):
+        raw.append(0)
+        for x in range(w):
+            dx, dy = x - cx, y - cy
+            d2 = dx * dx + dy * dy
+            diamond = abs(dx) + abs(dy)
+            if (50 * 50 <= d2 <= 64 * 64) or (12 <= diamond <= 28):
+                raw.extend((245, 200, 76, 255))
+            else:
+                raw.extend((9, 9, 11, 255))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack("!I", len(data))
+            + tag
+            + data
+            + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    ihdr = struct.pack("!IIBBBBB", w, h_px, 8, 6, 0, 0, 0)
+    _ICON_CACHE = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+        + chunk(b"IEND", b"")
+    )
+    return _ICON_CACHE
+
+
+def _fetch_cbu_sync() -> dict:
+    req = urllib.request.Request(
+        "https://cbu.uz/ru/arkhiv-kursov-valyut/json/",
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        items = json.loads(resp.read().decode("utf-8"))
+    rates = {"UZS": 1.0}
+    meta = {}
+    for item in items:
+        ccy = item.get("Ccy")
+        if ccy in ("USD", "EUR", "RUB"):
+            rates[ccy] = float(item.get("Rate", 0))
+            meta[ccy] = {
+                "diff": str(item.get("Diff", "0")),
+                "date": str(item.get("Date", "")),
+            }
+    return {"ok": True, "rates": rates, "meta": meta}
+
+
+# ── Keyboards & Formatting ────────────────────────────────────────────────────
 
 def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardMarkup:
     rows = [
@@ -791,189 +1356,255 @@ def wallet_kb(wallet_key: str, undo_tx_id: int | None = None) -> InlineKeyboardM
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def format_debt_reply(res: dict, kind: str, voice_prefix: str = "") -> str:
+    debt = res["debt"]
+    d_name = h(debt.get("name", ""))
+    d_cur = h(res["cur"])
+    total = float(debt.get("amount") or 0)
+    paid = float(debt.get("paid") or 0)
+    rem = res["remaining"]
+    acc_name = h(res["accName"])
+    tx_amt = float(res["tx"]["amount"])
+
+    if kind == "borrow":
+        head = "Занял (добавлено к долгу)" if res["op"] == "add" else "Новый долг (я должен)"
+        sign, ico, cat_line = "+", "🤝", "Занял"
+        rem_label = f"Я должен всего: <b>{fmt_num(rem)} {d_cur}</b>"
+    elif kind == "lend":
+        head = "Одолжил (добавлено к долгу)" if res["op"] == "add" else "Новый долг (мне должны)"
+        sign, ico, cat_line = "-", "📤", "Одолжил"
+        rem_label = f"Мне должны всего: <b>{fmt_num(rem)} {d_cur}</b>"
+    elif kind == "repay_owe":
+        head = "Долг закрыт!" if res["closed"] else "Оплата долга записана"
+        sign, ico, cat_line = "-", "💳", "Оплата долга"
+        rem_label = (
+            "Статус: <b>Погашен полностью (0)</b>"
+            if res["closed"]
+            else f"Осталось вернуть: <b>{fmt_num(rem)} {d_cur}</b> (оплачено {fmt_num(paid)} из {fmt_num(total)})"
+        )
+    else:
+        head = "Долг возвращён полностью!" if res["closed"] else "Возврат долга записан"
+        sign, ico, cat_line = "+", "↩️", "Вернули долг"
+        rem_label = (
+            "Статус: <b>Закрыт полностью (0)</b>"
+            if res["closed"]
+            else f"Мне ещё должны: <b>{fmt_num(rem)} {d_cur}</b> (вернули {fmt_num(paid)} из {fmt_num(total)})"
+        )
+
+    overpay_line = ""
+    if res.get("overpay", 0) > 0:
+        overpay_line = (
+            f"\n⚠️ Переплата: <b>{fmt_num(res['overpay'])} {d_cur}</b> "
+            f"(в долге списано {fmt_num(res['applied'])} {d_cur})"
+        )
+
+    return (
+        f"{voice_prefix}✅ <b>{head}</b>\n"
+        f"{ico} Категория: <b>{cat_line}</b> • <b>{d_name}</b>\n"
+        f"💵 Сумма: <b>{sign}{fmt_num(tx_amt)} {d_cur}</b>\n"
+        f"💳 Счёт: <b>{acc_name}</b>\n"
+        f"📌 {rem_label}{overpay_line}"
+    )
+
+
+def format_tx_reply(parsed: dict, voice_prefix: str = "") -> str:
+    sign = "+" if parsed["type"] == "inc" else "-"
+    title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
+    sub_tag = f" ({h(parsed['subcat'])})" if parsed.get("subcat") else ""
+    note_line = f"\n📝 Заметка: <i>{h(parsed['note'])}</i>" if parsed.get("note") else ""
+    return (
+        f"{voice_prefix}✅ <b>{title}!</b>\n"
+        f"{h(parsed['ico'])} Категория: <b>{h(parsed['cat'])}{sub_tag}</b>\n"
+        f"💵 Сумма: <b>{sign}{fmt_num(parsed['amount'])} {h(parsed['accCur'])}</b>\n"
+        f"💳 Счёт: <b>{h(parsed['accName'])}</b>{note_line}"
+    )
+
+
+# ── Core Message Processor ────────────────────────────────────────────────────
+
 async def process_and_reply_tx(message: types.Message, raw_text: str, voice_prefix: str = ""):
-    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    user_id = message.from_user.id
+    wallet_key = await get_or_create_tg_wallet_key(user_id)
     wallet = await load_wallet(wallet_key)
     accounts = wallet.get("accounts", [])
     debts = wallet.get("debts", [])
 
-    debt_parsed = parse_debt_action(raw_text, accounts, debts)
-    if debt_parsed:
-        base_id = int(time.time() * 1000)
-        tx_id = base_id
-        amount = debt_parsed["amount"]
-        acc_id = debt_parsed["accId"]
-        acc_name = debt_parsed["accName"]
-        acc_cur = debt_parsed["accCur"]
-        person = debt_parsed["person"]
-        note = debt_parsed["note"]
+    parsed = parse_transaction_text(raw_text, accounts, debts, allow_debts=True)
 
-        if debt_parsed["action"] == "create":
-            debt_id = base_id + 1
-            is_borrow = debt_parsed["dir"] == "in"
-            debt_record = {
-                "id": debt_id,
-                "dir": debt_parsed["dir"],
-                "person": person,
-                "phone": "",
-                "amount": amount,
-                "origAmount": amount,
-                "accId": acc_id,
-                "from": debt_parsed["dateOnly"],
-                "to": "",
-                "note": note,
-                "closed": False,
-            }
-            tx_record = {
-                "id": tx_id,
-                "type": "inc" if is_borrow else "exp",
-                "amount": amount,
-                "accId": acc_id,
-                "toAccId": "",
-                "ico": "↙" if is_borrow else "↗",
-                "cat": "Взял в долг" if is_borrow else "Выдача долга",
-                "subcat": "",
-                "debtId": debt_id,
-                "debtOp": "create",
-                "note": f"{person} • {note}" if note else person,
-                "date": debt_parsed["date"],
-            }
-            wallet.setdefault("debts", []).insert(0, debt_record)
-            wallet.setdefault("txs", []).insert(0, tx_record)
+    has_debt_word = bool(
+        re.search(
+            r"\b(?:долг\w*|займ\w*|за[её]м\w*|занял\w*|одолжил\w*|вернул\w*|отдал\w*|погасил\w*|qarz\w*|қарз\w*|borrowed|lent|repaid|debt)\b",
+            raw_text.lower(),
+        )
+    )
+    need_gemini = bool(
+        os.getenv("GEMINI_API_KEY", "").strip()
+        and (
+            parsed is None
+            or (parsed.get("kind") == "tx" and parsed.get("cat") in ("Прочее", "Другое"))
+            or (parsed.get("kind") == "debt" and not parsed.get("person"))
+            or (has_debt_word and parsed.get("kind") != "debt")
+        )
+    )
+    if need_gemini:
+        ai_parsed = await asyncio.to_thread(parse_text_gemini, raw_text, accounts, debts)
+        if ai_parsed is not None:
+            parsed = ai_parsed
+
+    if not parsed:
+        await message.answer(
+            f"{voice_prefix}Не понял сумму или операцию. Примеры:\n"
+            "• <code>обед 35000</code> / <code>такси 18к</code>\n"
+            "• <code>контракт 3.5 млн наличные</code>\n"
+            "• <code>кешбэк 50300 uzum</code> / <code>зарплата 5 млн</code>\n"
+            "• <code>дал в долг Али 200к</code> / <code>занял у Бобура 50$</code>\n"
+            "• <code>Али вернул долг 100к</code> / <code>отдал долг Бобуру 50$</code>\n\n"
+            "Все категории и примеры: /cats",
+            reply_markup=wallet_kb(wallet_key),
+            parse_mode="HTML",
+        )
+        return
+
+    # ── Branch A: Debt Operation ──
+    if parsed.get("kind") == "debt":
+        action = parsed["action"]
+        person = (parsed.get("person") or "").strip()
+        amount = parsed.get("amount")
+        explicit_cur = parsed.get("explicit_cur")
+        raw_cur = parsed.get("cur") or "UZS"
+        note = parsed.get("note") or ""
+        date_str = parsed.get("date") or now_tashkent_str()
+
+        if action in ("borrow", "lend"):
+            debt_dir = "owe" if action == "borrow" else "owed"
+            if not person:
+                ex = "занял у Али 200к" if action == "borrow" else "дал в долг Али 200к"
+                await message.answer(
+                    f"{voice_prefix}Укажи имя человека, например:\n• <code>{ex}</code>",
+                    reply_markup=wallet_kb(wallet_key),
+                    parse_mode="HTML",
+                )
+                return
+            acc = choose_account(accounts, raw_cur, raw_text, False)
+            res = apply_debt_create_or_add(wallet, debt_dir, person, amount, acc, note, date_str)
             await save_wallet(wallet_key, wallet, existing=wallet)
-
-            sign = "+" if is_borrow else "-"
-            title = "Долг взят и записан!" if is_borrow else "Выдача долга записана!"
-            note_line = f"\n📝 Заметка: _{md_escape(note)}_" if note else ""
             await message.answer(
-                f"{voice_prefix}✅ **{title}**\n"
-                f"{tx_record['ico']} Категория: **{tx_record['cat']}**\n"
-                f"👤 С кем: **{md_escape(person)}**\n"
-                f"💵 Сумма: **{sign}{fmt_num(amount)} {acc_cur}**\n"
-                f"💳 Счёт: **{md_escape(acc_name)}**"
-                f"{note_line}\n"
-                f"📌 Карточка добавлена в раздел «Долги» и в Историю.",
-                reply_markup=wallet_kb(wallet_key, undo_tx_id=tx_id),
-                parse_mode="Markdown",
+                format_debt_reply(res, action, voice_prefix),
+                reply_markup=wallet_kb(wallet_key, undo_tx_id=res["tx"]["id"]),
+                parse_mode="HTML",
             )
             return
 
-        # action == "repay"
-        is_paying_my_debt = debt_parsed["dir"] == "in"
-        tx_type = "exp" if is_paying_my_debt else "inc"
-        ico = "💳" if is_paying_my_debt else "↩️"
-        cat = "Оплата долга" if is_paying_my_debt else "Возврат"
-        matched = debt_parsed["matchedDebt"]
-        debt_info_line = ""
-        debt_id_val = ""
-        debt_op_val = ""
-        debt_delta_val = None
-        note_person = str(matched.get("person") if matched else person)
+        target_dir = "owe" if action == "repay_owe" else "owed"
+        matches = find_matching_debts(
+            debts, target_dir, person, raw_text, cur=explicit_cur, only_open=True
+        )
 
-        if matched:
-            rates = wallet.get("rates", {})
-            debt_acc = next((a for a in accounts if a.get("id") == matched.get("accId")), None)
-            debt_cur = debt_acc.get("cur", "UZS") if debt_acc else "UZS"
-            if debt_cur == acc_cur:
-                paid_in_debt_cur = amount
-            else:
-                pay_rate = float(rates.get(acc_cur, 1) or 1)
-                debt_rate = float(rates.get(debt_cur, 1) or 1)
-                paid_in_debt_cur = amount * pay_rate / debt_rate
-
-            prev_amt = float(matched.get("amount") or 0)
-            if not matched.get("origAmount"):
-                matched["origAmount"] = prev_amt
-            new_amt = max(0.0, round(prev_amt - paid_in_debt_cur, 2))
-            debt_delta_val = round(prev_amt - new_amt, 2)
-            matched["amount"] = new_amt
-            if new_amt <= 0:
-                matched["closed"] = True
-
-            debt_id_val = matched["id"]
-            debt_op_val = "repay"
-            esc_name = md_escape(matched.get("person", ""))
-            if new_amt <= 0:
-                over_txt = (
-                    f" (переплата ~{fmt_num(paid_in_debt_cur - prev_amt)} {debt_cur})"
-                    if paid_in_debt_cur > prev_amt + 0.01
-                    else ""
+        if len(matches) == 1:
+            debt = matches[0]
+            debt_cur = debt.get("cur") or raw_cur
+            acc = choose_account(accounts, debt_cur, raw_text, False)
+            if amount is None and not parsed.get("close_all"):
+                await message.answer(
+                    f"{voice_prefix}Укажи сумму или напиши <code>закрыл долг {h(debt.get('name', ''))}</code>.",
+                    reply_markup=wallet_kb(wallet_key),
+                    parse_mode="HTML",
                 )
-                debt_info_line = f"\n🤝 Долг ({esc_name}) **полностью закрыт!**{over_txt}"
-            else:
-                debt_info_line = (
-                    f"\n🤝 Долг ({esc_name}): было **{fmt_num(prev_amt)} {debt_cur}** "
-                    f"→ осталось **{fmt_num(new_amt)} {debt_cur}**"
-                )
-        elif debt_parsed["candidates"]:
-            names = ", ".join(md_escape(str(d.get("person", ""))) for d in debt_parsed["candidates"][:5])
-            debt_info_line = (
-                f"\nℹ️ Операция записана без привязки к карточке — активных долгов несколько ({names}). "
-                f"Укажи имя точнее или обнови остаток в приложении."
+                return
+            res = apply_debt_repay(wallet, debt, amount, acc, note, date_str)
+            await save_wallet(wallet_key, wallet, existing=wallet)
+            await message.answer(
+                format_debt_reply(res, action, voice_prefix),
+                reply_markup=wallet_kb(wallet_key, undo_tx_id=res["tx"]["id"]),
+                parse_mode="HTML",
             )
-        else:
-            debt_info_line = "\nℹ️ Активный долг для списания не найден — записано только в Историю."
+            return
 
-        tx_record = {
-            "id": tx_id,
-            "type": tx_type,
-            "amount": amount,
-            "accId": acc_id,
-            "toAccId": "",
-            "ico": ico,
-            "cat": cat,
-            "subcat": "",
-            "debtId": debt_id_val,
-            "debtOp": debt_op_val,
-            "note": f"{note_person} • {note}" if note else note_person,
-            "date": debt_parsed["date"],
-        }
-        if debt_delta_val is not None:
-            tx_record["debtDelta"] = debt_delta_val
+        open_pool = matches if len(matches) > 1 else [
+            d for d in debts if d.get("dir") == target_dir and not d.get("closed")
+        ]
+        if open_pool and amount is not None:
+            token = f"{random.randint(100000, 999999)}{int(time.time()) % 100}"
+            pending_payload = {
+                "uid": user_id,
+                "key": wallet_key,
+                "action": action,
+                "target_dir": target_dir,
+                "amount": amount,
+                "explicit_cur": explicit_cur,
+                "raw_text": raw_text,
+                "note": note,
+                "date": date_str,
+                "debt_ids": [str(d.get("id")) for d in open_pool[:6]],
+            }
+            await redis_set(f"gf:pend:{token}", json.dumps(pending_payload, ensure_ascii=False), ex=600)
 
-        wallet.setdefault("txs", []).insert(0, tx_record)
-        await save_wallet(wallet_key, wallet, existing=wallet)
+            rows = []
+            for idx, d in enumerate(open_pool[:6]):
+                rem = max(0.0, float(d.get("amount") or 0) - float(d.get("paid") or 0))
+                label = f"{d.get('name', 'Без имени')} • ост. {fmt_num(rem)} {d.get('cur', 'UZS')}"
+                rows.append([InlineKeyboardButton(text=label[:60], callback_data=f"dp:{token}:{idx}")])
+            plain_label = (
+                "Записать как обычный расход"
+                if action == "repay_owe"
+                else "Записать как обычный доход"
+            )
+            rows.append([InlineKeyboardButton(text=plain_label, callback_data=f"dp:{token}:x")])
 
-        sign = "-" if tx_type == "exp" else "+"
-        title = "Оплата долга записана!" if is_paying_my_debt else "Возврат долга записан!"
+            title_pick = "Кому ты возвращаешь долг?" if action == "repay_owe" else "От кого вернулся долг?"
+            await message.answer(
+                f"{voice_prefix}❓ <b>{title_pick}</b>\n"
+                f"Сумма: <b>{fmt_num(amount)} {h(explicit_cur or 'по валюте долга')}</b>\n"
+                "Выбери нужную карточку:",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+                parse_mode="HTML",
+            )
+            return
+
+        if amount is not None:
+            acc = choose_account(accounts, raw_cur, raw_text, False)
+            tx_type = "exp" if action == "repay_owe" else "inc"
+            ico = "💳" if action == "repay_owe" else "↩️"
+            cat = "Оплата долга" if action == "repay_owe" else "Вернули долг"
+            tx_id = _next_id(wallet, 0)
+            tx_record = {
+                "id": tx_id,
+                "type": tx_type,
+                "amount": amount,
+                "accId": acc["id"],
+                "toAccId": "",
+                "ico": ico,
+                "cat": cat,
+                "subcat": person,
+                "note": note or (person if person else cat),
+                "date": date_str,
+            }
+            wallet.setdefault("txs", []).insert(0, tx_record)
+            await save_wallet(wallet_key, wallet, existing=wallet)
+            warn = (
+                f"\nℹ️ <i>Открытая карточка долга{' «' + h(person) + '»' if person else ''} не найдена — записано как операция без привязки.</i>"
+            )
+            await message.answer(
+                format_tx_reply(
+                    {**tx_record, "accName": acc["name"], "accCur": acc["cur"]},
+                    voice_prefix,
+                ) + warn,
+                reply_markup=wallet_kb(wallet_key, undo_tx_id=tx_id),
+                parse_mode="HTML",
+            )
+            return
+
         await message.answer(
-            f"{voice_prefix}✅ **{title}**\n"
-            f"{ico} Категория: **{cat}**\n"
-            f"💵 Сумма: **{sign}{fmt_num(amount)} {acc_cur}**\n"
-            f"💳 Счёт: **{md_escape(acc_name)}**"
-            f"{debt_info_line}",
-            reply_markup=wallet_kb(wallet_key, undo_tx_id=tx_id),
-            parse_mode="Markdown",
-        )
-        return
-
-    parsed = parse_transaction_text(raw_text, accounts, wallet.get("goals", []))
-    if not parsed:
-        await message.answer(
-            f"{voice_prefix}Укажи сумму и назначение, например:\n"
-            "• `контракт за учёбу 3500000 наличные`\n"
-            "• `кешбэк 50300 uzum`\n"
-            "• `закят 150000 картой`\n"
-            "• `цель ноутбук 50000 картой`\n"
-            "• `взял в долг 500000 у Али`\n"
-            "• `дал в долг 200000 Сардору`\n"
-            "• `отдал долг 100000 Али`\n"
-            "• `Али вернул долг 200000`",
+            f"{voice_prefix}Не нашёл открытый долг{' для «' + h(person) + '»' if person else ''}. Список активных долгов: /debts",
             reply_markup=wallet_kb(wallet_key),
-            parse_mode="Markdown",
+            parse_mode="HTML",
         )
         return
 
-    if parsed.get("goalId"):
-        rates = wallet.get("rates", {})
-        uzs_add = parsed["amount"] * float(rates.get(parsed["accCur"], 1))
-        for gl in wallet.get("goals", []):
-            if str(gl.get("id")) == str(parsed["goalId"]):
-                gl["saved"] = float(gl.get("saved") or 0) + uzs_add
-                break
-
+    # ── Branch B: Regular Expense / Income (NO Goals!) ──
+    tx_id = _next_id(wallet, 0)
     tx_record = {
-        "id": parsed["id"],
+        "id": tx_id,
         "type": parsed["type"],
         "amount": parsed["amount"],
         "accId": parsed["accId"],
@@ -981,28 +1612,20 @@ async def process_and_reply_tx(message: types.Message, raw_text: str, voice_pref
         "ico": parsed["ico"],
         "cat": parsed["cat"],
         "subcat": parsed.get("subcat", ""),
-        "goalId": parsed.get("goalId", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
     wallet.setdefault("txs", []).insert(0, tx_record)
     await save_wallet(wallet_key, wallet, existing=wallet)
 
-    sign = "+" if parsed["type"] == "inc" else "-"
-    title = "Доход записан" if parsed["type"] == "inc" else "Расход записан"
-    sub_tag = f" ({md_escape(parsed['subcat'])})" if parsed.get("subcat") else ""
-    note_line = f"\n📝 Заметка: _{md_escape(parsed['note'])}_" if parsed["note"] else ""
-
     await message.answer(
-        f"{voice_prefix}✅ **{title}!**\n"
-        f"{parsed['ico']} Категория: **{parsed['cat']}{sub_tag}**\n"
-        f"💵 Сумма: **{sign}{fmt_num(parsed['amount'])} {parsed['accCur']}**\n"
-        f"💳 Счёт: **{md_escape(parsed['accName'])}**"
-        f"{note_line}",
-        reply_markup=wallet_kb(wallet_key, undo_tx_id=parsed["id"]),
-        parse_mode="Markdown",
+        format_tx_reply(parsed, voice_prefix),
+        reply_markup=wallet_kb(wallet_key, undo_tx_id=tx_id),
+        parse_mode="HTML",
     )
 
+
+# ── Telegram Handlers ─────────────────────────────────────────────────────────
 
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
@@ -1019,19 +1642,19 @@ async def cmd_start(message: types.Message):
         pass
 
     await message.answer(
-        f"👑 **Добро пожаловать в Gold Finance!**\n\n"
-        f"Твой личный облачный кабинет активирован.\n"
-        f"🔑 **Ключ кошелька:** `{wallet_key}`\n\n"
-        f"✍️ **Примеры быстрого учёта (текстом или голосом):**\n"
-        f"• `кешбэк 50300 uzum` (доход)\n"
-        f"• `закят 150000 картой` или `садака 20000`\n"
-        f"• `цель ноутбук 50000 наличные`\n"
-        f"• `взял в долг 500000 у Али`\n"
-        f"• `дал в долг 200000 Сардору`\n"
-        f"• `отдал долг 100000 Али` или `Али вернул долг 200000`\n"
-        f"• `/debts` — список активных долгов",
+        f"👑 <b>Добро пожаловать в Gold Finance!</b>\n\n"
+        f"🔑 <b>Ключ кошелька:</b> <code>{h(wallet_key)}</code>\n\n"
+        "✍️ <b>Пиши текстом или голосом — все расходы, доходы и долги:</b>\n"
+        "• <code>обед 35000</code> / <code>такси 18к</code>\n"
+        "• <code>контракт 3.5 млн наличные</code>\n"
+        "• <code>карго 180000</code> / <code>яндекс плюс 25000</code>\n"
+        "• <code>закят 150000 картой</code> / <code>садака 20000</code>\n"
+        "• <code>зарплата 5 млн</code> / <code>кешбэк 50300 uzum</code>\n"
+        "• <code>дал в долг Али 200к</code> / <code>занял у Бобура 50$</code>\n"
+        "• <code>Али вернул 100к</code> / <code>отдал долг Бобуру 50$</code>\n\n"
+        "📋 Команды: /debts • /balance • /today • /cats • /key",
         reply_markup=wallet_kb(wallet_key),
-        parse_mode="Markdown",
+        parse_mode="HTML",
     )
 
 
@@ -1039,10 +1662,48 @@ async def cmd_start(message: types.Message):
 async def cmd_key(message: types.Message):
     wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
     await message.answer(
-        f"🔑 Твой личный ключ кошелька:\n`{wallet_key}`\n\n"
-        f"Нажми на него, чтобы скопировать и вставить в приложении.",
+        f"🔑 Твой личный ключ кошелька:\n<code>{h(wallet_key)}</code>\n\n"
+        "Нажми на него, чтобы скопировать и вставить в приложении.",
         reply_markup=wallet_kb(wallet_key),
-        parse_mode="Markdown",
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("cats"))
+async def cmd_cats(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    await message.answer(
+        "<b>Все категории, которые понимает бот (RU / UZ / EN):</b>\n\n"
+        "<b>📉 Расходы:</b>\n"
+        "🍔 Еда — <code>обед 35000</code>, <code>кофе 18к</code>, <code>корзинка 120000</code>\n"
+        "🚕 Транспорт — <code>такси 20к</code>, <code>автобус 2000</code>, <code>атто 50к</code>\n"
+        "🎓 Учёба — <code>контракт 3.5 млн</code>, <code>тетрадь и ручка 25к</code>\n"
+        "🇨🇳 Китай и Карго — <code>карго 180к</code>, <code>pinduoduo 200к</code>\n"
+        "📱 Связь и подписки — <code>яндекс плюс 25к</code>, <code>beeline 45к</code>\n"
+        "👕 Одежда — <code>кроссовки 450к</code>, <code>куртка 600к</code>\n"
+        "🏠 Дом — <code>аренда 300$</code>, <code>свет 90к</code>\n"
+        "💊 Здоровье — <code>аптека 75к</code>, <code>стоматолог 300к</code>\n"
+        "🛍 Покупки — <code>подарок маме 200к</code>, <code>uzum market 150к</code>\n"
+        "🤲 Пожертвования — <code>закят 150к</code>, <code>садака 20к</code>, <code>эхсон 100к</code>\n"
+        "💸 Переводы — <code>перевод 100к</code>\n"
+        "💳 Кредит / рассрочка — <code>uzum nasiya 350к</code>\n"
+        "🧩 Прочее — любая другая сумма и слово\n\n"
+        "<b>📈 Доходы:</b>\n"
+        "💼 Зарплата — <code>зарплата 5 млн</code>, <code>oylik 4 mln</code>\n"
+        "🤝 Аванс — <code>аванс 1 млн</code>\n"
+        "💸 Кешбэк — <code>кешбэк 50300 uzum</code>\n"
+        "💰 Продажи — <code>продал телефон 2 млн</code>, <code>фриланс 100$</code>\n"
+        "🎁 Подарок — <code>подарили 300к</code>\n"
+        "↩️ Возврат — <code>возврат за заказ 85к</code>\n"
+        "✨ Другое — <code>доход 200к</code>, <code>+150000</code>\n\n"
+        "<b>🔄 Все 4 вида долгов:</b>\n"
+        "🤝 Я занял — <code>занял у Али 200к</code>, <code>Alidan qarz oldim 200k</code>\n"
+        "📤 Я одолжил — <code>дал в долг Бобуру 50$</code>, <code>Boburga qarz berdim 50$</code>\n"
+        "💳 Я вернул — <code>отдал долг Али 100к</code>, <code>закрыл долг Али</code>\n"
+        "↩️ Мне вернули — <code>Бобур вернул 25$</code>, <code>мне вернули долг 100к</code>\n\n"
+        "<i>Суммы можно писать как <code>50к</code>, <code>1.5 млн</code>, <code>200 000</code>, <code>100$</code>, <code>наличные</code> / <code>картой</code>.</i>",
+        reply_markup=wallet_kb(wallet_key),
+        parse_mode="HTML",
     )
 
 
@@ -1050,28 +1711,200 @@ async def cmd_key(message: types.Message):
 async def cmd_debts(message: types.Message):
     wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
     wallet = await load_wallet(wallet_key)
-    accounts = wallet.get("accounts", [])
-    active = [d for d in wallet.get("debts", []) if not d.get("closed")]
-    if not active:
+    open_debts = [d for d in wallet.get("debts", []) if not d.get("closed")]
+    if not open_debts:
         await message.answer(
-            "🤝 Активных долгов сейчас нет.",
+            "📭 <b>Активных долгов нет.</b>",
             reply_markup=wallet_kb(wallet_key),
+            parse_mode="HTML",
         )
         return
 
-    lines = ["🤝 **Активные долги:**\n"]
-    for d in active[:20]:
-        acc = next((a for a in accounts if a.get("id") == d.get("accId")), None)
-        cur = acc.get("cur", "UZS") if acc else "UZS"
-        icon = "↗" if d.get("dir") == "out" else "↙"
-        tag = "Выдал" if d.get("dir") == "out" else "Взял"
-        lines.append(f"{icon} **{md_escape(d.get('person', ''))}** ({tag}): **{fmt_num(d.get('amount', 0))} {cur}**")
+    owe_list = [d for d in open_debts if d.get("dir") == "owe"]
+    owed_list = [d for d in open_debts if d.get("dir") == "owed"]
 
-    await message.answer(
-        "\n".join(lines),
-        reply_markup=wallet_kb(wallet_key),
-        parse_mode="Markdown",
+    lines = ["<b>📋 Активные долги:</b>\n"]
+    if owe_list:
+        lines.append("<b>🔴 Я должен:</b>")
+        for d in owe_list:
+            tot = float(d.get("amount") or 0)
+            pd = float(d.get("paid") or 0)
+            rem = max(0.0, tot - pd)
+            cur = h(d.get("cur") or "UZS")
+            lines.append(f"• {h(d.get('name', ''))}: <b>{fmt_num(rem)} {cur}</b> <i>(из {fmt_num(tot)})</i>")
+        lines.append("")
+    if owed_list:
+        lines.append("<b>🟢 Мне должны:</b>")
+        for d in owed_list:
+            tot = float(d.get("amount") or 0)
+            pd = float(d.get("paid") or 0)
+            rem = max(0.0, tot - pd)
+            cur = h(d.get("cur") or "UZS")
+            lines.append(f"• {h(d.get('name', ''))}: <b>{fmt_num(rem)} {cur}</b> <i>(из {fmt_num(tot)})</i>")
+
+    await message.answer("\n".join(lines), reply_markup=wallet_kb(wallet_key), parse_mode="HTML")
+
+
+@dp.message(Command("balance"))
+async def cmd_balance(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    wallet = await load_wallet(wallet_key)
+    accounts = wallet.get("accounts", [])
+    rates = wallet.get("rates", {"UZS": 1, "USD": 12138.78, "RUB": 146.66, "EUR": 13146.00})
+    bals = {a["id"]: float(a.get("init") or 0) for a in accounts}
+    acc_map = {a["id"]: a for a in accounts}
+
+    for tx in wallet.get("txs", []):
+        aid = tx.get("accId")
+        amt = float(tx.get("amount") or 0)
+        tt = tx.get("type")
+        if aid not in bals:
+            continue
+        if tt == "inc":
+            bals[aid] += amt
+        elif tt == "exp":
+            bals[aid] -= amt
+        elif tt in ("tr", "transfer"):
+            bals[aid] -= amt
+            toid = tx.get("toAccId")
+            if toid in bals:
+                to_amt = float(tx.get("toAmount") or 0)
+                if not to_amt:
+                    c_from = acc_map[aid].get("cur", "UZS")
+                    c_to = acc_map[toid].get("cur", "UZS")
+                    uzs_val = amt * float(rates.get(c_from, 1))
+                    to_amt = uzs_val / max(float(rates.get(c_to, 1)), 1e-6)
+                bals[toid] += to_amt
+
+    lines = ["<b>💰 Баланс по счетам:</b>\n"]
+    total_uzs = 0.0
+    for a in accounts:
+        if not a.get("on", True):
+            continue
+        b = bals.get(a["id"], 0.0)
+        cur = a.get("cur", "UZS")
+        total_uzs += b * float(rates.get(cur, 1))
+        lines.append(f"• {h(a.get('name', ''))}: <b>{fmt_num(b)} {h(cur)}</b>")
+    lines.append(f"\n📊 Итого (~в UZS): <b>{fmt_num(total_uzs)} UZS</b>")
+    await message.answer("\n".join(lines), reply_markup=wallet_kb(wallet_key), parse_mode="HTML")
+
+
+@dp.message(Command("today"))
+async def cmd_today(message: types.Message):
+    wallet_key = await get_or_create_tg_wallet_key(message.from_user.id)
+    wallet = await load_wallet(wallet_key)
+    today_prefix = datetime.now(TZ_TASHKENT).strftime("%Y-%m-%d")
+    acc_map = {a["id"]: a for a in wallet.get("accounts", [])}
+    rates = wallet.get("rates", {"UZS": 1, "USD": 12138.78, "RUB": 146.66, "EUR": 13146.00})
+
+    today_txs = [t for t in wallet.get("txs", []) if str(t.get("date", "")).startswith(today_prefix)]
+    if not today_txs:
+        await message.answer(
+            f"📅 За сегодня ({today_prefix}) операций пока нет.",
+            reply_markup=wallet_kb(wallet_key),
+            parse_mode="HTML",
+        )
+        return
+
+    inc_uzs = exp_uzs = 0.0
+    cat_totals: dict[str, float] = {}
+    for t in today_txs:
+        cur = acc_map.get(t.get("accId"), {}).get("cur", "UZS")
+        val = float(t.get("amount") or 0) * float(rates.get(cur, 1))
+        if t.get("type") == "inc":
+            inc_uzs += val
+        elif t.get("type") == "exp":
+            exp_uzs += val
+            key = f"{t.get('ico', '🧩')} {t.get('cat', 'Прочее')}"
+            cat_totals[key] = cat_totals.get(key, 0.0) + val
+
+    lines = [
+        f"<b>📅 Сводка за {today_prefix}</b> ({len(today_txs)} оп.):\n",
+        f"📈 Доходы: <b>+{fmt_num(inc_uzs)} UZS</b>",
+        f"📉 Расходы: <b>-{fmt_num(exp_uzs)} UZS</b>",
+    ]
+    if cat_totals:
+        lines.append("\n<b>Расходы по категориям:</b>")
+        for k, v in sorted(cat_totals.items(), key=lambda x: -x[1]):
+            lines.append(f"• {h(k)}: <b>{fmt_num(v)} UZS</b>")
+    await message.answer("\n".join(lines), reply_markup=wallet_kb(wallet_key), parse_mode="HTML")
+
+
+@dp.callback_query(F.data.startswith("dp:"))
+async def cb_debt_pick(query: CallbackQuery):
+    parts = query.data.split(":")
+    if len(parts) != 3:
+        return await query.answer("Ошибка выбора")
+    _, token, choice = parts
+    raw_pend = await redis_get(f"gf:pend:{token}")
+    if not raw_pend:
+        await query.message.edit_text("⏳ Время выбора истекло. Отправь сообщение ещё раз.")
+        return await query.answer("Истекло")
+
+    pend = json.loads(raw_pend)
+    if pend.get("uid") != query.from_user.id:
+        return await query.answer("Не твоя операция", show_alert=True)
+
+    await redis_del(f"gf:pend:{token}")
+    wallet_key = pend["key"]
+    wallet = await load_wallet(wallet_key)
+    accounts = wallet.get("accounts", [])
+    action = pend["action"]
+    amount = float(pend["amount"])
+    note = pend.get("note", "")
+    date_str = pend.get("date") or now_tashkent_str()
+    raw_text = pend.get("raw_text", "")
+    explicit_cur = pend.get("explicit_cur")
+
+    if choice == "x":
+        cur = explicit_cur or "UZS"
+        acc = choose_account(accounts, cur, raw_text, False)
+        tx_type = "exp" if action == "repay_owe" else "inc"
+        ico = "💳" if action == "repay_owe" else "↩️"
+        cat = "Оплата долга" if action == "repay_owe" else "Вернули долг"
+        tx_id = _next_id(wallet, 0)
+        tx_record = {
+            "id": tx_id,
+            "type": tx_type,
+            "amount": amount,
+            "accId": acc["id"],
+            "toAccId": "",
+            "ico": ico,
+            "cat": cat,
+            "subcat": "",
+            "note": note or cat,
+            "date": date_str,
+        }
+        wallet.setdefault("txs", []).insert(0, tx_record)
+        await save_wallet(wallet_key, wallet, existing=wallet)
+        await query.message.edit_text(
+            format_tx_reply({**tx_record, "accName": acc["name"], "accCur": acc["cur"]}),
+            reply_markup=wallet_kb(wallet_key, undo_tx_id=tx_id),
+            parse_mode="HTML",
+        )
+        return await query.answer("Записано")
+
+    try:
+        idx = int(choice)
+        debt_id = pend["debt_ids"][idx]
+    except Exception:
+        return await query.answer("Ошибка выбора")
+
+    debt = next((d for d in wallet.get("debts", []) if str(d.get("id")) == str(debt_id)), None)
+    if not debt:
+        await query.message.edit_text("⚠️ Эта карточка долга уже удалена.")
+        return await query.answer("Не найдено")
+
+    debt_cur = debt.get("cur") or explicit_cur or "UZS"
+    acc = choose_account(accounts, debt_cur, raw_text, False)
+    res = apply_debt_repay(wallet, debt, amount, acc, note, date_str)
+    await save_wallet(wallet_key, wallet, existing=wallet)
+    await query.message.edit_text(
+        format_debt_reply(res, action),
+        reply_markup=wallet_kb(wallet_key, undo_tx_id=res["tx"]["id"]),
+        parse_mode="HTML",
     )
+    await query.answer("Готово")
 
 
 @dp.callback_query(F.data.startswith("undo:"))
@@ -1081,52 +1914,17 @@ async def cb_undo(query: CallbackQuery):
         return await query.answer("Ошибка отмены")
     _, wallet_key, tx_id_str = parts
     wallet = await load_wallet(wallet_key)
-    removed_tx = next((t for t in wallet.get("txs", []) if str(t.get("id")) == tx_id_str), None)
-    if not removed_tx:
-        return await query.answer("Запись уже была удалена")
-
-    del_ids = set(str(x) for x in wallet.get("deletedIds", []))
-    del_ids.add(tx_id_str)
-    undo_msg = "🗑 **Операция отменена и удалена из кошелька.**"
-
-    if removed_tx.get("goalId"):
-        acc = next((a for a in wallet.get("accounts", []) if a.get("id") == removed_tx.get("accId")), None)
-        cur = acc.get("cur", "UZS") if acc else "UZS"
-        uzs_val = float(removed_tx.get("amount") or 0) * float(wallet.get("rates", {}).get(cur, 1))
-        for gl in wallet.get("goals", []):
-            if str(gl.get("id")) == str(removed_tx.get("goalId")):
-                if removed_tx.get("goalOp") == "withdraw":
-                    gl["saved"] = float(gl.get("saved") or 0) + uzs_val
-                else:
-                    gl["saved"] = max(0.0, float(gl.get("saved") or 0) - uzs_val)
-                break
-
-    debt_id = removed_tx.get("debtId")
-    debt_op = removed_tx.get("debtOp")
-    if debt_id and debt_op == "create":
-        debt_id_str = str(debt_id)
-        wallet["debts"] = [d for d in wallet.get("debts", []) if str(d.get("id")) != debt_id_str]
-        del_ids.add(debt_id_str)
-        undo_msg = "🗑 **Долг и операция отменены и удалены из кошелька.**"
-    elif debt_id and debt_op == "repay":
-        for d in wallet.get("debts", []):
-            if str(d.get("id")) == str(debt_id):
-                restore = (
-                    float(removed_tx["debtDelta"])
-                    if removed_tx.get("debtDelta") is not None
-                    else float(removed_tx.get("amount") or 0)
-                )
-                d["amount"] = round(float(d.get("amount") or 0) + restore, 2)
-                if d["amount"] > 0:
-                    d["closed"] = False
-                break
-        undo_msg = "🗑 **Оплата долга отменена, остаток долга восстановлен.**"
-
-    wallet["txs"] = [t for t in wallet.get("txs", []) if str(t.get("id")) != tx_id_str]
-    wallet["deletedIds"] = list(del_ids)[-500:]
-    await save_wallet(wallet_key, wallet, existing=wallet)
-    await query.message.edit_text(undo_msg, parse_mode="Markdown")
-    await query.answer("Удалено")
+    ok, extra_msg = rollback_tx(wallet, tx_id_str)
+    if ok:
+        await save_wallet(wallet_key, wallet, existing=wallet)
+        extra_line = f"\n{h(extra_msg)}" if extra_msg else ""
+        await query.message.edit_text(
+            f"🗑 <b>Операция отменена и удалена из кошелька.</b>{extra_line}",
+            parse_mode="HTML",
+        )
+        await query.answer("Удалено")
+    else:
+        await query.answer("Запись уже была удалена")
 
 
 @dp.message(F.voice)
@@ -1139,16 +1937,20 @@ async def voice_tx_handler(message: types.Message):
         recognized = ""
 
     if not recognized:
-        await message.answer("⚠️ Не удалось распознать голосовое сообщение. Попробуй сказать чётче или напиши текстом.")
+        await message.answer(
+            "⚠️ Не удалось распознать голосовое сообщение. Попробуй сказать чётче или напиши текстом."
+        )
         return
 
-    await process_and_reply_tx(message, recognized, voice_prefix=f"🎙 _{md_escape(recognized)}_\n\n")
+    await process_and_reply_tx(message, recognized, voice_prefix=f"🎙 <i>{h(recognized)}</i>\n\n")
 
 
 @dp.message(F.text)
 async def text_tx_handler(message: types.Message):
     await process_and_reply_tx(message, message.text)
 
+
+# ── FastAPI Routes ────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/app", response_class=HTMLResponse)
@@ -1199,20 +2001,12 @@ async def api_sms(request: Request):
     if not re.match(r"^GF-\d{4}-\d{4}$", clean_key) or not text:
         return JSONResponse({"ok": False, "error": "bad params"}, status_code=400, headers=NO_CACHE_HEADERS)
     wallet = await load_wallet(clean_key)
-    parsed = parse_transaction_text(
-        text, wallet.get("accounts", []), wallet.get("goals", [])
-    )
-    if not parsed:
+    parsed = parse_transaction_text(text, wallet.get("accounts", []), allow_debts=False)
+    if not parsed or parsed.get("kind") != "tx":
         return JSONResponse({"ok": False, "error": "unrecognized"}, status_code=422, headers=NO_CACHE_HEADERS)
-    if parsed.get("goalId"):
-        rates = wallet.get("rates", {})
-        uzs_add = parsed["amount"] * float(rates.get(parsed["accCur"], 1))
-        for gl in wallet.get("goals", []):
-            if str(gl.get("id")) == str(parsed["goalId"]):
-                gl["saved"] = float(gl.get("saved") or 0) + uzs_add
-                break
+    tx_id = _next_id(wallet, 0)
     tx_record = {
-        "id": parsed["id"],
+        "id": tx_id,
         "type": parsed["type"],
         "amount": parsed["amount"],
         "accId": parsed["accId"],
@@ -1220,7 +2014,6 @@ async def api_sms(request: Request):
         "ico": parsed["ico"],
         "cat": parsed["cat"],
         "subcat": parsed.get("subcat", ""),
-        "goalId": parsed.get("goalId", ""),
         "note": parsed["note"],
         "date": parsed["date"],
     }
@@ -1314,7 +2107,7 @@ async def apple_icon():
 async def health():
     return {
         "ok": True,
-        "version": "5.7-debts",
+        "version": "5.8-all-debts",
         "redis": bool(REDIS_URL and REDIS_TOKEN),
         "gemini": bool(os.getenv("GEMINI_API_KEY")),
     }
