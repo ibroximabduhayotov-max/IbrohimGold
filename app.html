@@ -53,6 +53,10 @@
     .bal-big { font-size: 30px; font-weight: 800; letter-spacing: -0.6px; margin: 6px 0 14px; background: linear-gradient(90deg, #FFF3B8, #F5C84C, #D4AF37); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .pill-gold { background: rgba(245, 200, 76, 0.14); border: 1px solid var(--gold-border); color: var(--gold-hi); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .pill-red { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: var(--red); padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .pill-muted { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: var(--muted); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .acc-row-main { min-width: 0; flex: 1; }
+    .acc-row-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .flow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
     .flow-box { background: var(--card2); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.05); }
@@ -251,7 +255,7 @@
       <div class="h-scroll" id="accountsCarousel"></div>
     </div>
 
-        <div class="card">
+    <div class="card">
       <div class="row-between">
         <strong style="font-size:16px" data-i18n="categories">Категории</strong>
         <span class="gold-txt" style="font-size:13px;cursor:pointer" onclick="switchTab('stats')"><span data-i18n="statistics">Статистика</span> ›</span>
@@ -610,7 +614,7 @@
     </div>
   </div>
 
-    <!-- MODAL: ФИЛЬТРЫ ИСТОРИИ -->
+  <!-- MODAL: ФИЛЬТРЫ ИСТОРИИ -->
   <div class="modal" id="filterModal" onclick="if(event.target===this)closeModals()">
     <div class="sheet">
       <div class="row-between" style="margin-bottom:12px">
@@ -679,7 +683,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.7</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.8</div>
     </div>
   </div>
 
@@ -838,6 +842,16 @@
         add_acc_btn: 'Добавить счёт',
         acc_on: 'Включён',
         acc_off: 'Скрыт',
+        acc_edit_title: 'Изменить название счёта',
+        acc_lbl_name: 'Название счёта',
+        acc_bal_readonly: 'Текущий баланс ({c}) не редактируется, чтобы отчёты и история не сбились.',
+        acc_del_title: 'Удалить счёт?',
+        acc_del_btn: 'Удалить счёт',
+        acc_del_last: 'Нельзя удалить последний счёт',
+        acc_del_hide_instead: 'Скрыть счёт вместо удаления',
+        acc_del_safe_note: 'К этому счёту не привязаны операции и долги — его можно безопасно удалить.',
+        acc_del_linked_warn: 'Связанные записи: операций — {t}, долгов — {d}. Если удалить счёт, его баланс уйдёт из общего баланса, но все операции, расходы/доходы, валюта ({c}) и отчёты полностью сохранятся. Если просто не хотите учитывать его в балансе — нажмите «Скрыть».',
+        acc_deleted_lbl: 'Удалённый счёт',
         clear: 'Очистить',
         filters: 'Фильтры',
         f_all: 'Все типы операций',
@@ -950,6 +964,10 @@
         t_debt_reopened: 'Возвращено в активные',
         t_debt_deleted: 'Долг ({p}) удалён',
         t_acc_added: 'Счёт добавлен',
+        t_acc_updated: 'Название счёта обновлено',
+        t_acc_deleted: 'Счёт «{n}» удалён',
+        t_acc_restored: 'Счёт восстановлен',
+        t_acc_hidden: 'Счёт «{n}» скрыт',
         t_budget_ok: 'Бюджет обновлён',
         t_key_copied: 'Ключ {k} скопирован',
         t_key_fmt: 'Формат ключа: GF-XXXX-XXXX',
@@ -1000,7 +1018,7 @@
         debt_linked_active: '🔗 Связано с долгом: {p} (ост. {v} {c})',
         debt_linked_closed: '🔗 Связано с долгом: {p} (закрыт)'
       },
-            uz: {
+      uz: {
         locale: 'uz-UZ',
         months: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
         months_gen: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
@@ -1150,6 +1168,16 @@
         add_acc_btn: "Hisob qo'shish",
         acc_on: 'Yoqilgan',
         acc_off: 'Yashirilgan',
+        acc_edit_title: "Hisob nomini o'zgartirish",
+        acc_lbl_name: 'Hisob nomi',
+        acc_bal_readonly: "Hisobotlar va tarix buzilmasligi uchun balans ({c}) o'zgartirilmaydi.",
+        acc_del_title: "Hisob o'chirilsinmi?",
+        acc_del_btn: "Hisobni o'chirish",
+        acc_del_last: "Oxirgi hisobni o'chirib bo'lmaydi",
+        acc_del_hide_instead: "O'chirish o'rniga yashirish",
+        acc_del_safe_note: "Bu hisobga operatsiya va qarzlar bog'lanmagan — uni xavfsiz o'chirish mumkin.",
+        acc_del_linked_warn: "Bog'langan yozuvlar: operatsiyalar — {t}, qarzlar — {d}. Hisob o'chirilsa, uning balansi umumiy balansdan ketadi, lekin barcha operatsiyalar, xarajat/daromad, valyuta ({c}) va hisobotlar to'liq saqlanib qoladi. Faqat umumiy balansdan chiqarmoqchi bo'lsangiz — «Yashirish»ni bosing.",
+        acc_deleted_lbl: "O'chirilgan hisob",
         clear: 'Tozalash',
         filters: 'Filtrlar',
         f_all: 'Barcha operatsiyalar',
@@ -1262,6 +1290,10 @@
         t_debt_reopened: 'Faol qarzlarga qaytarildi',
         t_debt_deleted: "Qarz ({p}) o'chirildi",
         t_acc_added: "Hisob qo'shildi",
+        t_acc_updated: 'Hisob nomi yangilandi',
+        t_acc_deleted: "«{n}» hisobi o'chirildi",
+        t_acc_restored: 'Hisob qayta tiklandi',
+        t_acc_hidden: '«{n}» hisobi yashirildi',
         t_budget_ok: 'Byudjet yangilandi',
         t_key_copied: '{k} kaliti nusxalandi',
         t_key_fmt: 'Kalit formati: GF-XXXX-XXXX',
@@ -1462,6 +1494,16 @@
         add_acc_btn: 'Add account',
         acc_on: 'Active',
         acc_off: 'Hidden',
+        acc_edit_title: 'Rename account',
+        acc_lbl_name: 'Account name',
+        acc_bal_readonly: 'Balance ({c}) is read-only so reports and history stay intact.',
+        acc_del_title: 'Delete account?',
+        acc_del_btn: 'Delete account',
+        acc_del_last: 'Cannot delete the last account',
+        acc_del_hide_instead: 'Hide account instead',
+        acc_del_safe_note: 'No transactions or debts are linked to this account — safe to delete.',
+        acc_del_linked_warn: 'Linked records: {t} transactions, {d} debts. Deleting removes its balance from the total, while keeping all transactions, income/expenses, currency ({c}), and reports intact. To just exclude it from the total balance, use "Hide" instead.',
+        acc_deleted_lbl: 'Deleted account',
         clear: 'Clear',
         filters: 'Filters',
         f_all: 'All transaction types',
@@ -1574,6 +1616,10 @@
         t_debt_reopened: 'Moved back to active',
         t_debt_deleted: 'Debt ({p}) deleted',
         t_acc_added: 'Account added',
+        t_acc_updated: 'Account renamed',
+        t_acc_deleted: 'Account "{n}" deleted',
+        t_acc_restored: 'Account restored',
+        t_acc_hidden: 'Account "{n}" hidden',
         t_budget_ok: 'Budget updated',
         t_key_copied: 'Key {k} copied',
         t_key_fmt: 'Key format: GF-XXXX-XXXX',
@@ -1626,7 +1672,7 @@
       }
     };
 
-        const CAT_TR = {
+    const CAT_TR = {
       'Еда': { uz: 'Ovqat', en: 'Food' },
       'Транспорт': { uz: 'Transport', en: 'Transport' },
       'Цели': { uz: 'Maqsadlar', en: 'Goals' },
@@ -1942,6 +1988,18 @@
     function escHtml(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
+    function getRecAccCur(accId, rec) {
+      const a = state.accounts.find(x => x.id === accId);
+      if (a) return a.cur;
+      if (rec && rec.accCur) return rec.accCur;
+      return 'UZS';
+    }
+    function getRecAccName(accId, rec) {
+      const a = state.accounts.find(x => x.id === accId);
+      if (a) return trAccName(a.name);
+      if (rec && rec.accName) return trAccName(rec.accName);
+      return '';
+    }
     function normName(s) {
       return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
     }
@@ -1981,10 +2039,9 @@
       if (tType === 'exp' && catName === 'Выдача долга') return { mode: 'issue', dir: 'out' };
       return null;
     }
-        function ensureDebtHistory(d) {
+    function ensureDebtHistory(d) {
       if (Array.isArray(d.history) && d.history.length > 0) return d.history;
-      const acc = state.accounts.find(x => x.id === d.accId);
-      const cur = acc ? acc.cur : 'UZS';
+      const cur = getRecAccCur(d.accId, d);
       const orig = Number(d.origAmount || d.amount || 0);
       const rem = Number(d.amount || 0);
       const seeded = [];
@@ -2021,8 +2078,7 @@
     }
     function getDebtDisplayHistory(d) {
       if (Array.isArray(d.history) && d.history.length > 0) return d.history;
-      const acc = state.accounts.find(x => x.id === d.accId);
-      const cur = acc ? acc.cur : 'UZS';
+      const cur = getRecAccCur(d.accId, d);
       const orig = Number(d.origAmount || d.amount || 0);
       const rem = Number(d.amount || 0);
       const out = [];
@@ -2345,9 +2401,10 @@
         if (t.type === 'trf') {
           if (map[t.accId] !== undefined) map[t.accId] -= Number(t.amount) || 0;
           if (map[t.toAccId] !== undefined) {
-            const fromAcc = state.accounts.find(x => x.id === t.accId);
             const toAcc = state.accounts.find(x => x.id === t.toAccId);
-            const conv = fromAcc && toAcc ? (toUZS(Number(t.amount) || 0, fromAcc.cur) / (state.rates[toAcc.cur] || 1)) : (Number(t.amount) || 0);
+            const fromCur = getRecAccCur(t.accId, t);
+            const toCur = toAcc ? toAcc.cur : (t.toAccCur || fromCur);
+            const conv = fromCur && toCur ? (toUZS(Number(t.amount) || 0, fromCur) / (state.rates[toCur] || 1)) : (Number(t.amount) || 0);
             map[t.toAccId] += conv;
           }
         }
@@ -2457,7 +2514,7 @@
           const b = bals[a.id] || 0;
           const el = document.createElement('div');
           el.className = 'acc-card';
-          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${trAccName(a.name)}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${escHtml(trAccName(a.name))}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
           car.appendChild(el);
         });
       }
@@ -2478,8 +2535,7 @@
 
       let mInc = 0, mExp = 0;
       monthTxs().forEach(t => {
-        const a = state.accounts.find(x => x.id === t.accId);
-        const uzs = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
+        const uzs = toUZS(Number(t.amount) || 0, getRecAccCur(t.accId, t));
         if (t.type === 'inc') mInc += uzs;
         if (t.type === 'exp') mExp += uzs;
       });
@@ -2525,8 +2581,7 @@
       const map = {};
       let total = 0;
       items.forEach(t => {
-        const a = state.accounts.find(x => x.id === t.accId);
-        const u = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
+        const u = toUZS(Number(t.amount) || 0, getRecAccCur(t.accId, t));
         map[t.cat] = (map[t.cat] || 0) + u;
         total += u;
       });
@@ -2556,7 +2611,7 @@
         </svg>${legend}`;
     }
 
-        function openTxForm(type) {
+    function openTxForm(type) {
       closeModals();
       fillAccSelects();
       document.getElementById('txDate').value = nowLocalIso16();
@@ -2698,8 +2753,7 @@
         }
 
         activeList.forEach(d => {
-          const da = state.accounts.find(x => x.id === d.accId);
-          const cur = da ? da.cur : 'UZS';
+          const cur = getRecAccCur(d.accId, d);
           const chip = document.createElement('div');
           chip.className = 'sub-chip' + (String(selDebtId) === String(d.id) ? ' active' : '');
           chip.textContent = `${d.dir === 'out' ? '↗' : '↙'} ${d.person} (${tr('debt_rem_short')} ${fmtCurVal(d.amount, cur)} ${cur})`;
@@ -2770,8 +2824,7 @@
         const typedName = (document.getElementById('txDebtPerson')?.value || txDebtPersonDraft || '').trim();
         const matched = findActiveDebtByName(typedName, dm.dir);
         if (matched) {
-          const da = state.accounts.find(x => x.id === matched.accId);
-          const dCur = da ? da.cur : 'UZS';
+          const dCur = getRecAccCur(matched.accId, matched);
           const addConv = roundCurAmt(convertAmt(amt, payCur, dCur), dCur);
           prevBox.style.display = 'block';
           if (amt > 0) {
@@ -2797,8 +2850,7 @@
 
       const d = state.debts.find(x => String(x.id) === String(selDebtId) && !x.closed && x.dir === dm.dir);
       if (!d) { prevBox.style.display = 'none'; return; }
-      const da = state.accounts.find(x => x.id === d.accId);
-      const dCur = da ? da.cur : 'UZS';
+      const dCur = getRecAccCur(d.accId, d);
       const convAmt = roundCurAmt(convertAmt(amt, payCur, dCur), dCur);
 
       prevBox.style.display = 'block';
@@ -2889,8 +2941,7 @@
         const histId = 'h_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         if (dm.mode === 'repay' && chosenDebt) {
           ensureDebtHistory(chosenDebt);
-          const da = state.accounts.find(x => x.id === chosenDebt.accId);
-          const dCur = da ? da.cur : 'UZS';
+          const dCur = getRecAccCur(chosenDebt.accId, chosenDebt);
           const paidInDebtCur = roundCurAmt(convertAmt(amt, payCur, dCur), dCur);
           const prevAmt = Number(chosenDebt.amount) || 0;
           if (!chosenDebt.origAmount) chosenDebt.origAmount = prevAmt;
@@ -2921,8 +2972,7 @@
         } else if (dm.mode === 'issue') {
           if (chosenDebt) {
             ensureDebtHistory(chosenDebt);
-            const da = state.accounts.find(x => x.id === chosenDebt.accId);
-            const dCur = da ? da.cur : 'UZS';
+            const dCur = getRecAccCur(chosenDebt.accId, chosenDebt);
             const addInDebtCur = roundCurAmt(convertAmt(amt, payCur, dCur), dCur);
             const prevAmt = Number(chosenDebt.amount) || 0;
             const newAmt = roundCurAmt(prevAmt + addInDebtCur, dCur);
@@ -3057,8 +3107,7 @@
       let inc = 0, exp = 0;
       const groups = {};
       list.forEach(t => {
-        const a = state.accounts.find(x => x.id === t.accId);
-        const u = toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS');
+        const u = toUZS(Number(t.amount) || 0, getRecAccCur(t.accId, t));
         if (t.type === 'inc') inc += u;
         if (t.type === 'exp') exp += u;
         const dObj = new Date(t.date);
@@ -3085,7 +3134,8 @@
         card.className = 'card';
         let html = `<div class="row-between" style="margin-bottom:8px"><strong>${day}</strong><span class="muted">${fmt(g.sum)} UZS</span></div>`;
         g.items.forEach(t => {
-          const a = state.accounts.find(x => x.id === t.accId);
+          const tCur = getRecAccCur(t.accId, t);
+          const tAccLabel = getRecAccName(t.accId, t) || tr('acc_deleted_lbl');
           const time = new Date(t.date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
           const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
           const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
@@ -3094,13 +3144,13 @@
               <div style="display:flex;gap:10px;align-items:center;min-width:0">
                 <div class="badge-ico">${t.ico}</div>
                 <div style="min-width:0">
-                  <strong style="font-size:14px">${trCat(t.cat)}</strong>
-                  <div class="muted" style="font-size:11px">${a ? trAccName(a.name) : ''}</div>
-                  ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"${t.note}"</div>` : ''}
+                  <strong style="font-size:14px">${escHtml(trCat(t.cat))}</strong>
+                  <div class="muted" style="font-size:11px">${escHtml(tAccLabel)}</div>
+                  ${t.note ? `<div style="font-size:12px;color:#D1C7A3;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">"${escHtml(t.note)}"</div>` : ''}
                 </div>
               </div>
               <div style="text-align:right;flex-shrink:0">
-                <div class="${cls}" style="font-weight:700;font-size:14px">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
+                <div class="${cls}" style="font-weight:700;font-size:14px">${sign}${fmt(t.amount)} ${tCur}</div>
                 <div class="muted" style="font-size:10px">${time}</div>
               </div>
             </div>`;
@@ -3110,10 +3160,11 @@
       });
     }
 
-        function openTxDetail(id) {
+    function openTxDetail(id) {
       const t = state.txs.find(x => String(x.id) === String(id));
       if (!t) return;
-      const a = state.accounts.find(x => x.id === t.accId);
+      const tCur = getRecAccCur(t.accId, t);
+      const tAccLabel = getRecAccName(t.accId, t) || tr('acc_deleted_lbl');
       const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
       const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
       const dObj = new Date(t.date);
@@ -3122,16 +3173,15 @@
       document.getElementById('txDetailBody').innerHTML = `
         <div class="card" style="text-align:center">
           <div style="font-size:32px;margin-bottom:6px">${t.ico}</div>
-          <strong style="font-size:18px">${trCat(t.cat)}</strong>
-          <div class="${cls}" style="font-size:24px;font-weight:800;margin:8px 0">${sign}${fmt(t.amount)} ${a ? a.cur : 'UZS'}</div>
-          <div class="muted">${a ? trAccName(a.name) : ''} • ${dStr}</div>
+          <strong style="font-size:18px">${escHtml(trCat(t.cat))}</strong>
+          <div class="${cls}" style="font-size:24px;font-weight:800;margin:8px 0">${sign}${fmt(t.amount)} ${tCur}</div>
+          <div class="muted">${escHtml(tAccLabel)} • ${dStr}</div>
           ${t.note ? `<div style="margin-top:8px;color:#D1C7A3;font-size:13px">"${escHtml(t.note)}"</div>` : ''}
           ${(() => {
             if (!t.debtId) return '';
             const ld = state.debts.find(d => String(d.id) === String(t.debtId));
             if (!ld) return '';
-            const lda = state.accounts.find(x => x.id === ld.accId);
-            const lcur = lda ? lda.cur : 'UZS';
+            const lcur = getRecAccCur(ld.accId, ld);
             const txt = ld.closed
               ? tr('debt_linked_closed', { p: escHtml(ld.person) })
               : tr('debt_linked_active', { p: escHtml(ld.person), v: fmtCurVal(ld.amount, lcur), c: lcur });
@@ -3154,8 +3204,7 @@
       if (removed.goalId) {
         linkedGoal = state.goals.find(g => String(g.id) === String(removed.goalId));
         if (linkedGoal) {
-          const acc = state.accounts.find(a => a.id === removed.accId);
-          const uzsVal = toUZS(Number(removed.amount) || 0, acc ? acc.cur : 'UZS');
+          const uzsVal = toUZS(Number(removed.amount) || 0, getRecAccCur(removed.accId, removed));
           goalDeltaUzs = removed.goalOp === 'withdraw' ? uzsVal : -uzsVal;
           linkedGoal.saved = Math.max(0, (Number(linkedGoal.saved) || 0) + goalDeltaUzs);
         }
@@ -3173,10 +3222,8 @@
             origAmount: linkedDebt.origAmount,
             closed: linkedDebt.closed
           };
-          const da = state.accounts.find(x => x.id === linkedDebt.accId);
-          const dCur = da ? da.cur : 'UZS';
-          const pa = state.accounts.find(x => x.id === removed.accId);
-          const pCur = pa ? pa.cur : 'UZS';
+          const dCur = getRecAccCur(linkedDebt.accId, linkedDebt);
+          const pCur = getRecAccCur(removed.accId, removed);
           const delta = (removed.debtDelta !== undefined && removed.debtDelta !== null && removed.debtDelta !== '')
             ? Number(removed.debtDelta)
             : roundCurAmt(convertAmt(removed.amount, pCur, dCur), dCur);
@@ -3265,8 +3312,7 @@
         box.style.display = 'none';
         return;
       }
-      const da = state.accounts.find(x => x.id === matched.accId);
-      const dCur = da ? da.cur : 'UZS';
+      const dCur = getRecAccCur(matched.accId, matched);
       const pa = state.accounts.find(x => x.id === document.getElementById('dAcc')?.value);
       const pCur = pa ? pa.cur : dCur;
       const amt = parseAmt(document.getElementById('dAmt')?.value);
@@ -3323,8 +3369,7 @@
 
       if (existing) {
         ensureDebtHistory(existing);
-        const da = state.accounts.find(x => x.id === existing.accId);
-        const dCur = da ? da.cur : 'UZS';
+        const dCur = getRecAccCur(existing.accId, existing);
         const addConv = roundCurAmt(convertAmt(amount, payCur, dCur), dCur);
         const prevAmt = Number(existing.amount) || 0;
         const newAmt = roundCurAmt(prevAmt + addConv, dCur);
@@ -3423,8 +3468,7 @@
       document.getElementById('debtArchiveBtn').textContent = showArchivedDebts ? tr('active_btn') : tr('archive_btn', { n: archCount });
 
       state.debts.filter(d => !d.closed).forEach(d => {
-        const a = state.accounts.find(x => x.id === d.accId);
-        const u = toUZS(Number(d.amount) || 0, a ? a.cur : 'UZS');
+        const u = toUZS(Number(d.amount) || 0, getRecAccCur(d.accId, d));
         if (d.dir === 'out') outSum += u; else inSum += u;
       });
       document.getElementById('debtOutSum').textContent = `${fmt(outSum)} UZS`;
@@ -3438,8 +3482,7 @@
         return;
       }
       list.forEach(d => {
-        const a = state.accounts.find(x => x.id === d.accId);
-        const cur = a ? a.cur : 'UZS';
+        const cur = getRecAccCur(d.accId, d);
         const hasPartial = Number(d.origAmount) > Number(d.amount) && Number(d.amount) > 0;
         const histList = getDebtDisplayHistory(d);
         const isHistOpen = expandedDebtHist.has(String(d.id));
@@ -3456,14 +3499,14 @@
               const lbl = d.dir === 'in'
                 ? (isIssue ? tr('debt_h_issue_in') : tr('debt_h_repay_in'))
                 : (isIssue ? tr('debt_h_issue_out') : tr('debt_h_repay_out'));
-              const hAcc = state.accounts.find(x => x.id === h.accId);
+              const hAccName = getRecAccName(h.accId, h);
               const dateTxt = formatDebtHistDate(h.date);
               const hasTx = h.txId && state.txs.some(t => String(t.id) === String(h.txId));
               const clickAttr = hasTx ? `onclick="openTxDetail('${h.txId}')"` : '';
               const extraCur = (h.payCur && h.payCur !== cur && h.payAmount)
                 ? ` <span class="muted">(${fmtCurVal(h.payAmount, h.payCur)} ${h.payCur})</span>`
                 : '';
-              const subParts = [dateTxt, hAcc ? trAccName(hAcc.name) : '', h.note ? escHtml(h.note) : '', hasTx ? '🔗' : ''].filter(Boolean).join(' • ');
+              const subParts = [dateTxt, escHtml(hAccName), h.note ? escHtml(h.note) : '', hasTx ? '🔗' : ''].filter(Boolean).join(' • ');
               const valCls = isIssue ? 'gold-txt' : 'inc';
               const sign = isIssue ? '+' : '−';
               return `
@@ -3510,12 +3553,11 @@
       });
     }
 
-        function openDebtPartModal(id) {
+    function openDebtPartModal(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
-      const a = state.accounts.find(x => x.id === d.accId);
-      const cur = a ? a.cur : 'UZS';
-      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${trAccName(ac.name)} (${ac.cur})</option>`).join('');
+      const cur = getRecAccCur(d.accId, d);
+      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${escHtml(trAccName(ac.name))} (${ac.cur})</option>`).join('');
       const actionVerb = d.dir === 'in' ? tr('debt_verb_in', { c: cur }) : tr('debt_verb_out', { c: cur });
 
       document.getElementById('editTitle').textContent = tr('debt_part_title');
@@ -3571,7 +3613,7 @@
       const createTx = Boolean(document.getElementById('dpCreateTx')?.checked);
       const debtAcc = state.accounts.find(x => x.id === d.accId);
       const payAcc = state.accounts.find(x => x.id === accId) || debtAcc;
-      const dCur = debtAcc ? debtAcc.cur : 'UZS';
+      const dCur = getRecAccCur(d.accId, d);
       const pCur = payAcc ? payAcc.cur : dCur;
 
       const paidInDebtCur = roundCurAmt(convertAmt(paid, pCur, dCur), dCur);
@@ -3628,8 +3670,9 @@
       if (!d) return;
       editDebtDir = d.dir || 'out';
       const dAcc = state.accounts.find(x => x.id === d.accId);
-      const dCur = dAcc ? dAcc.cur : 'UZS';
-      const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${trAccName(ac.name)} (${ac.cur})</option>`).join('');
+      const dCur = getRecAccCur(d.accId, d);
+      const missingAccOpt = !dAcc ? `<option value="${escHtml(d.accId)}" selected>${escHtml(getRecAccName(d.accId, d) || tr('acc_deleted_lbl'))} (${dCur})</option>` : '';
+      const accOpts = missingAccOpt + state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${escHtml(trAccName(ac.name))} (${ac.cur})</option>`).join('');
 
       document.getElementById('editTitle').textContent = tr('debt_edit_title');
       document.getElementById('editBody').innerHTML = `
@@ -3779,11 +3822,10 @@
       let rawItems = [];
       if (statsMetric === 'debt') {
         rawItems = state.debts.map(d => {
-          const a = state.accounts.find(x => x.id === d.accId);
           const tag = d.dir === 'out' ? tr('lent_tag').toLowerCase() : tr('borrowed_tag').toLowerCase();
           return {
             dateStr: d.from || new Date().toISOString().slice(0, 10),
-            uzs: toUZS(Number(d.amount) || 0, a ? a.cur : 'UZS'),
+            uzs: toUZS(Number(d.amount) || 0, getRecAccCur(d.accId, d)),
             group: `${d.person} (${tag})`,
             isDebtGroup: true,
             ico: d.dir === 'out' ? '↗' : '↙',
@@ -3795,14 +3837,13 @@
         rawItems = state.txs
           .filter(t => t.type === statsMetric)
           .map(t => {
-            const a = state.accounts.find(x => x.id === t.accId);
             return {
               dateStr: t.date,
-              uzs: toUZS(Number(t.amount) || 0, a ? a.cur : 'UZS'),
+              uzs: toUZS(Number(t.amount) || 0, getRecAccCur(t.accId, t)),
               group: t.cat,
               isDebtGroup: false,
               ico: t.ico,
-              sub: t.note || (a ? trAccName(a.name) : ''),
+              sub: t.note || getRecAccName(t.accId, t) || tr('acc_deleted_lbl'),
               raw: t
             };
           });
@@ -3997,7 +4038,7 @@
         }).join('');
       }
 
-            const subCard = document.getElementById('statsSubcatCard');
+      const subCard = document.getElementById('statsSubcatCard');
       const subListEl = document.getElementById('statsSubcatList');
       document.getElementById('statsSubcatTitle').textContent = tr('st_subcat_title');
       const subItems = filtered.filter(it => it.group === 'Связь и подписки');
@@ -4046,21 +4087,192 @@
         });
       });
       const fa = document.getElementById('fAcc');
+      const prevFa = fa.value || 'all';
       fa.innerHTML = `<option value="all">${tr('all_accs')}</option>`;
       state.accounts.forEach(a => {
         const opt = document.createElement('option');
         opt.value = a.id; opt.textContent = trAccName(a.name); fa.appendChild(opt);
       });
+      fa.value = (prevFa === 'all' || state.accounts.some(a => a.id === prevFa)) ? prevFa : 'all';
     }
 
     function renderAccountsModal(bals) {
       const box = document.getElementById('accountsManageList');
+      if (!box) return;
       box.innerHTML = '';
       state.accounts.forEach(a => {
         const r = document.createElement('div');
         r.className = 'list-row';
-        r.innerHTML = `<div><strong>${trAccName(a.name)}</strong><div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div></div><button class="pill-gold" onclick="toggleAccOn('${a.id}')">${a.on ? tr('acc_on') : tr('acc_off')}</button>`;
+        r.style.cursor = 'default';
+        const dispName = escHtml(trAccName(a.name));
+        const safeId = escHtml(a.id);
+        const toggleCls = a.on ? 'pill-gold' : 'pill-muted';
+        r.innerHTML = `
+          <div class="acc-row-main">
+            <div class="acc-row-name">${dispName}</div>
+            <div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+          </div>
+          <div class="acc-row-actions">
+            <button class="${toggleCls}" onclick="toggleAccOn('${safeId}')">${a.on ? tr('acc_on') : tr('acc_off')}</button>
+            <button class="pill-gold" style="padding:6px 9px" onclick="openAccEditModal('${safeId}')" title="${escHtml(tr('acc_edit_title'))}">✏️</button>
+            <button class="pill-red" style="padding:6px 9px" onclick="openAccDeleteModal('${safeId}')" title="${escHtml(tr('acc_del_btn'))}">🗑</button>
+          </div>`;
         box.appendChild(r);
+      });
+    }
+
+    function openAccEditModal(id) {
+      const a = state.accounts.find(x => String(x.id) === String(id));
+      if (!a) return;
+      const bals = getAccBalances();
+      const safeId = escHtml(a.id);
+      document.getElementById('editTitle').textContent = tr('acc_edit_title');
+      document.getElementById('editBody').innerHTML = `
+        <div class="card" style="padding:12px">
+          <div class="row-between">
+            <strong>${escHtml(trAccName(a.name))}</strong>
+            <span class="pill-gold" style="font-size:11px">${a.cur}</span>
+          </div>
+          <div class="muted" style="margin-top:6px;font-size:12px">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+          <div class="muted" style="margin-top:4px;font-size:11.5px">${tr('acc_bal_readonly', { c: a.cur })}</div>
+        </div>
+        <label class="field-lbl">${tr('acc_lbl_name')}</label>
+        <input type="text" id="eaName" value="${escHtml(a.name)}" maxlength="32" />
+        <button class="btn-gold" onclick="saveAccountEdit('${safeId}')">${tr('save_changes_btn')}</button>
+      `;
+      openModal('editModal');
+    }
+
+    function saveAccountEdit(id) {
+      const a = state.accounts.find(x => String(x.id) === String(id));
+      if (!a) return;
+      const newName = (document.getElementById('eaName')?.value || '').trim();
+      if (!newName) return showToast(tr('t_enter_name'));
+      if (newName === a.name) {
+        closeEditModal();
+        return;
+      }
+      a.name = newName;
+      state.txs.forEach(t => {
+        if (t.type === 'trf' && (String(t.accId) === String(id) || String(t.toAccId) === String(id))) {
+          const parts = String(t.cat || '').split(' → ');
+          const fromA = state.accounts.find(x => x.id === t.accId);
+          const toA = state.accounts.find(x => x.id === t.toAccId);
+          const fromLabel = String(t.accId) === String(id) ? newName : (fromA ? fromA.name : (parts[0] || ''));
+          const toLabel = String(t.toAccId) === String(id) ? newName : (toA ? toA.name : (parts[1] || ''));
+          if (fromLabel || toLabel) t.cat = `${fromLabel} → ${toLabel}`;
+        }
+      });
+      saveData(true);
+      fillAccSelects();
+      closeEditModal();
+      renderAll();
+      showToast(tr('t_acc_updated'));
+    }
+
+    function countAccountLinks(id) {
+      const sid = String(id);
+      const txCount = state.txs.filter(t => String(t.accId) === sid || String(t.toAccId) === sid).length;
+      const debtCount = state.debts.filter(d => String(d.accId) === sid || (Array.isArray(d.history) && d.history.some(h => String(h.accId) === sid))).length;
+      return { txCount, debtCount };
+    }
+
+    function openAccDeleteModal(id) {
+      const a = state.accounts.find(x => String(x.id) === String(id));
+      if (!a) return;
+      if (state.accounts.length <= 1) {
+        return showToast(tr('acc_del_last'));
+      }
+      const bals = getAccBalances();
+      const { txCount, debtCount } = countAccountLinks(a.id);
+      const safeId = escHtml(a.id);
+      const noteHtml = (txCount > 0 || debtCount > 0)
+        ? tr('acc_del_linked_warn', { t: txCount, d: debtCount, c: a.cur })
+        : tr('acc_del_safe_note');
+      const hideBtnHtml = a.on
+        ? `<button class="btn-dark" style="margin-bottom:8px" onclick="hideAccountFromDel('${safeId}')">${tr('acc_del_hide_instead')}</button>`
+        : '';
+
+      document.getElementById('editTitle').textContent = tr('acc_del_title');
+      document.getElementById('editBody').innerHTML = `
+        <div class="card" style="padding:12px">
+          <div class="row-between">
+            <strong>${escHtml(trAccName(a.name))}</strong>
+            <span class="pill-gold" style="font-size:11px">${a.cur}</span>
+          </div>
+          <div class="muted" style="margin-top:6px">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+          <div class="muted" style="margin-top:8px;font-size:12px;line-height:1.45">${noteHtml}</div>
+        </div>
+        ${hideBtnHtml}
+        <button class="btn-danger" onclick="confirmDeleteAccount('${safeId}')">${tr('acc_del_btn')}</button>
+      `;
+      openModal('editModal');
+    }
+
+    function hideAccountFromDel(id) {
+      const a = state.accounts.find(x => String(x.id) === String(id));
+      if (!a) return;
+      a.on = false;
+      saveData(true);
+      closeEditModal();
+      renderAll();
+      showToast(tr('t_acc_hidden', { n: trAccName(a.name) }));
+    }
+
+    function confirmDeleteAccount(id) {
+      if (state.accounts.length <= 1) {
+        return showToast(tr('acc_del_last'));
+      }
+      const idx = state.accounts.findIndex(x => String(x.id) === String(id));
+      if (idx === -1) return;
+      const removed = state.accounts[idx];
+      const sid = String(removed.id);
+      const stamps = [];
+      const setStamp = (obj, key, val) => {
+        stamps.push({ obj, key, had: Object.prototype.hasOwnProperty.call(obj, key), prev: obj[key] });
+        obj[key] = val;
+      };
+
+      state.txs.forEach(t => {
+        if (String(t.accId) === sid) {
+          setStamp(t, 'accCur', removed.cur);
+          setStamp(t, 'accName', removed.name);
+        }
+        if (String(t.toAccId) === sid) {
+          setStamp(t, 'toAccCur', removed.cur);
+          setStamp(t, 'toAccName', removed.name);
+        }
+      });
+      state.debts.forEach(d => {
+        if (String(d.accId) === sid) {
+          setStamp(d, 'accCur', removed.cur);
+          setStamp(d, 'accName', removed.name);
+        }
+        if (Array.isArray(d.history)) {
+          d.history.forEach(h => {
+            if (String(h.accId) === sid) {
+              setStamp(h, 'accCur', removed.cur);
+              setStamp(h, 'accName', removed.name);
+            }
+          });
+        }
+      });
+
+      state.accounts.splice(idx, 1);
+      saveData(true);
+      fillAccSelects();
+      closeEditModal();
+      renderAll();
+      showToast(tr('t_acc_deleted', { n: trAccName(removed.name) }), () => {
+        stamps.forEach(s => {
+          if (s.had) s.obj[s.key] = s.prev;
+          else delete s.obj[s.key];
+        });
+        state.accounts.splice(Math.min(idx, state.accounts.length), 0, removed);
+        saveData(true);
+        fillAccSelects();
+        renderAll();
+        showToast(tr('t_acc_restored'));
       });
     }
 
@@ -4081,7 +4293,7 @@
       });
       document.getElementById('newAccName').value = '';
       document.getElementById('newAccBal').value = '';
-      saveData(true); renderAll();
+      saveData(true); fillAccSelects(); renderAll();
       showToast(tr('t_acc_added'));
     }
 
