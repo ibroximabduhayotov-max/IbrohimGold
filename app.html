@@ -77,6 +77,18 @@
     .acc-card { min-width: 124px; background: var(--card2); border: 1px solid var(--gold-border); border-radius: 15px; padding: 12px; flex-shrink: 0; }
     .acc-name { font-size: 12px; color: var(--muted); margin: 6px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .acc-sum { font-size: 14px; font-weight: 700; color: var(--gold-hi); }
+    .acc-card.credit-card { min-width: 148px; border-color: rgba(245, 200, 76, 0.34); }
+    .acc-card.credit-card.has-debt { border-color: rgba(239, 68, 68, 0.42); }
+    .acc-credit-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .credit-tag-pill { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 99px; background: rgba(245, 200, 76, 0.14); border: 1px solid var(--gold-border); color: var(--gold-hi); flex-shrink: 0; }
+    .acc-credit-debt { font-size: 11px; color: var(--red); font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-credit-ok { font-size: 10.5px; color: var(--green); margin-top: 3px; }
+    .credit-bar-bg { height: 5px; background: #262630; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .credit-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #F5C84C 0%, #EF4444 100%); }
+    .credit-bar-fill.safe { background: var(--gold-grad); }
+    .credit-auto-note { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+    .credit-card-debt { border-color: rgba(239, 68, 68, 0.34); }
+    .field-row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
 
     .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card2); border-radius: 12px; padding: 3px; margin: 10px 0 12px; border: 1px solid var(--gold-border); gap: 3px; }
     .seg-3 { grid-template-columns: repeat(3, 1fr); }
@@ -533,7 +545,8 @@
 
       <input type="text" id="txAmt" inputmode="decimal" oninput="bindAmountMask(this);updateTxDebtPreview()" />
       <select id="txAcc" onchange="updateTxDebtPreview()"></select>
-      <select id="txAccTo" style="display:none"></select>
+      <select id="txAccTo" style="display:none" onchange="updateTxDebtPreview()"></select>
+      <div id="txCreditPreview" class="debt-prev-box" style="display:none;margin:-2px 0 10px"></div>
       <div id="txCatWrap">
         <div class="muted" style="margin-bottom:6px" data-i18n="choose_cat">Выберите категорию *</div>
         <div class="cats-grid" id="txCatsGrid"></div>
@@ -604,11 +617,19 @@
       <div id="accountsManageList"></div>
       <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gold-border)">
         <strong style="font-size:14px;display:block;margin-bottom:8px" data-i18n="add_acc_title">+ Добавить аккаунт</strong>
-        <input type="text" id="newAccName" />
+        <div class="seg" style="margin:0 0 10px">
+          <button type="button" id="newAccKindStd" class="active" onclick="setNewAccKind('standard')" data-i18n="acc_kind_std">Обычный счёт</button>
+          <button type="button" id="newAccKindCred" onclick="setNewAccKind('credit')" data-i18n="acc_kind_credit">Кредитный лимит</button>
+        </div>
+        <input type="text" id="newAccName" maxlength="32" />
+        <div id="newAccLimitWrap" style="display:none">
+          <input type="text" id="newAccLimit" inputmode="decimal" oninput="bindAmountMask(this)" />
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <select id="newAccCur"><option value="UZS">UZS</option><option value="USD">USD</option><option value="RUB">RUB</option><option value="EUR">EUR</option></select>
           <input type="text" id="newAccBal" inputmode="decimal" oninput="bindAmountMask(this)" />
         </div>
+        <div id="newAccCreditHint" class="muted" style="display:none;font-size:11.5px;margin:-4px 0 10px;line-height:1.4"></div>
         <button class="btn-gold" onclick="addAccount()" data-i18n="add_acc_btn">Добавить счёт</button>
       </div>
     </div>
@@ -683,7 +704,7 @@
           Открой <b>ibrohim-gold-dayx.vercel.app</b> в Safari → нажми <b>Поделиться</b> (□↑) → <b>«На экран „Домой“»</b>.
         </p>
       </div>
-      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.8</div>
+      <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">Gold Finance v5.9</div>
     </div>
   </div>
 
@@ -746,7 +767,7 @@
         nav_history: 'История',
         nav_debts: 'Долги',
         nav_more: 'Ещё',
-        search_ph: 'Поиск по описанию, цели или категории...',
+        search_ph: 'Поиск по описанию, счёту, цели или категории...',
         monthly_bal: 'Ежемесячный баланс',
         no_ops_month: 'Операций за этот период нет',
         no_chart_month: 'Нет операций за {m}',
@@ -964,7 +985,7 @@
         t_debt_reopened: 'Возвращено в активные',
         t_debt_deleted: 'Долг ({p}) удалён',
         t_acc_added: 'Счёт добавлен',
-        t_acc_updated: 'Название счёта обновлено',
+        t_acc_updated: 'Счёт обновлён',
         t_acc_deleted: 'Счёт «{n}» удалён',
         t_acc_restored: 'Счёт восстановлен',
         t_acc_hidden: 'Счёт «{n}» скрыт',
@@ -1016,7 +1037,43 @@
         debt_restored_note: 'Операция удалена, долг пересчитан',
         debt_rem_short: 'ост.',
         debt_linked_active: '🔗 Связано с долгом: {p} (ост. {v} {c})',
-        debt_linked_closed: '🔗 Связано с долгом: {p} (закрыт)'
+        debt_linked_closed: '🔗 Связано с долгом: {p} (закрыт)',
+        acc_kind_lbl: 'Тип счёта',
+        acc_kind_std: 'Обычный счёт',
+        acc_kind_credit: 'Кредитный лимит',
+        acc_credit_limit_lbl: 'Кредитный лимит ({c}) *',
+        acc_credit_limit_ph: 'Кредитный лимит * (например: 5 000 000)',
+        acc_credit_bal_ph: 'Текущий долг (обычно 0)',
+        acc_credit_init_hint: 'Если долг уже есть (например, 159 000) — укажите его числом, мы запишем его в минус. По умолчанию кредитка скрыта из общего баланса (включить можно выше).',
+        acc_credit_reset_init: 'Сбросить старый начальный баланс (+{v} {c}) в 0',
+        acc_credit_reset_init_hint: 'Лимит не должен прибавляться к балансу — после сброса останутся только реальные операции.',
+        acc_credit_hide_on_convert: 'Скрыть из общего баланса (видеть только свои деньги)',
+        credit_tag: 'Кредитный лимит',
+        credit_tag_short: 'лимит',
+        credit_debt_short: 'Долг',
+        credit_no_debt: 'Долга нет',
+        credit_avail_line: 'Доступно: {a} из {l} {c}',
+        credit_debt_auto_hint: 'Этот долг считается автоматически по операциям кредитного счёта. Для погашения нажмите «Погасить».',
+        credit_repay_btn: '💸 Погасить',
+        credit_repay_title: 'Погасить кредитный лимит',
+        credit_repay_lbl: 'Погашение лимита',
+        credit_repay_from_lbl: 'Откуда перевести',
+        credit_repay_amt_lbl: 'Сумма погашения ({c}) *',
+        credit_repay_full_btn: 'Весь долг',
+        credit_repay_date_lbl: 'Дата и время',
+        credit_repay_no_double_hint: 'Будет создан перевод — лимит восстановится, долг уменьшится, а расходы месяца не задвоятся.',
+        credit_prev_exp: 'После операции: доступно {a} {c} • долг {d} {c}',
+        credit_prev_repay: 'Погашение: останется долг {d} {c} • доступно {a} {c}',
+        credit_prev_over_limit: 'Внимание: сумма превышает доступный лимит!',
+        credit_prev_closed: 'Долг по лимиту закроется полностью',
+        credit_h_spend: 'Расход по лимиту',
+        credit_h_repay: 'Погашение лимита',
+        acc_init_debt_lbl: 'Начальный долг',
+        credit_del_debt_note: 'Автоматическая карточка долга по этому кредитному лимиту тоже будет удалена (при отмене восстановится).',
+        t_enter_credit_limit: 'Укажи сумму кредитного лимита',
+        t_credit_repaid: 'Погашено ({p}). Остаток долга: {v} {c}',
+        t_credit_closed_full: 'Кредитный долг ({p}) полностью закрыт',
+        t_need_other_acc: 'Сначала добавь другой счёт для перевода'
       },
       uz: {
         locale: 'uz-UZ',
@@ -1072,7 +1129,7 @@
         nav_history: 'Tarix',
         nav_debts: 'Qarzlar',
         nav_more: 'Yana',
-        search_ph: "Tavsif, maqsad yoki kategoriya bo'yicha qidirish...",
+        search_ph: "Tavsif, hisob, maqsad yoki kategoriya bo'yicha qidirish...",
         monthly_bal: 'Oylik balans',
         no_ops_month: "Ushbu davr uchun operatsiyalar yo'q",
         no_chart_month: "{m} oyi uchun operatsiyalar yo'q",
@@ -1290,7 +1347,7 @@
         t_debt_reopened: 'Faol qarzlarga qaytarildi',
         t_debt_deleted: "Qarz ({p}) o'chirildi",
         t_acc_added: "Hisob qo'shildi",
-        t_acc_updated: 'Hisob nomi yangilandi',
+        t_acc_updated: 'Hisob yangilandi',
         t_acc_deleted: "«{n}» hisobi o'chirildi",
         t_acc_restored: 'Hisob qayta tiklandi',
         t_acc_hidden: '«{n}» hisobi yashirildi',
@@ -1342,7 +1399,43 @@
         debt_restored_note: "Operatsiya o'chirildi, qarz qayta hisoblandi",
         debt_rem_short: 'qol.',
         debt_linked_active: "🔗 Qarz bilan bog'liq: {p} (qol. {v} {c})",
-        debt_linked_closed: "🔗 Qarz bilan bog'liq: {p} (yopilgan)"
+        debt_linked_closed: "🔗 Qarz bilan bog'liq: {p} (yopilgan)",
+        acc_kind_lbl: 'Hisob turi',
+        acc_kind_std: 'Oddiy hisob',
+        acc_kind_credit: 'Kredit limit',
+        acc_credit_limit_lbl: 'Kredit limit ({c}) *',
+        acc_credit_limit_ph: 'Kredit limit * (masalan: 5 000 000)',
+        acc_credit_bal_ph: 'Joriy qarz (odatda 0)',
+        acc_credit_init_hint: "Agar qarz allaqachon bo'lsa (masalan, 159 000) — raqam sifatida kiriting, uni minusga yozamiz. Kredit karta sukut bo'yicha umumiy balansdan yashiriladi (yuqorida yoqishingiz mumkin).",
+        acc_credit_reset_init: "Eski boshlang'ich balansni (+{v} {c}) 0 ga tushirish",
+        acc_credit_reset_init_hint: "Limit balansga qo'shilmasligi kerak — 0 ga tushirilgach faqat haqiqiy operatsiyalar qoladi.",
+        acc_credit_hide_on_convert: "Umumiy balansdan yashirish (faqat o'z pulingizni ko'rish)",
+        credit_tag: 'Kredit limit',
+        credit_tag_short: 'limit',
+        credit_debt_short: 'Qarz',
+        credit_no_debt: "Qarz yo'q",
+        credit_avail_line: 'Mavjud: {a} / {l} {c}',
+        credit_debt_auto_hint: "Bu qarz kredit hisob operatsiyalari bo'yicha avtomatik hisoblanadi. To'lash uchun «To'lash» tugmasini bosing.",
+        credit_repay_btn: "💸 To'lash",
+        credit_repay_title: "Kredit limitni to'lash",
+        credit_repay_lbl: "Limit to'lovi",
+        credit_repay_from_lbl: "Qayerdan o'tkazish",
+        credit_repay_amt_lbl: "To'lov summasi ({c}) *",
+        credit_repay_full_btn: 'Hamma qarz',
+        credit_repay_date_lbl: 'Sana va vaqt',
+        credit_repay_no_double_hint: "O'tkazma yaratiladi — limit tiklanadi, qarz kamayadi, oylik xarajatlar esa ikki marta hisoblanmaydi.",
+        credit_prev_exp: 'Operatsiyadan keyin: mavjud {a} {c} • qarz {d} {c}',
+        credit_prev_repay: "To'lov: qolgan qarz {d} {c} • mavjud {a} {c}",
+        credit_prev_over_limit: 'Diqqat: summa mavjud limitdan oshib ketdi!',
+        credit_prev_closed: "Limit bo'yicha qarz to'liq yopiladi",
+        credit_h_spend: 'Limitdan xarajat',
+        credit_h_repay: "Limit to'lovi",
+        acc_init_debt_lbl: "Boshlang'ich qarz",
+        credit_del_debt_note: "Ushbu kredit limitga tegishli avtomatik qarz kartasi ham o'chiriladi (bekor qilinsa tiklanadi).",
+        t_enter_credit_limit: 'Kredit limit summasini kiriting',
+        t_credit_repaid: "To'landi ({p}). Qolgan qarz: {v} {c}",
+        t_credit_closed_full: "Kredit qarz ({p}) to'liq yopildi",
+        t_need_other_acc: "O'tkazma uchun avval boshqa hisob qo'shing"
       },
       en: {
         locale: 'en-US',
@@ -1398,7 +1491,7 @@
         nav_history: 'History',
         nav_debts: 'Debts',
         nav_more: 'More',
-        search_ph: 'Search by note, goal, or category...',
+        search_ph: 'Search by note, account, goal, or category...',
         monthly_bal: 'Monthly balance',
         no_ops_month: 'No transactions for this period',
         no_chart_month: 'No transactions in {m}',
@@ -1616,7 +1709,7 @@
         t_debt_reopened: 'Moved back to active',
         t_debt_deleted: 'Debt ({p}) deleted',
         t_acc_added: 'Account added',
-        t_acc_updated: 'Account renamed',
+        t_acc_updated: 'Account updated',
         t_acc_deleted: 'Account "{n}" deleted',
         t_acc_restored: 'Account restored',
         t_acc_hidden: 'Account "{n}" hidden',
@@ -1668,7 +1761,43 @@
         debt_restored_note: 'Transaction deleted, debt balance updated',
         debt_rem_short: 'left',
         debt_linked_active: '🔗 Linked to debt: {p} ({v} {c} left)',
-        debt_linked_closed: '🔗 Linked to debt: {p} (closed)'
+        debt_linked_closed: '🔗 Linked to debt: {p} (closed)',
+        acc_kind_lbl: 'Account type',
+        acc_kind_std: 'Regular account',
+        acc_kind_credit: 'Credit limit',
+        acc_credit_limit_lbl: 'Credit limit ({c}) *',
+        acc_credit_limit_ph: 'Credit limit * (e.g., 5 000 000)',
+        acc_credit_bal_ph: 'Current debt (usually 0)',
+        acc_credit_init_hint: 'If you already owe money (e.g., 159 000), enter it as a positive number — it will be stored as debt. New credit cards start hidden from the total balance (you can enable it above).',
+        acc_credit_reset_init: 'Reset old initial balance (+{v} {c}) to 0',
+        acc_credit_reset_init_hint: 'Credit limits should not inflate your balance — resetting keeps only real transactions.',
+        acc_credit_hide_on_convert: 'Hide from total balance (show own money only)',
+        credit_tag: 'Credit limit',
+        credit_tag_short: 'limit',
+        credit_debt_short: 'Debt',
+        credit_no_debt: 'No debt',
+        credit_avail_line: 'Available: {a} of {l} {c}',
+        credit_debt_auto_hint: 'This debt is tracked automatically from credit account transactions. Tap "Repay" to pay it down.',
+        credit_repay_btn: '💸 Repay',
+        credit_repay_title: 'Repay credit limit',
+        credit_repay_lbl: 'Limit repayment',
+        credit_repay_from_lbl: 'Pay from',
+        credit_repay_amt_lbl: 'Repayment amount ({c}) *',
+        credit_repay_full_btn: 'Full debt',
+        credit_repay_date_lbl: 'Date and time',
+        credit_repay_no_double_hint: 'Creates a transfer — restores your limit and reduces debt without double-counting monthly expenses.',
+        credit_prev_exp: 'After this: {a} {c} available • {d} {c} debt',
+        credit_prev_repay: 'Repayment: {d} {c} debt left • {a} {c} available',
+        credit_prev_over_limit: 'Warning: exceeds your available limit!',
+        credit_prev_closed: 'Credit debt will be fully settled',
+        credit_h_spend: 'Credit spend',
+        credit_h_repay: 'Limit repayment',
+        acc_init_debt_lbl: 'Initial debt',
+        credit_del_debt_note: 'The automatic debt card for this credit limit will also be removed (restored on Undo).',
+        t_enter_credit_limit: 'Enter a credit limit amount',
+        t_credit_repaid: 'Repaid ({p}). Debt left: {v} {c}',
+        t_credit_closed_full: 'Credit debt ({p}) fully settled',
+        t_need_other_acc: 'Add another account first to make a transfer'
       }
     };
 
@@ -1797,12 +1926,15 @@
         dAmt: 'debt_amt_ph',
         dNote: 'desc_ph',
         newAccName: 'acc_name_ph',
-        newAccBal: 'acc_bal_ph'
+        newAccBal: newAccKind === 'credit' ? 'acc_credit_bal_ph' : 'acc_bal_ph',
+        newAccLimit: 'acc_credit_limit_ph'
       };
       Object.entries(phMap).forEach(([id, k]) => {
         const el = document.getElementById(id);
         if (el) el.placeholder = tr(k);
       });
+      const crHint = document.getElementById('newAccCreditHint');
+      if (crHint) crHint.textContent = tr('acc_credit_init_hint');
     }
 
     function setLanguage(lang, fromModal = false) {
@@ -1927,6 +2059,8 @@
     let expandedDebtHist = new Set();
     let debtDir = 'out';
     let editDebtDir = 'out';
+    let newAccKind = 'standard';
+    let editAccKind = 'standard';
     let showArchivedDebts = false;
     let calDay = new Date().getDate();
 
@@ -2003,6 +2137,42 @@
     function normName(s) {
       return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
     }
+    function foldSearchText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/твс/g, 'tbc')
+        .replace(/тбс/g, 'tbc')
+        .replace(/узкард/g, 'uzcard')
+        .replace(/хумо/g, 'humo')
+        .replace(/узум/g, 'uzum')
+        .replace(/хамкор/g, 'hamkor')
+        .replace(/[‘’`]/g, "'");
+    }
+    function isCreditAcc(a) {
+      return Boolean(a && a.kind === 'credit');
+    }
+    function getCreditLimit(a) {
+      return Math.max(0, Number(a?.creditLimit) || 0);
+    }
+    function getCreditDebtAmt(a, rawBal) {
+      if (!a) return 0;
+      return Math.max(0, roundCurAmt(-(Number(rawBal) || 0), a.cur));
+    }
+    function getCreditAvail(a, rawBal) {
+      if (!a) return 0;
+      return Math.max(0, roundCurAmt(getCreditLimit(a) + (Number(rawBal) || 0), a.cur));
+    }
+    function creditDebtId(accId) {
+      return 'cd_' + String(accId);
+    }
+    function isCreditDebt(d) {
+      return Boolean(d && (d.isCredit || String(d.id || '').startsWith('cd_')));
+    }
+    function getTxConvToCur(t, targetCur) {
+      const fromCur = getRecAccCur(t.accId, t);
+      return roundCurAmt(convertAmt(Number(t.amount) || 0, fromCur, targetCur), targetCur);
+    }
     function convertAmt(amt, fromCur, toCur) {
       const n = Number(amt) || 0;
       if (!fromCur || !toCur || fromCur === toCur) return n;
@@ -2030,7 +2200,7 @@
     function findActiveDebtByName(person, dir) {
       const key = normName(person);
       if (!key) return null;
-      return state.debts.find(d => !d.closed && d.dir === dir && normName(d.person) === key) || null;
+      return state.debts.find(d => !d.closed && !isCreditDebt(d) && d.dir === dir && normName(d.person) === key) || null;
     }
     function getDebtCatMeta(tType, catName) {
       if (tType === 'exp' && catName === 'Оплата долга') return { mode: 'repay', dir: 'in' };
@@ -2076,7 +2246,159 @@
       d.history = seeded;
       return d.history;
     }
+    function getCreditDebtHistory(d) {
+      const accId = String(d.creditAccId || d.accId || '');
+      if (!accId) return [];
+      const acc = state.accounts.find(x => String(x.id) === accId);
+      const cur = acc ? acc.cur : getRecAccCur(accId, d);
+      const items = [];
+      state.txs.forEach(t => {
+        const isFrom = String(t.accId) === accId;
+        const isTo = String(t.toAccId) === accId;
+        if (!isFrom && !isTo) return;
+        const catDisp = trCat(t.cat);
+        const noteText = t.note ? (t.type === 'trf' ? t.note : `${catDisp} • ${t.note}`) : catDisp;
+        if (t.type === 'exp' && isFrom) {
+          items.push({
+            id: 'ctx_' + t.id,
+            txId: t.id,
+            kind: 'issue',
+            amount: roundCurAmt(Number(t.amount) || 0, cur),
+            payAmount: roundCurAmt(Number(t.amount) || 0, cur),
+            payCur: cur,
+            accId: t.accId,
+            date: t.date || '',
+            note: noteText,
+            isCreditTx: true
+          });
+        } else if (t.type === 'trf' && isFrom) {
+          items.push({
+            id: 'ctx_' + t.id,
+            txId: t.id,
+            kind: 'issue',
+            amount: roundCurAmt(Number(t.amount) || 0, cur),
+            payAmount: roundCurAmt(Number(t.amount) || 0, cur),
+            payCur: cur,
+            accId: t.accId,
+            date: t.date || '',
+            note: noteText,
+            isCreditTx: true
+          });
+        } else if (t.type === 'inc' && isFrom) {
+          items.push({
+            id: 'ctx_' + t.id,
+            txId: t.id,
+            kind: 'repay',
+            amount: roundCurAmt(Number(t.amount) || 0, cur),
+            payAmount: roundCurAmt(Number(t.amount) || 0, cur),
+            payCur: cur,
+            accId: t.accId,
+            date: t.date || '',
+            note: noteText,
+            isCreditTx: true
+          });
+        } else if (t.type === 'trf' && isTo) {
+          const fromCur = getRecAccCur(t.accId, t);
+          const conv = getTxConvToCur(t, cur);
+          items.push({
+            id: 'ctx_' + t.id,
+            txId: t.id,
+            kind: 'repay',
+            amount: conv,
+            payAmount: roundCurAmt(Number(t.amount) || 0, fromCur),
+            payCur: fromCur,
+            accId: t.accId,
+            date: t.date || '',
+            note: t.note || tr('credit_repay_lbl'),
+            isCreditTx: true
+          });
+        }
+      });
+      items.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0));
+      if (acc && Number(acc.init) < 0) {
+        const initDebt = roundCurAmt(Math.abs(Number(acc.init)), cur);
+        if (initDebt > 0) {
+          items.push({
+            id: 'cinit_' + accId,
+            txId: '',
+            kind: 'issue',
+            amount: initDebt,
+            payAmount: initDebt,
+            payCur: cur,
+            accId: acc.id,
+            date: '',
+            note: tr('acc_init_debt_lbl'),
+            isCreditTx: true,
+            legacy: true
+          });
+        }
+      }
+      return items;
+    }
+    function syncCreditDebts(balsOpt) {
+      if (!Array.isArray(state.debts)) state.debts = [];
+      const bals = balsOpt || getAccBalances();
+      const creditAccs = (state.accounts || []).filter(isCreditAcc);
+      const liveIds = new Set(creditAccs.map(a => creditDebtId(a.id)));
+
+      if (Array.isArray(state.deletedIds) && liveIds.size) {
+        state.deletedIds = state.deletedIds.filter(x => !liveIds.has(String(x)));
+      }
+      state.debts = state.debts.filter(d => !isCreditDebt(d) || liveIds.has(String(d.id)));
+
+      creditAccs.forEach(a => {
+        const cid = creditDebtId(a.id);
+        const rawBal = bals[a.id] || 0;
+        const debtAmt = getCreditDebtAmt(a, rawBal);
+        const limit = getCreditLimit(a);
+        const sid = String(a.id);
+        const aTxs = state.txs.filter(t => String(t.accId) === sid || String(t.toAccId) === sid);
+        const existingIdx = state.debts.findIndex(d => String(d.id) === cid);
+        const existing = existingIdx >= 0 ? state.debts[existingIdx] : null;
+
+        if (debtAmt <= 0 && aTxs.length === 0) {
+          if (existingIdx >= 0) state.debts.splice(existingIdx, 1);
+          return;
+        }
+
+        let totalSpent = Number(a.init) < 0 ? Math.abs(Number(a.init)) : 0;
+        let earliestDate = '';
+        aTxs.forEach(t => {
+          const isFrom = String(t.accId) === sid;
+          if (isFrom && (t.type === 'exp' || t.type === 'trf')) {
+            totalSpent += Number(t.amount) || 0;
+          }
+          const dPart = String(t.date || '').slice(0, 10);
+          if (dPart && (!earliestDate || dPart < earliestDate)) earliestDate = dPart;
+        });
+
+        const origAmt = Math.max(debtAmt, roundCurAmt(totalSpent, a.cur));
+        const nextRec = {
+          id: cid,
+          dir: 'in',
+          isCredit: true,
+          creditAccId: a.id,
+          creditLimit: limit,
+          person: a.name,
+          phone: existing?.phone || '',
+          amount: debtAmt,
+          origAmount: origAmt,
+          accId: a.id,
+          from: earliestDate || existing?.from || nowLocalIso16().slice(0, 10),
+          to: existing?.to || '',
+          note: '',
+          closed: debtAmt <= 0,
+          history: []
+        };
+        if (existingIdx >= 0) {
+          state.debts[existingIdx] = nextRec;
+        } else {
+          state.debts.unshift(nextRec);
+        }
+      });
+    }
     function getDebtDisplayHistory(d) {
+      if (isCreditDebt(d)) return getCreditDebtHistory(d);
       if (Array.isArray(d.history) && d.history.length > 0) return d.history;
       const cur = getRecAccCur(d.accId, d);
       const orig = Number(d.origAmount || d.amount || 0);
@@ -2134,8 +2456,9 @@
     function applyDeletedIds() {
       const del = new Set((state.deletedIds || []).map(String));
       if (!del.size) return;
+      const liveCreditIds = new Set((state.accounts || []).filter(isCreditAcc).map(a => creditDebtId(a.id)));
       state.txs = (state.txs || []).filter(t => !del.has(String(t.id)));
-      state.debts = (state.debts || []).filter(d => !del.has(String(d.id)));
+      state.debts = (state.debts || []).filter(d => liveCreditIds.has(String(d.id)) || !del.has(String(d.id)));
     }
 
     function showToast(text, undoFn) {
@@ -2359,6 +2682,7 @@
         if (local) {
           state = Object.assign(state, JSON.parse(local));
           applyDeletedIds();
+          syncCreditDebts();
         }
       } catch (e) {}
       applyStaticTranslations();
@@ -2370,6 +2694,7 @@
 
     function saveData(immediate = false) {
       applyDeletedIds();
+      syncCreditDebts();
       lastLocalMutation = Date.now();
       state.walletKey = walletKey;
       state.lang = currentLang;
@@ -2513,8 +2838,28 @@
         state.accounts.forEach(a => {
           const b = bals[a.id] || 0;
           const el = document.createElement('div');
-          el.className = 'acc-card';
-          el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${escHtml(trAccName(a.name))}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+          if (isCreditAcc(a)) {
+            const limit = getCreditLimit(a);
+            const debt = getCreditDebtAmt(a, b);
+            const avail = getCreditAvail(a, b);
+            const usedPct = limit > 0 ? Math.min(100, Math.round((debt / limit) * 100)) : (debt > 0 ? 100 : 0);
+            el.className = 'acc-card credit-card' + (debt > 0 ? ' has-debt' : '');
+            const subLine = debt > 0
+              ? `<div class="acc-credit-debt">${tr('credit_debt_short')}: ${state.hideBal ? '•••' : fmtCurVal(debt, a.cur)}</div>`
+              : `<div class="acc-credit-ok">${tr('credit_no_debt')}</div>`;
+            el.innerHTML = `
+              <div class="acc-credit-top">
+                <span style="font-size:16px">💳</span>
+                <span class="credit-tag-pill">${escHtml(tr('credit_tag_short'))}</span>
+              </div>
+              <div class="acc-name">${escHtml(trAccName(a.name))}</div>
+              <div class="acc-sum">${state.hideBal ? '•••' : fmtCurVal(avail, a.cur) + ' ' + a.cur}</div>
+              ${subLine}
+              <div class="credit-bar-bg"><div class="credit-bar-fill ${debt > 0 ? '' : 'safe'}" style="width:${usedPct}%"></div></div>`;
+          } else {
+            el.className = 'acc-card';
+            el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${escHtml(trAccName(a.name))}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
+          }
           car.appendChild(el);
         });
       }
@@ -2527,6 +2872,7 @@
       if (moreSub) moreSub.textContent = walletKey ? tr('key_sub', { k: walletKey }) : tr('tool_cloud_s');
 
       const bals = renderHeroOnly();
+      syncCreditDebts(bals);
 
       const mName = dict.months[selMonth];
       const ySuf = dict.year_suffix ? ` ${dict.year_suffix}` : '';
@@ -2647,6 +2993,15 @@
           selDebtId = '';
         }
         renderTxCats();
+        updateTxCreditPreview();
+      } else {
+        const fromSel = document.getElementById('txAcc');
+        const toSel = document.getElementById('txAccTo');
+        if (fromSel && toSel && fromSel.value === toSel.value && state.accounts.length > 1) {
+          const other = state.accounts.find(a => a.id !== fromSel.value);
+          if (other) toSel.value = other.id;
+        }
+        updateTxDebtPreview();
       }
     }
 
@@ -2665,7 +3020,7 @@
           }
           const dm = getDebtCatMeta(txType, c.n);
           if (dm) {
-            const activeList = state.debts.filter(d => !d.closed && d.dir === dm.dir);
+            const activeList = state.debts.filter(d => !d.closed && !isCreditDebt(d) && d.dir === dm.dir);
             if (dm.mode === 'repay') {
               selDebtId = activeList[0] ? String(activeList[0].id) : '';
             } else {
@@ -2682,6 +3037,7 @@
     }
 
     function renderTxSubcats() {
+      updateTxCreditPreview();
       const box = document.getElementById('txSubcatsBox');
       const grid = document.getElementById('txSubcatsGrid');
       const quickGoalBtn = document.getElementById('txQuickGoalBtn');
@@ -2723,7 +3079,7 @@
       if (dm) {
         box.style.display = 'block';
         quickDebtBtn.style.display = 'inline-block';
-        const activeList = state.debts.filter(d => !d.closed && d.dir === dm.dir);
+        const activeList = state.debts.filter(d => !d.closed && !isCreditDebt(d) && d.dir === dm.dir);
         if (dm.mode === 'repay') {
           document.getElementById('txSubcatsTitle').textContent = dm.dir === 'in'
             ? tr('sub_debt_pay_title')
@@ -2810,10 +3166,79 @@
       });
     }
 
+    function updateTxCreditPreview() {
+      const cBox = document.getElementById('txCreditPreview');
+      if (!cBox) return;
+      const fromAcc = state.accounts.find(a => a.id === document.getElementById('txAcc')?.value);
+      const toAcc = state.accounts.find(a => a.id === document.getElementById('txAccTo')?.value);
+      const amt = parseAmt(document.getElementById('txAmt')?.value);
+      const bals = getAccBalances();
+
+      if ((txType === 'exp' || (txType === 'trf' && fromAcc?.id !== toAcc?.id)) && isCreditAcc(fromAcc)) {
+        const curDebt = getCreditDebtAmt(fromAcc, bals[fromAcc.id] || 0);
+        const curAvail = getCreditAvail(fromAcc, bals[fromAcc.id] || 0);
+        const nextDebt = roundCurAmt(curDebt + amt, fromAcc.cur);
+        const nextAvail = Math.max(0, roundCurAmt(getCreditLimit(fromAcc) + (bals[fromAcc.id] || 0) - amt, fromAcc.cur));
+        const overWarn = (amt > 0 && amt > curAvail)
+          ? `<div class="exp" style="margin-top:3px;font-weight:600">${escHtml(tr('credit_prev_over_limit'))}</div>`
+          : '';
+        cBox.style.display = 'block';
+        cBox.innerHTML = `💳 ${tr('credit_prev_exp', {
+          a: `<strong class="gold-txt">${fmtCurVal(amt > 0 ? nextAvail : curAvail, fromAcc.cur)}</strong>`,
+          d: `<strong class="exp">${fmtCurVal(amt > 0 ? nextDebt : curDebt, fromAcc.cur)}</strong>`,
+          c: fromAcc.cur
+        })}${overWarn}`;
+        return;
+      }
+
+      if (txType === 'trf' && isCreditAcc(toAcc) && fromAcc?.id !== toAcc?.id) {
+        const fromCur = fromAcc ? fromAcc.cur : toAcc.cur;
+        const convAmt = roundCurAmt(convertAmt(amt, fromCur, toAcc.cur), toAcc.cur);
+        const curDebt = getCreditDebtAmt(toAcc, bals[toAcc.id] || 0);
+        const curAvail = getCreditAvail(toAcc, bals[toAcc.id] || 0);
+        const nextDebt = Math.max(0, roundCurAmt(curDebt - convAmt, toAcc.cur));
+        const nextAvail = Math.max(0, roundCurAmt(getCreditLimit(toAcc) + (bals[toAcc.id] || 0) + convAmt, toAcc.cur));
+        const convNote = (amt > 0 && fromCur !== toAcc.cur) ? ` (~${fmtCurVal(convAmt, toAcc.cur)} ${toAcc.cur})` : '';
+        cBox.style.display = 'block';
+        if (amt > 0 && nextDebt <= 0 && curDebt > 0) {
+          cBox.innerHTML = `<span class="inc">✅ ${escHtml(tr('credit_prev_closed'))}</span>${convNote} <span class="muted">(${fmtCurVal(nextAvail, toAcc.cur)} ${toAcc.cur})</span>`;
+        } else {
+          cBox.innerHTML = `💳 ${tr('credit_prev_repay', {
+            d: `<strong class="${(amt > 0 ? nextDebt : curDebt) > 0 ? 'exp' : 'inc'}">${fmtCurVal(amt > 0 ? nextDebt : curDebt, toAcc.cur)}</strong>`,
+            a: `<strong class="gold-txt">${fmtCurVal(amt > 0 ? nextAvail : curAvail, toAcc.cur)}</strong>`,
+            c: toAcc.cur
+          })}${convNote}`;
+        }
+        return;
+      }
+
+      if (txType === 'inc' && isCreditAcc(fromAcc)) {
+        const curDebt = getCreditDebtAmt(fromAcc, bals[fromAcc.id] || 0);
+        const curAvail = getCreditAvail(fromAcc, bals[fromAcc.id] || 0);
+        const nextDebt = Math.max(0, roundCurAmt(curDebt - amt, fromAcc.cur));
+        const nextAvail = Math.max(0, roundCurAmt(getCreditLimit(fromAcc) + (bals[fromAcc.id] || 0) + amt, fromAcc.cur));
+        cBox.style.display = 'block';
+        if (amt > 0 && nextDebt <= 0 && curDebt > 0) {
+          cBox.innerHTML = `<span class="inc">✅ ${escHtml(tr('credit_prev_closed'))}</span> <span class="muted">(${fmtCurVal(nextAvail, fromAcc.cur)} ${fromAcc.cur})</span>`;
+        } else {
+          cBox.innerHTML = `💳 ${tr('credit_prev_repay', {
+            d: `<strong class="${(amt > 0 ? nextDebt : curDebt) > 0 ? 'exp' : 'inc'}">${fmtCurVal(amt > 0 ? nextDebt : curDebt, fromAcc.cur)}</strong>`,
+            a: `<strong class="gold-txt">${fmtCurVal(amt > 0 ? nextAvail : curAvail, fromAcc.cur)}</strong>`,
+            c: fromAcc.cur
+          })}`;
+        }
+        return;
+      }
+
+      cBox.style.display = 'none';
+      cBox.innerHTML = '';
+    }
+
     function updateTxDebtPreview() {
+      updateTxCreditPreview();
       const prevBox = document.getElementById('txDebtPreview');
       if (!prevBox) return;
-      const dm = getDebtCatMeta(txType, selCat?.n);
+      const dm = txType !== 'trf' ? getDebtCatMeta(txType, selCat?.n) : null;
       if (!dm) { prevBox.style.display = 'none'; return; }
 
       const amt = parseAmt(document.getElementById('txAmt')?.value);
@@ -2848,7 +3273,7 @@
         return;
       }
 
-      const d = state.debts.find(x => String(x.id) === String(selDebtId) && !x.closed && x.dir === dm.dir);
+      const d = state.debts.find(x => String(x.id) === String(selDebtId) && !x.closed && !isCreditDebt(x) && x.dir === dm.dir);
       if (!d) { prevBox.style.display = 'none'; return; }
       const dCur = getRecAccCur(d.accId, d);
       const convAmt = roundCurAmt(convertAmt(amt, payCur, dCur), dCur);
@@ -2898,7 +3323,7 @@
       let createNewDebtTo = '';
       if (dm) {
         if (dm.mode === 'repay') {
-          chosenDebt = state.debts.find(d => String(d.id) === String(selDebtId) && !d.closed && d.dir === dm.dir);
+          chosenDebt = state.debts.find(d => String(d.id) === String(selDebtId) && !d.closed && !isCreditDebt(d) && d.dir === dm.dir);
           if (!chosenDebt) return showToast(tr('debt_choose_existing'));
         } else {
           if (selDebtId === '__new__') {
@@ -2907,7 +3332,7 @@
             if (!createNewDebtName) return showToast(tr('debt_enter_person'));
             chosenDebt = findActiveDebtByName(createNewDebtName, dm.dir);
           } else {
-            chosenDebt = state.debts.find(d => String(d.id) === String(selDebtId) && !d.closed && d.dir === dm.dir);
+            chosenDebt = state.debts.find(d => String(d.id) === String(selDebtId) && !d.closed && !isCreditDebt(d) && d.dir === dm.dir);
             if (!chosenDebt) return showToast(tr('debt_choose_existing'));
           }
         }
@@ -3095,12 +3520,24 @@
       const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
       const ft = document.getElementById('fType')?.value || 'all';
       const fa = document.getElementById('fAcc')?.value || 'all';
+      const qFold = foldSearchText(q);
       let list = monthTxs().filter(t => {
         if (ft !== 'all' && t.type !== ft) return false;
-        if (fa !== 'all' && t.accId !== fa) return false;
-        const dispCat = trCat(t.cat).toLowerCase();
-        const dispSub = trSubcat(t.subcat).toLowerCase();
-        if (q && !(t.cat.toLowerCase().includes(q) || dispCat.includes(q) || (t.subcat || '').toLowerCase().includes(q) || dispSub.includes(q) || (t.note || '').toLowerCase().includes(q))) return false;
+        if (fa !== 'all' && t.accId !== fa && t.toAccId !== fa) return false;
+        if (qFold) {
+          const accRaw = state.accounts.find(a => a.id === t.accId)?.name || t.accName || '';
+          const accDisp = getRecAccName(t.accId, t);
+          const toAccRaw = t.toAccId ? (state.accounts.find(a => a.id === t.toAccId)?.name || t.toAccName || '') : '';
+          const toAccDisp = t.toAccId ? getRecAccName(t.toAccId, { accName: t.toAccName }) : '';
+          const haystack = foldSearchText([
+            t.cat, trCat(t.cat),
+            t.subcat, trSubcat(t.subcat),
+            t.note,
+            accRaw, accDisp,
+            toAccRaw, toAccDisp
+          ].join(' '));
+          if (!haystack.includes(qFold)) return false;
+        }
         return true;
       });
 
@@ -3481,12 +3918,28 @@
         box.innerHTML = `<div class="empty">${showArchivedDebts ? tr('archive_empty') : tr('debts_empty')}</div>`;
         return;
       }
+      const balsForDebts = getAccBalances();
       list.forEach(d => {
+        const isCred = isCreditDebt(d);
         const cur = getRecAccCur(d.accId, d);
-        const hasPartial = Number(d.origAmount) > Number(d.amount) && Number(d.amount) > 0;
+        const safeDebtId = escHtml(d.id);
+        const creditAcc = isCred ? state.accounts.find(a => String(a.id) === String(d.creditAccId || d.accId)) : null;
+        const creditLimit = isCred ? (creditAcc ? getCreditLimit(creditAcc) : (Number(d.creditLimit) || 0)) : 0;
+        const creditAvail = isCred
+          ? (creditAcc ? getCreditAvail(creditAcc, balsForDebts[creditAcc.id] || 0) : Math.max(0, roundCurAmt(creditLimit - (Number(d.amount) || 0), cur)))
+          : 0;
+        const creditUsedPct = (isCred && creditLimit > 0)
+          ? Math.min(100, Math.round(((Number(d.amount) || 0) / creditLimit) * 100))
+          : (isCred && Number(d.amount) > 0 ? 100 : 0);
+
         const histList = getDebtDisplayHistory(d);
         const isHistOpen = expandedDebtHist.has(String(d.id));
-        const paidTotal = Math.max(0, roundCurAmt((Number(d.origAmount) || Number(d.amount) || 0) - (Number(d.amount) || 0), cur));
+        const paidTotal = isCred
+          ? roundCurAmt(histList.filter(h => h.kind === 'repay').reduce((s, h) => s + (Number(h.amount) || 0), 0), cur)
+          : Math.max(0, roundCurAmt((Number(d.origAmount) || Number(d.amount) || 0) - (Number(d.amount) || 0), cur));
+        const hasPartial = isCred
+          ? (paidTotal > 0 && Number(d.amount) > 0)
+          : (Number(d.origAmount) > Number(d.amount) && Number(d.amount) > 0);
 
         let histHtml = '';
         if (isHistOpen) {
@@ -3496,23 +3949,26 @@
           } else {
             rowsHtml = histList.map(h => {
               const isIssue = h.kind === 'issue';
-              const lbl = d.dir === 'in'
-                ? (isIssue ? tr('debt_h_issue_in') : tr('debt_h_repay_in'))
-                : (isIssue ? tr('debt_h_issue_out') : tr('debt_h_repay_out'));
+              const lbl = isCred
+                ? (isIssue ? tr('credit_h_spend') : tr('credit_h_repay'))
+                : (d.dir === 'in'
+                  ? (isIssue ? tr('debt_h_issue_in') : tr('debt_h_repay_in'))
+                  : (isIssue ? tr('debt_h_issue_out') : tr('debt_h_repay_out')));
               const hAccName = getRecAccName(h.accId, h);
               const dateTxt = formatDebtHistDate(h.date);
               const hasTx = h.txId && state.txs.some(t => String(t.id) === String(h.txId));
-              const clickAttr = hasTx ? `onclick="openTxDetail('${h.txId}')"` : '';
+              const clickAttr = hasTx ? `onclick="openTxDetail('${escHtml(h.txId)}')"` : '';
               const extraCur = (h.payCur && h.payCur !== cur && h.payAmount)
                 ? ` <span class="muted">(${fmtCurVal(h.payAmount, h.payCur)} ${h.payCur})</span>`
                 : '';
               const subParts = [dateTxt, escHtml(hAccName), h.note ? escHtml(h.note) : '', hasTx ? '🔗' : ''].filter(Boolean).join(' • ');
               const valCls = isIssue ? 'gold-txt' : 'inc';
               const sign = isIssue ? '+' : '−';
+              const icon = isCred ? (isIssue ? '↗' : '⇄') : (isIssue ? (d.dir === 'in' ? '🤲' : '📤') : (d.dir === 'in' ? '💳' : '📥'));
               return `
                 <div class="debt-hist-item ${hasTx ? 'clickable' : ''}" ${clickAttr}>
                   <div style="min-width:0">
-                    <div><strong>${isIssue ? (d.dir === 'in' ? '🤲' : '📤') : (d.dir === 'in' ? '💳' : '📥')} ${lbl}</strong></div>
+                    <div><strong>${icon} ${lbl}</strong></div>
                     ${subParts ? `<div class="muted" style="font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${subParts}</div>` : ''}
                   </div>
                   <div style="text-align:right;flex-shrink:0">
@@ -3530,32 +3986,163 @@
         }
 
         const row = document.createElement('div');
-        row.className = 'card';
+        row.className = 'card' + (isCred && !d.closed ? ' credit-card-debt' : '');
+        const tagHtml = isCred
+          ? `<span class="credit-tag-pill">💳 ${escHtml(tr('credit_tag'))}</span>`
+          : `<span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? tr('lent_tag') : tr('borrowed_tag')}</span>`;
+        const creditInfoHtml = isCred
+          ? `<div class="muted" style="font-size:12px;margin-top:5px">${tr('credit_avail_line', { a: `<strong class="gold-txt">${fmtCurVal(creditAvail, cur)}</strong>`, l: fmtCurVal(creditLimit, cur), c: cur })}</div>
+             <div class="credit-bar-bg"><div class="credit-bar-fill ${d.amount > 0 ? '' : 'safe'}" style="width:${creditUsedPct}%"></div></div>
+             <div class="credit-auto-note">${escHtml(tr('credit_debt_auto_hint'))}</div>`
+          : `<div class="muted" style="font-size:12px;margin-top:4px">${escHtml(d.phone || '')} ${d.from ? '• ' + escHtml(d.from) : ''} ${d.to ? '→ ' + escHtml(d.to) : ''}</div>
+             ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:3px">"${escHtml(d.note)}"</div>` : ''}`;
+        const actionsHtml = isCred
+          ? `${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${safeDebtId}')">${tr('credit_repay_btn')}</button>` : ''}
+             <button class="pill-gold" style="padding:7px 10px;font-size:12px" onclick="toggleDebtHistory('${safeDebtId}')">${tr('debt_hist_btn', { n: histList.length })}</button>
+             ${creditAcc ? `<button class="pill-gold" style="padding:7px 10px" onclick="openAccEditModal('${escHtml(creditAcc.id)}')">✏️</button>` : ''}`
+          : `${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${safeDebtId}')">${tr('part_btn')}</button>` : ''}
+             <button class="pill-gold" style="padding:7px 10px;font-size:12px" onclick="toggleDebtHistory('${safeDebtId}')">${tr('debt_hist_btn', { n: histList.length })}</button>
+             <button class="pill-gold" style="padding:7px 10px" onclick="openDebtEditModal('${safeDebtId}')">✏️</button>
+             ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${safeDebtId}')">${tr('close_btn')}</button>` : ''}
+             <button class="pill-red" style="padding:7px 10px" onclick="deleteDebtNow('${safeDebtId}')">🗑</button>`;
+        const dispTitle = isCred ? trAccName(d.person) : d.person;
         row.innerHTML = `
           <div class="row-between">
-            <div style="min-width:0">
-              <strong>${escHtml(d.person)}</strong> <span class="pill-gold" style="padding:2px 8px;font-size:10px">${d.dir === 'out' ? tr('lent_tag') : tr('borrowed_tag')}</span>
+            <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <strong>${escHtml(dispTitle)}</strong> ${tagHtml}
             </div>
-            <div class="${d.dir === 'out' ? 'gold-txt' : 'exp'}" style="font-weight:800;font-size:16px;flex-shrink:0">${fmtCurVal(d.amount, cur)} ${cur}</div>
+            <div class="${d.dir === 'out' ? 'gold-txt' : (d.closed ? 'inc' : 'exp')}" style="font-weight:800;font-size:16px;flex-shrink:0">${fmtCurVal(d.amount, cur)} ${cur}</div>
           </div>
           ${hasPartial ? `<div class="muted" style="font-size:11.5px;margin-top:4px">${tr('was_paid_line', { orig: fmtCurVal(d.origAmount, cur), paid: fmtCurVal(paidTotal, cur), cur })}</div>` : ''}
-          <div class="muted" style="font-size:12px;margin-top:4px">${escHtml(d.phone || '')} ${d.from ? '• ' + escHtml(d.from) : ''} ${d.to ? '→ ' + escHtml(d.to) : ''}</div>
-          ${d.note ? `<div style="font-size:12px;color:#D1C7A3;margin-top:3px">"${escHtml(d.note)}"</div>` : ''}
-          <div class="debt-actions">
-            ${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${d.id}')">${tr('part_btn')}</button>` : ''}
-            <button class="pill-gold" style="padding:7px 10px;font-size:12px" onclick="toggleDebtHistory('${d.id}')">${tr('debt_hist_btn', { n: histList.length })}</button>
-            <button class="pill-gold" style="padding:7px 10px" onclick="openDebtEditModal('${d.id}')">✏️</button>
-            ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${d.id}')">${tr('close_btn')}</button>` : ''}
-            <button class="pill-red" style="padding:7px 10px" onclick="deleteDebtNow('${d.id}')">🗑</button>
-          </div>
+          ${creditInfoHtml}
+          <div class="debt-actions">${actionsHtml}</div>
           ${histHtml}`;
         box.appendChild(row);
       });
     }
 
+    function openCreditRepayModal(d) {
+      const accId = d.creditAccId || d.accId;
+      const toAcc = state.accounts.find(x => String(x.id) === String(accId));
+      if (!toAcc) return showToast(tr('credit_debt_auto_hint'));
+      const sources = state.accounts.filter(x => String(x.id) !== String(toAcc.id));
+      if (!sources.length) return showToast(tr('t_need_other_acc'));
+      const stdFirst = [...sources].sort((a, b) => (isCreditAcc(a) ? 1 : 0) - (isCreditAcc(b) ? 1 : 0));
+      const bals = getAccBalances();
+      const debtAmt = getCreditDebtAmt(toAcc, bals[toAcc.id] || 0);
+      const avail = getCreditAvail(toAcc, bals[toAcc.id] || 0);
+      const limit = getCreditLimit(toAcc);
+      const safeAccId = escHtml(toAcc.id);
+      const accOpts = stdFirst.map(ac => `<option value="${escHtml(ac.id)}">${escHtml(trAccName(ac.name))} (${ac.cur}) — ${fmtCurVal(bals[ac.id] || 0, ac.cur)}</option>`).join('');
+
+      document.getElementById('editTitle').textContent = tr('credit_repay_title');
+      document.getElementById('editBody').innerHTML = `
+        <div class="card" style="padding:12px">
+          <div class="row-between">
+            <strong>${escHtml(trAccName(toAcc.name))}</strong>
+            <span class="credit-tag-pill">💳 ${escHtml(tr('credit_tag'))}</span>
+          </div>
+          <div class="muted" style="margin-top:6px">${tr('debt_cur_rem')} <strong class="exp">${fmtCurVal(debtAmt, toAcc.cur)} ${toAcc.cur}</strong></div>
+          <div class="muted" style="margin-top:3px;font-size:12px">${tr('credit_avail_line', { a: fmtCurVal(avail, toAcc.cur), l: fmtCurVal(limit, toAcc.cur), c: toAcc.cur })}</div>
+          <div id="crPreview" class="muted" style="margin-top:5px;font-size:12px">${escHtml(tr('credit_repay_no_double_hint'))}</div>
+        </div>
+        <label class="field-lbl">${escHtml(tr('credit_repay_from_lbl'))}</label>
+        <select id="crFromAcc" onchange="updateCreditRepayPreview('${safeAccId}')">${accOpts}</select>
+        <div class="field-row-between">
+          <label class="field-lbl" id="crAmtLbl" style="margin-bottom:0">${tr('credit_repay_amt_lbl', { c: stdFirst[0].cur })}</label>
+          <button type="button" class="pill-gold" style="padding:3px 9px;font-size:11px" onclick="fillFullCreditDebt('${safeAccId}')">${escHtml(tr('credit_repay_full_btn'))}</button>
+        </div>
+        <input type="text" id="crAmt" inputmode="decimal" placeholder="${escHtml(tr('debt_part_ph'))}" oninput="bindAmountMask(this);updateCreditRepayPreview('${safeAccId}')" />
+        <label class="field-lbl">${escHtml(tr('credit_repay_date_lbl'))}</label>
+        <input type="datetime-local" id="crDate" value="${nowLocalIso16()}" />
+        <input type="text" id="crNote" placeholder="${escHtml(tr('credit_repay_lbl'))}" />
+        <button class="btn-gold" id="crSaveBtn" onclick="saveCreditRepay('${safeAccId}')">${escHtml(tr('save_pay_btn'))}</button>
+      `;
+      openModal('editModal');
+    }
+
+    function fillFullCreditDebt(toAccId) {
+      const toAcc = state.accounts.find(x => String(x.id) === String(toAccId));
+      const fromAcc = state.accounts.find(x => String(x.id) === String(document.getElementById('crFromAcc')?.value));
+      const inp = document.getElementById('crAmt');
+      if (!toAcc || !fromAcc || !inp) return;
+      const bals = getAccBalances();
+      const debtAmt = getCreditDebtAmt(toAcc, bals[toAcc.id] || 0);
+      const val = fromAcc.cur === toAcc.cur
+        ? debtAmt
+        : roundCurAmt(convertAmt(debtAmt, toAcc.cur, fromAcc.cur), fromAcc.cur);
+      inp.value = formatNumStr(String(val));
+      updateCreditRepayPreview(toAccId);
+    }
+
+    function updateCreditRepayPreview(toAccId) {
+      const toAcc = state.accounts.find(x => String(x.id) === String(toAccId));
+      const fromAcc = state.accounts.find(x => String(x.id) === String(document.getElementById('crFromAcc')?.value));
+      const prev = document.getElementById('crPreview');
+      const lbl = document.getElementById('crAmtLbl');
+      if (!toAcc || !fromAcc || !prev) return;
+      if (lbl) lbl.textContent = tr('credit_repay_amt_lbl', { c: fromAcc.cur });
+      const amt = parseAmt(document.getElementById('crAmt')?.value);
+      if (!amt || amt <= 0) {
+        prev.innerHTML = escHtml(tr('credit_repay_no_double_hint'));
+        return;
+      }
+      const bals = getAccBalances();
+      const curDebt = getCreditDebtAmt(toAcc, bals[toAcc.id] || 0);
+      const convAmt = roundCurAmt(convertAmt(amt, fromAcc.cur, toAcc.cur), toAcc.cur);
+      const nextDebt = Math.max(0, roundCurAmt(curDebt - convAmt, toAcc.cur));
+      const nextAvail = Math.max(0, roundCurAmt(getCreditLimit(toAcc) + (bals[toAcc.id] || 0) + convAmt, toAcc.cur));
+      const convNote = fromAcc.cur !== toAcc.cur ? ` (~${fmtCurVal(convAmt, toAcc.cur)} ${toAcc.cur})` : '';
+      if (nextDebt <= 0) {
+        prev.innerHTML = `<span class="inc">✅ ${escHtml(tr('credit_prev_closed'))}</span>${convNote} <span class="muted">(${fmtCurVal(nextAvail, toAcc.cur)} ${toAcc.cur})</span>`;
+      } else {
+        prev.innerHTML = `${tr('credit_prev_repay', { d: `<strong class="exp">${fmtCurVal(nextDebt, toAcc.cur)}</strong>`, a: `<strong class="gold-txt">${fmtCurVal(nextAvail, toAcc.cur)}</strong>`, c: toAcc.cur })}${convNote}`;
+      }
+    }
+
+    function saveCreditRepay(toAccId) {
+      if (saveLock) return;
+      const toAcc = state.accounts.find(x => String(x.id) === String(toAccId));
+      const fromAccId = document.getElementById('crFromAcc')?.value;
+      const fromAcc = state.accounts.find(x => String(x.id) === String(fromAccId));
+      if (!toAcc || !fromAcc) return showToast(tr('t_need_other_acc'));
+      if (String(fromAcc.id) === String(toAcc.id)) return showToast(tr('t_diff_accs'));
+      const amt = parseAmt(document.getElementById('crAmt')?.value);
+      if (!amt || amt <= 0) return showToast(tr('t_bad_amt'));
+
+      saveLock = true;
+      const btn = document.getElementById('crSaveBtn');
+      if (btn) btn.disabled = true;
+
+      const rawNote = (document.getElementById('crNote')?.value || '').trim();
+      const txDate = document.getElementById('crDate')?.value || nowLocalIso16();
+      const txId = Date.now() + Math.floor(Math.random() * 1000);
+      state.txs.unshift({
+        id: txId,
+        type: 'trf',
+        amount: amt,
+        accId: fromAcc.id,
+        toAccId: toAcc.id,
+        ico: '⇄',
+        cat: `${fromAcc.name} → ${toAcc.name}`,
+        subcat: '',
+        note: rawNote || tr('credit_repay_lbl'),
+        date: txDate
+      });
+      saveData(true);
+      closeEditModal();
+      renderAll();
+      const newDebt = getCreditDebtAmt(toAcc, getAccBalances()[toAcc.id] || 0);
+      showToast(newDebt <= 0
+        ? tr('t_credit_closed_full', { p: trAccName(toAcc.name) })
+        : tr('t_credit_repaid', { p: trAccName(toAcc.name), v: fmtCurVal(newDebt, toAcc.cur), c: toAcc.cur }));
+      setTimeout(() => { saveLock = false; if (btn) btn.disabled = false; }, 350);
+    }
+
     function openDebtPartModal(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
+      if (isCreditDebt(d)) return openCreditRepayModal(d);
       const cur = getRecAccCur(d.accId, d);
       const accOpts = state.accounts.map(ac => `<option value="${ac.id}" ${ac.id === d.accId ? 'selected' : ''}>${escHtml(trAccName(ac.name))} (${ac.cur})</option>`).join('');
       const actionVerb = d.dir === 'in' ? tr('debt_verb_in', { c: cur }) : tr('debt_verb_out', { c: cur });
@@ -3668,6 +4255,7 @@
     function openDebtEditModal(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
+      if (isCreditDebt(d)) return openAccEditModal(d.creditAccId || d.accId);
       editDebtDir = d.dir || 'out';
       const dAcc = state.accounts.find(x => x.id === d.accId);
       const dCur = getRecAccCur(d.accId, d);
@@ -3707,7 +4295,7 @@
 
     function saveDebtEdit(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
-      if (!d) return;
+      if (!d || isCreditDebt(d)) return;
       const person = document.getElementById('edPerson').value.trim();
       const amount = parseAmt(document.getElementById('edAmt').value);
       if (!person) return showToast(tr('t_enter_name'));
@@ -3733,6 +4321,7 @@
     function closeDebtNow(id) {
       const d = state.debts.find(x => String(x.id) === String(id));
       if (!d) return;
+      if (isCreditDebt(d)) return showToast(tr('credit_debt_auto_hint'));
       d.closed = true;
       saveData(true);
       renderAll();
@@ -3748,6 +4337,7 @@
       const idx = state.debts.findIndex(x => String(x.id) === String(id));
       if (idx === -1) return;
       const removed = state.debts[idx];
+      if (isCreditDebt(removed)) return showToast(tr('credit_debt_auto_hint'));
       const strId = String(removed.id);
       if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
       if (!state.deletedIds.includes(strId)) state.deletedIds.push(strId);
@@ -4107,10 +4697,25 @@
         const dispName = escHtml(trAccName(a.name));
         const safeId = escHtml(a.id);
         const toggleCls = a.on ? 'pill-gold' : 'pill-muted';
+        let subHtml = `<div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div>`;
+        let badgeHtml = '';
+        if (isCreditAcc(a)) {
+          const limit = getCreditLimit(a);
+          const debt = getCreditDebtAmt(a, bals[a.id] || 0);
+          const avail = getCreditAvail(a, bals[a.id] || 0);
+          const usedPct = limit > 0 ? Math.min(100, Math.round((debt / limit) * 100)) : (debt > 0 ? 100 : 0);
+          badgeHtml = ` <span class="credit-tag-pill">💳 ${escHtml(tr('credit_tag_short'))}</span>`;
+          const debtBit = debt > 0
+            ? ` • <span class="exp" style="font-weight:600">${escHtml(tr('credit_debt_short'))}: ${fmtCurVal(debt, a.cur)}</span>`
+            : ` • <span class="inc">${escHtml(tr('credit_no_debt'))}</span>`;
+          subHtml = `
+            <div class="muted" style="font-size:11.5px">${fmtCurVal(avail, a.cur)} / ${fmtCurVal(limit, a.cur)} ${a.cur}${debtBit}</div>
+            <div class="credit-bar-bg" style="max-width:170px;margin-top:4px"><div class="credit-bar-fill ${debt > 0 ? '' : 'safe'}" style="width:${usedPct}%"></div></div>`;
+        }
         r.innerHTML = `
           <div class="acc-row-main">
-            <div class="acc-row-name">${dispName}</div>
-            <div class="muted">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+            <div class="acc-row-name">${dispName}${badgeHtml}</div>
+            ${subHtml}
           </div>
           <div class="acc-row-actions">
             <button class="${toggleCls}" onclick="toggleAccOn('${safeId}')">${a.on ? tr('acc_on') : tr('acc_off')}</button>
@@ -4121,11 +4726,56 @@
       });
     }
 
+    function setNewAccKind(kind) {
+      newAccKind = kind === 'credit' ? 'credit' : 'standard';
+      const isCred = newAccKind === 'credit';
+      document.getElementById('newAccKindStd')?.classList.toggle('active', !isCred);
+      document.getElementById('newAccKindCred')?.classList.toggle('active', isCred);
+      const limWrap = document.getElementById('newAccLimitWrap');
+      if (limWrap) limWrap.style.display = isCred ? 'block' : 'none';
+      const hint = document.getElementById('newAccCreditHint');
+      if (hint) {
+        hint.style.display = isCred ? 'block' : 'none';
+        hint.textContent = tr('acc_credit_init_hint');
+      }
+      const balEl = document.getElementById('newAccBal');
+      if (balEl) balEl.placeholder = tr(isCred ? 'acc_credit_bal_ph' : 'acc_bal_ph');
+    }
+
+    function setEditAccKind(kind) {
+      editAccKind = kind === 'credit' ? 'credit' : 'standard';
+      const isCred = editAccKind === 'credit';
+      document.getElementById('eaKindStd')?.classList.toggle('active', !isCred);
+      document.getElementById('eaKindCred')?.classList.toggle('active', isCred);
+      const wrap = document.getElementById('eaCreditWrap');
+      if (wrap) wrap.style.display = isCred ? 'block' : 'none';
+    }
+
     function openAccEditModal(id) {
       const a = state.accounts.find(x => String(x.id) === String(id));
       if (!a) return;
+      editAccKind = isCreditAcc(a) ? 'credit' : 'standard';
       const bals = getAccBalances();
+      const rawBal = bals[a.id] || 0;
       const safeId = escHtml(a.id);
+      const isCurrentlyCred = isCreditAcc(a);
+      const initPos = Number(a.init) > 0 ? Number(a.init) : 0;
+      const statusSummary = isCurrentlyCred
+        ? `${tr('credit_avail_line', { a: fmtCurVal(getCreditAvail(a, rawBal), a.cur), l: fmtCurVal(getCreditLimit(a), a.cur), c: a.cur })} • ${tr('credit_debt_short')}: ${fmtCurVal(getCreditDebtAmt(a, rawBal), a.cur)} ${a.cur}`
+        : `${fmt(rawBal)} ${a.cur}`;
+      const resetInitHtml = initPos > 0
+        ? `<label style="display:flex;align-items:flex-start;gap:9px;font-size:12.5px;margin:4px 0 8px;cursor:pointer;line-height:1.35">
+             <input type="checkbox" id="eaResetInit" checked style="margin-top:2px;flex-shrink:0" />
+             <span><strong>${tr('acc_credit_reset_init', { v: fmtCurVal(initPos, a.cur), c: a.cur })}</strong><br><span class="muted" style="font-size:11px">${escHtml(tr('acc_credit_reset_init_hint'))}</span></span>
+           </label>`
+        : '';
+      const hideOnConvertHtml = (!isCurrentlyCred && a.on)
+        ? `<label style="display:flex;align-items:center;gap:9px;font-size:12.5px;margin:2px 0 10px;cursor:pointer">
+             <input type="checkbox" id="eaHideOnConvert" checked />
+             <span>${escHtml(tr('acc_credit_hide_on_convert'))}</span>
+           </label>`
+        : '';
+
       document.getElementById('editTitle').textContent = tr('acc_edit_title');
       document.getElementById('editBody').innerHTML = `
         <div class="card" style="padding:12px">
@@ -4133,11 +4783,22 @@
             <strong>${escHtml(trAccName(a.name))}</strong>
             <span class="pill-gold" style="font-size:11px">${a.cur}</span>
           </div>
-          <div class="muted" style="margin-top:6px;font-size:12px">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+          <div class="muted" style="margin-top:6px;font-size:12px">${statusSummary}</div>
           <div class="muted" style="margin-top:4px;font-size:11.5px">${tr('acc_bal_readonly', { c: a.cur })}</div>
+        </div>
+        <label class="field-lbl">${escHtml(tr('acc_kind_lbl'))}</label>
+        <div class="seg" style="margin:0 0 10px">
+          <button type="button" id="eaKindStd" class="${editAccKind === 'standard' ? 'active' : ''}" onclick="setEditAccKind('standard')">${escHtml(tr('acc_kind_std'))}</button>
+          <button type="button" id="eaKindCred" class="${editAccKind === 'credit' ? 'active' : ''}" onclick="setEditAccKind('credit')">${escHtml(tr('acc_kind_credit'))}</button>
         </div>
         <label class="field-lbl">${tr('acc_lbl_name')}</label>
         <input type="text" id="eaName" value="${escHtml(a.name)}" maxlength="32" />
+        <div id="eaCreditWrap" style="display:${editAccKind === 'credit' ? 'block' : 'none'}">
+          <label class="field-lbl">${tr('acc_credit_limit_lbl', { c: a.cur })}</label>
+          <input type="text" id="eaCreditLimit" inputmode="decimal" value="${a.creditLimit ? fmtCurVal(a.creditLimit, a.cur) : ''}" placeholder="${escHtml(tr('acc_credit_limit_ph'))}" oninput="bindAmountMask(this)" />
+          ${resetInitHtml}
+          ${hideOnConvertHtml}
+        </div>
         <button class="btn-gold" onclick="saveAccountEdit('${safeId}')">${tr('save_changes_btn')}</button>
       `;
       openModal('editModal');
@@ -4148,21 +4809,44 @@
       if (!a) return;
       const newName = (document.getElementById('eaName')?.value || '').trim();
       if (!newName) return showToast(tr('t_enter_name'));
-      if (newName === a.name) {
+      const wantCredit = editAccKind === 'credit';
+      const newLimit = wantCredit ? parseAmt(document.getElementById('eaCreditLimit')?.value) : 0;
+      if (wantCredit && (!newLimit || newLimit <= 0)) {
+        return showToast(tr('t_enter_credit_limit'));
+      }
+      const doResetInit = wantCredit && Boolean(document.getElementById('eaResetInit')?.checked);
+      const doHide = wantCredit && Boolean(document.getElementById('eaHideOnConvert')?.checked);
+      const changedName = newName !== a.name;
+      const changedKind = wantCredit !== isCreditAcc(a);
+      const changedLimit = wantCredit && roundCurAmt(newLimit, a.cur) !== roundCurAmt(getCreditLimit(a), a.cur);
+
+      if (!changedName && !changedKind && !changedLimit && !doResetInit && !doHide) {
         closeEditModal();
         return;
       }
+
       a.name = newName;
-      state.txs.forEach(t => {
-        if (t.type === 'trf' && (String(t.accId) === String(id) || String(t.toAccId) === String(id))) {
-          const parts = String(t.cat || '').split(' → ');
-          const fromA = state.accounts.find(x => x.id === t.accId);
-          const toA = state.accounts.find(x => x.id === t.toAccId);
-          const fromLabel = String(t.accId) === String(id) ? newName : (fromA ? fromA.name : (parts[0] || ''));
-          const toLabel = String(t.toAccId) === String(id) ? newName : (toA ? toA.name : (parts[1] || ''));
-          if (fromLabel || toLabel) t.cat = `${fromLabel} → ${toLabel}`;
-        }
-      });
+      if (wantCredit) {
+        a.kind = 'credit';
+        a.creditLimit = roundCurAmt(newLimit, a.cur);
+        if (doResetInit) a.init = 0;
+        if (doHide) a.on = false;
+      } else {
+        delete a.kind;
+        delete a.creditLimit;
+      }
+      if (changedName) {
+        state.txs.forEach(t => {
+          if (t.type === 'trf' && (String(t.accId) === String(id) || String(t.toAccId) === String(id))) {
+            const parts = String(t.cat || '').split(' → ');
+            const fromA = state.accounts.find(x => x.id === t.accId);
+            const toA = state.accounts.find(x => x.id === t.toAccId);
+            const fromLabel = String(t.accId) === String(id) ? newName : (fromA ? fromA.name : (parts[0] || ''));
+            const toLabel = String(t.toAccId) === String(id) ? newName : (toA ? toA.name : (parts[1] || ''));
+            if (fromLabel || toLabel) t.cat = `${fromLabel} → ${toLabel}`;
+          }
+        });
+      }
       saveData(true);
       fillAccSelects();
       closeEditModal();
@@ -4173,7 +4857,7 @@
     function countAccountLinks(id) {
       const sid = String(id);
       const txCount = state.txs.filter(t => String(t.accId) === sid || String(t.toAccId) === sid).length;
-      const debtCount = state.debts.filter(d => String(d.accId) === sid || (Array.isArray(d.history) && d.history.some(h => String(h.accId) === sid))).length;
+      const debtCount = state.debts.filter(d => !isCreditDebt(d) && (String(d.accId) === sid || (Array.isArray(d.history) && d.history.some(h => String(h.accId) === sid)))).length;
       return { txCount, debtCount };
     }
 
@@ -4186,9 +4870,12 @@
       const bals = getAccBalances();
       const { txCount, debtCount } = countAccountLinks(a.id);
       const safeId = escHtml(a.id);
-      const noteHtml = (txCount > 0 || debtCount > 0)
+      let noteHtml = (txCount > 0 || debtCount > 0)
         ? tr('acc_del_linked_warn', { t: txCount, d: debtCount, c: a.cur })
         : tr('acc_del_safe_note');
+      if (isCreditAcc(a)) {
+        noteHtml += `<div style="margin-top:6px;color:var(--gold-hi)">${escHtml(tr('credit_del_debt_note'))}</div>`;
+      }
       const hideBtnHtml = a.on
         ? `<button class="btn-dark" style="margin-bottom:8px" onclick="hideAccountFromDel('${safeId}')">${tr('acc_del_hide_instead')}</button>`
         : '';
@@ -4200,7 +4887,7 @@
             <strong>${escHtml(trAccName(a.name))}</strong>
             <span class="pill-gold" style="font-size:11px">${a.cur}</span>
           </div>
-          <div class="muted" style="margin-top:6px">${fmt(bals[a.id] || 0)} ${a.cur}</div>
+          <div class="muted" style="margin-top:6px">${isCreditAcc(a) ? `${fmtCurVal(getCreditAvail(a, bals[a.id] || 0), a.cur)} / ${fmtCurVal(getCreditLimit(a), a.cur)} ${a.cur} • ${tr('credit_debt_short')}: ${fmtCurVal(getCreditDebtAmt(a, bals[a.id] || 0), a.cur)} ${a.cur}` : `${fmt(bals[a.id] || 0)} ${a.cur}`}</div>
           <div class="muted" style="margin-top:8px;font-size:12px;line-height:1.45">${noteHtml}</div>
         </div>
         ${hideBtnHtml}
@@ -4244,6 +4931,7 @@
         }
       });
       state.debts.forEach(d => {
+        if (isCreditDebt(d)) return;
         if (String(d.accId) === sid) {
           setStamp(d, 'accCur', removed.cur);
           setStamp(d, 'accName', removed.name);
@@ -4269,6 +4957,7 @@
           else delete s.obj[s.key];
         });
         state.accounts.splice(Math.min(idx, state.accounts.length), 0, removed);
+        syncCreditDebts();
         saveData(true);
         fillAccSelects();
         renderAll();
@@ -4283,16 +4972,35 @@
 
     function addAccount() {
       const name = document.getElementById('newAccName').value.trim();
-      if (!name) return;
-      state.accounts.push({
-        id: 'a' + Date.now(),
-        name,
-        cur: document.getElementById('newAccCur').value,
-        init: parseAmt(document.getElementById('newAccBal').value),
-        on: true
-      });
+      if (!name) return showToast(tr('t_enter_name'));
+      const cur = document.getElementById('newAccCur').value;
+      const rawBal = Math.abs(parseAmt(document.getElementById('newAccBal').value));
+      if (newAccKind === 'credit') {
+        const limit = parseAmt(document.getElementById('newAccLimit')?.value);
+        if (!limit || limit <= 0) return showToast(tr('t_enter_credit_limit'));
+        state.accounts.push({
+          id: 'a' + Date.now(),
+          name,
+          cur,
+          kind: 'credit',
+          creditLimit: roundCurAmt(limit, cur),
+          init: rawBal > 0 ? -roundCurAmt(rawBal, cur) : 0,
+          on: false
+        });
+      } else {
+        state.accounts.push({
+          id: 'a' + Date.now(),
+          name,
+          cur,
+          init: parseAmt(document.getElementById('newAccBal').value),
+          on: true
+        });
+      }
       document.getElementById('newAccName').value = '';
       document.getElementById('newAccBal').value = '';
+      const limEl = document.getElementById('newAccLimit');
+      if (limEl) limEl.value = '';
+      setNewAccKind('standard');
       saveData(true); fillAccSelects(); renderAll();
       showToast(tr('t_acc_added'));
     }
