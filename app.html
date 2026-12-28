@@ -3723,7 +3723,6 @@
           : `${!d.closed ? `<button class="pill-gold" style="flex:1;padding:7px 8px" onclick="openDebtPartModal('${safeDebtId}')">${tr('part_btn')}</button>` : ''}
              <button class="pill-gold" style="padding:7px 10px;font-size:12px" onclick="toggleDebtHistory('${safeDebtId}')">${tr('debt_hist_btn', { n: histList.length })}</button>
              <button class="pill-gold" style="padding:7px 10px" onclick="openDebtEditModal('${safeDebtId}')">✏️</button>
-             ${!d.closed ? `<button class="pill-gold" style="padding:7px 10px" onclick="closeDebtNow('${safeDebtId}')">${tr('close_btn')}</button>` : ''}
              <button class="pill-red" style="padding:7px 10px" onclick="deleteDebtNow('${safeDebtId}')">🗑</button>`;
         const dispTitle = isCred ? trAccName(d.person) : d.person;
         row.innerHTML = `
