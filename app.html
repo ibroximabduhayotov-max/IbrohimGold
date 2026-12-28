@@ -410,7 +410,8 @@
       <button id="stPeriodYear" onclick="setStatsPeriod('year')" data-i18n="per_year">Годы</button>
     </div>
 
-    <div class="row-between" id="stNavRow" style="margin-bottom:10px">
+    <select id="stAcc" onchange="renderStats()" style="margin-bottom:8px"></select>
+      <div class="row-between" id="stNavRow" style="margin-bottom:10px">
       <button class="icon-btn" onclick="shiftStatsCursor(-1)">‹</button>
       <strong id="stCursorLabel" class="gold-txt">Декабрь 2026</strong>
       <button class="icon-btn" onclick="shiftStatsCursor(1)">›</button>
@@ -444,7 +445,7 @@
     <strong style="font-size:20px;display:block;margin-bottom:12px" data-i18n="tools_title">Инструменты Gold Finance</strong>
 
     <div class="list-row" onclick="openModal('langModal')">
-      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🌐</div><div><strong data-i18n="lang_menu_title">Язык приложения</strong><div class="muted" id="moreLangSub">Русский • O'zbekcha • English</div></div></div><span class="gold-txt">›</span>
+      <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">🌐</div><div><strong data-i18n="lang_menu_title">Язык приложения</strong><div class="muted" id="moreLangSub">Русский • O'zbekcha</div></div></div><span class="gold-txt">›</span>
     </div>
     <div class="list-row" onclick="switchTab('stats')">
       <div style="display:flex;gap:12px;align-items:center"><div class="badge-ico">📊</div><div><strong data-i18n="tool_stats_t">Статистика и диагностика</strong><div class="muted" data-i18n="tool_stats_s">Анализ по числам, дням недели, месяцам и годам</div></div></div><span class="gold-txt">›</span>
@@ -507,10 +508,6 @@
         <div style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🇺🇿</span><div><strong>O'zbekcha</strong><div class="muted" style="font-size:12px">Ilova interfeysi o'zbek tilida</div></div></div>
         <span class="gold-txt" id="langCheck_uz"></span>
       </div>
-      <div class="list-row" id="langOpt_en" onclick="setLanguage('en', true)">
-        <div style="display:flex;gap:12px;align-items:center"><span style="font-size:22px">🇬🇧</span><div><strong>English</strong><div class="muted" style="font-size:12px">English user interface</div></div></div>
-        <span class="gold-txt" id="langCheck_en"></span>
-      </div>
     </div>
   </div>
 
@@ -559,6 +556,7 @@
           <div class="subcats-flex" id="txSubcatsGrid"></div>
           <div id="txDebtExtra" class="debt-extra-box" style="display:none"></div>
           <div id="txDebtPreview" class="debt-prev-box" style="display:none"></div>
+          <div id="txBorrowBox" style="display:none;margin-top:8px"><select id="txBorrow" onchange="updateBorrowBox()"></select><input type="text" id="txBorrowName" style="display:none"></div>
         </div>
       </div>
       <input type="text" id="txNote" />
@@ -688,7 +686,6 @@
       <div class="seg seg-3" style="margin-top:0;margin-bottom:12px">
         <button id="drLang_ru" class="active" onclick="setLanguage('ru', false)">🇷🇺 Русский</button>
         <button id="drLang_uz" onclick="setLanguage('uz', false)">🇺🇿 O'zbek</button>
-        <button id="drLang_en" onclick="setLanguage('en', false)">🇬🇧 English</button>
       </div>
 
       <div class="list-row" onclick="closeModals();switchTab('stats')"><span data-i18n="dr_stats">📊 Статистика и диагностика</span><span class="gold-txt">›</span></div>
@@ -1437,429 +1434,67 @@
         t_credit_closed_full: "Kredit qarz ({p}) to'liq yopildi",
         t_need_other_acc: "O'tkazma uchun avval boshqa hisob qo'shing"
       },
-      en: {
-        locale: 'en-US',
-        months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
-        months_gen: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-        months_short: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-        dow_short: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-        dow_full: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
-        year_suffix: '',
-        year_word: 'year',
-        link_title: '🔗 Link with Telegram Bot',
-        link_desc: 'Enter your bot key (/key) so Telegram entries appear here automatically.',
-        link_btn: 'Enter key GF-XXXX-XXXX',
-        total_bal: 'Total balance',
-        accs_included: 'Accounts included: {n}',
-        manage: 'Manage',
-        cashflow: 'Cash flow',
-        expenses: 'Expenses',
-        income: 'Income',
-        net_bal: 'Net balance:',
-        quick_input: 'Quick entry',
-        transfer: 'Transfer',
-        expense: 'Expense',
-        income_sg: 'Income',
-        diagnosis: 'Diagnosis',
-        accounts: 'Accounts',
-        all: 'All',
-        categories: 'Categories',
-        statistics: 'Statistics',
-        budgets: 'Budgets',
-        edit: 'Edit',
-        add_budget: '👛 Add budget',
-        no_limit: 'No limit set yet',
-        spent_lbl: 'Spent: {v}',
-        limit_lbl: 'Limit: {v} ({p}%)',
-        rates_title: 'Exchange rates',
-        cbu_short: 'CBU',
-        cbu_date: 'CBU rate for {d}',
-        cbu_actual: 'Actual Central Bank of Uzbekistan rate',
-        converter: 'Converter',
-        usd_name: 'US Dollar',
-        eur_name: 'Euro',
-        rub_name: 'Russian Ruble',
-        stats_card_title: '📊 Statistics & diagnosis',
-        stats_card_sub: 'Charts by dates, weekdays, months, and years',
-        debts_card_title: '🤝 Debts & loans',
-        debts_sub_empty: 'Keep track of money lent and borrowed',
-        debts_sub_act: 'Active loans: {n}',
-        goals_card_title: '🎯 Financial goals (Savings)',
-        goals_sub_empty: 'Create savings goals and allocate from expenses',
-        goals_sub_act: 'Active goals: {n}',
-        nav_home: 'Home',
-        nav_history: 'History',
-        nav_debts: 'Debts',
-        nav_more: 'More',
-        search_ph: 'Search by note, account, goal, or category...',
-        monthly_bal: 'Monthly balance',
-        no_ops_month: 'No transactions for this period',
-        no_chart_month: 'No transactions in {m}',
-        archive_btn: 'Archive ({n})',
-        active_btn: 'Active',
-        debts_lent: '↗ Money lent',
-        debts_borrowed: '↙ Money borrowed',
-        add_debt_btn: '+ Add debt',
-        archive_empty: 'Archive is empty',
-        debts_empty: 'Keep all details about money lent or borrowed in one place',
-        lent_tag: 'Lent',
-        borrowed_tag: 'Borrowed',
-        was_paid_line: 'Initial: {orig} {cur} • Paid: {paid} {cur}',
-        part_btn: '💸 Partial',
-        close_btn: 'Close',
-        back_home: '← Home',
-        per_day: 'By day',
-        per_dow: 'Weekdays',
-        per_month: 'Months',
-        per_year: 'Years',
-        st_title_day: 'By date ({m})',
-        st_title_dow: 'Activity by weekday',
-        st_title_month: 'Dynamics for {y}',
-        st_title_year: 'Year-over-year',
-        diag_title: '🩺 Financial diagnosis',
-        diag_empty: 'No records in "{m}" for the selected period yet.',
-        diag_peak: 'Peak ({m}):',
-        diag_of_period: '{p}% of period',
-        diag_top: 'Top category:',
-        diag_ops_cnt: 'entries: {n}',
-        diag_avg: 'Average transaction:',
-        diag_total_rec: 'total entries: {n}',
-        st_hint_default: 'Tap any bar to view exact dates and transactions',
-        st_no_ops_day: 'No transactions on this date',
-        st_br_people: 'Breakdown by person',
-        st_br_cats: 'Breakdown by category',
-        st_br_empty: 'No data to build breakdown',
-        st_subcat_title: '📱 Inside "Telecom & Subs"',
-        tools_title: 'Gold Finance Tools',
-        lang_menu_title: 'App language',
-        lang_modal_title: '🌐 Language / Язык / Til',
-        lang_drawer_lbl: '🌐 Language / Язык / Til',
-        tool_stats_t: 'Statistics & diagnosis',
-        tool_stats_s: 'Analysis by dates, weekdays, months, and years',
-        tool_goals_t: 'Financial goals (Savings)',
-        tool_goals_s: 'Edit saved and target amounts',
-        tool_cloud_t: 'Cloud wallet & key',
-        tool_cloud_s: 'Sync and transfer to another device',
-        key_sub: 'Key: {k}',
-        tool_cal_t: 'Calendar',
-        tool_cal_s: 'Transactions and calendar in one place',
-        tool_split_s: 'Split a shared bill equally among people',
-        tool_zakat_t: 'Zakat calculator',
-        tool_zakat_s: 'Islamic wealth purification calculation (2.5%)',
-        tool_plan_t: 'Scheduled payments',
-        tool_plan_s: 'Schedule of upcoming and recurring bills',
-        tool_loy_t: 'Loyalty cards',
-        tool_loy_s: 'Store reward cards in one place',
-        tool_bkp_t: 'JSON backup',
-        tool_bkp_s: 'Manually export or import data file',
-        undo: '↩️ Undo',
-        create_new_title: 'Create new record',
-        add_tx_t: 'Add transaction',
-        add_tx_s: 'Expense, goal deposit, income, or transfer',
-        add_debt_t: 'Add debt',
-        add_debt_s: 'Lend money or record a borrowed loan',
-        create_tx_title: 'Create transaction',
-        trf_between: '⇄ Transfer between accounts',
-        amt_ph: 'Amount * (e.g., 50 000)',
-        choose_cat: 'Choose category *',
-        sub_goal_title: 'Select goal (savings jar):',
-        new_goal_btn: '+ New goal',
-        no_goals_hint: 'No goals yet. Tap "+ New goal" on the right.',
-        sub_inc_title: 'Source ({c}):',
-        sub_exp_title: 'Inside "{c}" (optional):',
-        note_ph: 'Note (source or purpose)',
-        create_btn: 'Create',
-        op_title: 'Transaction',
-        del_op_btn: '🗑 Delete transaction',
-        create_debt_title: 'Create loan',
-        lend_btn: 'Lend',
-        borrow_btn: 'Borrow',
-        person_ph: 'Borrower / lender name *',
-        phone_ph: 'Phone number (+998...)',
-        debt_amt_ph: 'Amount * (e.g., 500 000)',
-        date_from: 'From *',
-        date_to: 'Due date',
-        desc_ph: 'Description',
-        choose_acc_title: 'Select card / account',
-        add_acc_title: '+ Add account',
-        acc_name_ph: 'Name (e.g., Hamkor *2206, Safe)',
-        acc_bal_ph: 'Initial balance',
-        add_acc_btn: 'Add account',
-        acc_on: 'Active',
-        acc_off: 'Hidden',
-        acc_edit_title: 'Rename account',
-        acc_lbl_name: 'Account name',
-        acc_bal_readonly: 'Balance ({c}) is read-only so reports and history stay intact.',
-        acc_del_title: 'Delete account?',
-        acc_del_btn: 'Delete account',
-        acc_del_last: 'Cannot delete the last account',
-        acc_del_hide_instead: 'Hide account instead',
-        acc_del_safe_note: 'No transactions or debts are linked to this account — safe to delete.',
-        acc_del_linked_warn: 'Linked records: {t} transactions, {d} debts. Deleting removes its balance from the total, while keeping all transactions, income/expenses, currency ({c}), and reports intact. To just exclude it from the total balance, use "Hide" instead.',
-        acc_deleted_lbl: 'Deleted account',
-        clear: 'Clear',
-        filters: 'Filters',
-        f_all: 'All transaction types',
-        f_exp: 'Expenses only',
-        f_inc: 'Income only',
-        f_trf: 'Transfers only',
-        all_accs: 'All accounts',
-        apply: 'Apply',
-        menu_title: '👑 Menu',
-        dr_stats: '📊 Statistics & diagnosis',
-        dr_goals: '🎯 Financial goals',
-        dr_cloud: '🔑 Key & sync',
-        dr_accs: '💳 Accounts & currencies',
-        dr_budget: '👛 Monthly budget',
-        dr_rates: '💱 Refresh CBU rates',
-        dr_backup: '💾 JSON backup',
-        pwa_title: '📲 Add to Home Screen',
-        pwa_desc: 'Open <b>ibrohim-gold-dayx.vercel.app</b> in Safari → tap <b>Share</b> (□↑) → <b>"Add to Home Screen"</b>.',
-        budget_modal_t: '🎯 Monthly budget',
-        budget_modal_d: 'Set monthly expense limit in UZS (0 to disable):',
-        budget_ph: 'E.g., 2 000 000',
-        save_limit_btn: 'Save limit',
-        cloud_title: '🔑 Cloud wallet & key',
-        cloud_your_key: 'Your personal wallet key:',
-        loading: 'Loading...',
-        copy_key_btn: 'Copy key',
-        cloud_switch_t: 'Sign in with another key',
-        cloud_switch_d: 'Paste the key from Telegram bot (<b>/key</b>) or your old phone to open your wallet here.',
-        connect_wallet_btn: 'Connect wallet',
-        split_title: '🧾 Gold Split — split the bill',
-        split_tot_ph: 'Total bill amount (UZS)',
-        split_ppl_ph: 'Number of people',
-        split_tip_ph: 'Tips / service (%)',
-        split_each: 'Per person:',
-        zakat_title: '🕌 Zakat calculator (2.5%)',
-        zakat_cash_ph: 'Cash and bank balances (UZS)',
-        zakat_gold_ph: 'Gold, goods & investments (UZS)',
-        zakat_debt_ph: 'Short-term debts to deduct (UZS)',
-        zakat_nisab: 'Nisab ≈ 85g gold (~85 000 000 UZS)',
-        zakat_res: 'Zakat: {v} UZS',
-        zakat_below: 'Below Nisab threshold (0 UZS)',
-        cal_title: '📅 Calendar — {m} {y}',
-        cal_empty: 'No transactions on day {d}',
-        goals_modal_t: '🎯 Financial goals (Savings)',
-        goal_name_ph: 'Goal name (e.g., New Laptop)',
-        goal_target_ph: 'Target amount (e.g., 8 520 000)',
-        goal_create_btn: '+ Create goal',
-        goal_edit_btn: '✏️ Edit',
-        goal_rem: 'Remaining to save: {v} UZS',
-        goal_done: '✅ Goal reached!',
-        goal_amt_ph: 'Amount (50 000)',
-        goal_dep_btn: '+ Deposit',
-        goal_wdr_btn: '− Withdraw',
-        goal_edit_title: '✏️ Edit goal',
-        goal_lbl_name: 'Goal name',
-        goal_lbl_saved: 'Saved amount (UZS) — can increase or decrease',
-        goal_lbl_target: 'Target amount (UZS)',
-        save_changes_btn: 'Save changes',
-        debt_part_title: '💸 Partial debt payment',
-        debt_cur_rem: 'Current remaining:',
-        debt_part_hint: 'Enter amount to preview remaining balance',
-        debt_verb_in: 'Amount paid ({c}) *',
-        debt_verb_out: 'Amount returned ({c}) *',
-        debt_part_ph: 'E.g., 1 000 000',
-        debt_acc_lbl: 'Account',
-        debt_tx_in: 'Deduct this amount from account (as expense)',
-        debt_tx_out: 'Add this amount to account (as income)',
-        save_pay_btn: 'Save payment',
-        debt_prev_done: '✅ Debt will be fully settled (remaining: 0 {c})',
-        debt_prev_rem: 'Remaining debt:',
-        debt_edit_title: '✏️ Edit debt',
-        debt_lbl_name: 'Name *',
-        debt_lbl_amt: 'Remaining debt amount *',
-        debt_lbl_acc: 'Account',
-        debt_lbl_phone: 'Phone',
-        debt_lbl_desc: 'Description',
-        plan_title: '🗓️ Scheduled payments',
-        plan_ph: 'Payment (e.g., Tuition, Internet, Rent)',
-        plan_amt_ph: 'Amount UZS',
-        plan_btn: 'Add to schedule',
-        loy_title: '💳 Loyalty cards',
-        loy_shop_ph: 'Store (Korzinka, Makro, Havas...)',
-        loy_code_ph: 'Bonus card number',
-        loy_btn: 'Save card',
-        bkp_title: '⇅ JSON backup',
-        bkp_desc: 'Additional local data archive in plain text format.',
-        bkp_copy_btn: 'Copy JSON archive',
-        bkp_ph: 'Paste JSON code here to restore...',
-        bkp_paste_btn: 'Restore from JSON',
-        t_synced: 'Synced with cloud',
-        t_sync_err: 'Cloud connection error',
-        t_rates_ok: 'CBU rates updated',
-        t_rates_err: 'Failed to update CBU rates',
-        t_bad_amt: 'Enter a valid amount',
-        t_diff_accs: 'Select different accounts',
-        t_create_goal_first: 'Create a goal first ("+ New goal")',
-        t_choose_goal: 'Select a goal to deposit into',
-        t_goal_added: 'Added to "{g}"',
-        t_tx_added: 'Entry added',
-        t_tx_deleted: 'Transaction deleted',
-        t_tx_restored: 'Entry restored',
-        t_enter_name_amt: 'Enter name and amount',
-        t_debt_added: 'Debt added',
-        t_debt_closed_full: 'Debt ({p}) fully settled',
-        t_debt_rem: 'Remaining debt: {v} {c}',
-        t_enter_name: 'Enter a name',
-        t_neg_amt: 'Amount cannot be negative',
-        t_debt_updated: 'Debt updated',
-        t_debt_closed: 'Debt ({p}) closed',
-        t_debt_reopened: 'Moved back to active',
-        t_debt_deleted: 'Debt ({p}) deleted',
-        t_acc_added: 'Account added',
-        t_acc_updated: 'Account updated',
-        t_acc_deleted: 'Account "{n}" deleted',
-        t_acc_restored: 'Account restored',
-        t_acc_hidden: 'Account "{n}" hidden',
-        t_budget_ok: 'Budget updated',
-        t_key_copied: 'Key {k} copied',
-        t_key_fmt: 'Key format: GF-XXXX-XXXX',
-        t_wallet_ok: 'Wallet {k} connected',
-        t_wallet_404: 'Wallet with this key not found',
-        t_server_err: 'Server connection error',
-        t_goal_updated: 'Goal "{g}" updated',
-        t_goal_created: 'Goal "{g}" created',
-        t_goal_deleted: 'Goal deleted',
-        t_goal_less: 'Saved amount is less than this',
-        t_goal_withdrawn: 'Withdrew {v} {c} from "{g}"',
-        t_plan_ok: 'Payment scheduled',
-        t_loy_ok: 'Card saved',
-        t_bkp_copied: 'JSON archive copied',
-        t_bkp_restored: 'Data restored',
-        t_bkp_bad: 'Invalid JSON format',
-        t_lang_changed: 'Language: English',
-        debt_create_tx_out: 'Deduct from account (as "Lend money" expense)',
-        debt_create_tx_in: 'Add to account (as "Borrowed debt" income)',
-        sub_debt_pay_title: 'Select debt to pay:',
-        sub_debt_ret_title: 'Who is returning the debt?',
-        sub_debt_borrow_title: 'Existing debt or create new:',
-        sub_debt_lend_title: 'Existing debt or create new:',
-        new_debt_chip: '+ New debt',
-        no_in_debts_hint: 'No active borrowed debts in "Debts". Create a loan ("Borrow") first.',
-        no_out_debts_hint: 'No active lent debts in "Debts". Create a loan ("Lend") first.',
-        debt_person_ph_new: 'Person / lender name *',
-        debt_borrower_ph_new: 'Borrower name *',
-        debt_due_opt_ph: 'Due date (optional)',
-        debt_hist_btn: '📜 History ({n})',
-        debt_hist_empty: 'No history entries for this debt yet',
-        debt_hist_totals: 'Total: {orig} {cur} • Paid: {paid} {cur}',
-        debt_h_issue_in: 'Borrowed',
-        debt_h_issue_out: 'Lent',
-        debt_h_repay_in: 'Paid back',
-        debt_h_repay_out: 'Returned',
-        debt_h_prev_paid: 'Previously paid',
-        debt_h_open_tx: 'from history',
-        debt_prev_add: 'New debt balance:',
-        debt_prev_merge: 'Match found — will be added to "{p}" (left {curAmt} {c})',
-        debt_prev_merge_sum: 'Match — "{p}": {curAmt} → {newAmt} {c}',
-        debt_prev_cur: 'Current balance:',
-        debt_merged_toast: 'Added to debt ({p}). Balance: {v} {c}',
-        debt_choose_existing: 'Select an existing debt from the list',
-        debt_enter_person: 'Enter a person name for the new debt',
-        debt_restored_note: 'Transaction deleted, debt balance updated',
-        debt_rem_short: 'left',
-        debt_linked_active: '🔗 Linked to debt: {p} ({v} {c} left)',
-        debt_linked_closed: '🔗 Linked to debt: {p} (closed)',
-        acc_kind_lbl: 'Account type',
-        acc_kind_std: 'Regular account',
-        acc_kind_credit: 'Credit limit',
-        acc_credit_limit_lbl: 'Credit limit ({c}) *',
-        acc_credit_limit_ph: 'Credit limit * (e.g., 5 000 000)',
-        acc_credit_bal_ph: 'Current debt (usually 0)',
-        acc_credit_init_hint: 'If you already owe money (e.g., 159 000), enter it as a positive number — it will be stored as debt. New credit cards start hidden from the total balance (you can enable it above).',
-        acc_credit_reset_init: 'Reset old initial balance (+{v} {c}) to 0',
-        acc_credit_reset_init_hint: 'Credit limits should not inflate your balance — resetting keeps only real transactions.',
-        acc_credit_hide_on_convert: 'Hide from total balance (show own money only)',
-        credit_tag: 'Credit limit',
-        credit_tag_short: 'limit',
-        credit_debt_short: 'Debt',
-        credit_no_debt: 'No debt',
-        credit_avail_line: 'Available: {a} of {l} {c}',
-        credit_debt_auto_hint: 'This debt is tracked automatically from credit account transactions. Tap "Repay" to pay it down.',
-        credit_repay_btn: '💸 Repay',
-        credit_repay_title: 'Repay credit limit',
-        credit_repay_lbl: 'Limit repayment',
-        credit_repay_from_lbl: 'Pay from',
-        credit_repay_amt_lbl: 'Repayment amount ({c}) *',
-        credit_repay_full_btn: 'Full debt',
-        credit_repay_date_lbl: 'Date and time',
-        credit_repay_no_double_hint: 'Creates a transfer — restores your limit and reduces debt without double-counting monthly expenses.',
-        credit_prev_exp: 'After this: {a} {c} available • {d} {c} debt',
-        credit_prev_repay: 'Repayment: {d} {c} debt left • {a} {c} available',
-        credit_prev_over_limit: 'Warning: exceeds your available limit!',
-        credit_prev_closed: 'Credit debt will be fully settled',
-        credit_h_spend: 'Credit spend',
-        credit_h_repay: 'Limit repayment',
-        acc_init_debt_lbl: 'Initial debt',
-        credit_del_debt_note: 'The automatic debt card for this credit limit will also be removed (restored on Undo).',
-        t_enter_credit_limit: 'Enter a credit limit amount',
-        t_credit_repaid: 'Repaid ({p}). Debt left: {v} {c}',
-        t_credit_closed_full: 'Credit debt ({p}) fully settled',
-        t_need_other_acc: 'Add another account first to make a transfer'
-      }
     };
 
     const CAT_TR = {
-      'Еда': { uz: 'Ovqat', en: 'Food' },
-      'Транспорт': { uz: 'Transport', en: 'Transport' },
-      'Цели': { uz: 'Maqsadlar', en: 'Goals' },
-      'Пожертвования': { uz: 'Xayriya', en: 'Charity' },
-      'Учёба': { uz: "O'qish", en: 'Education' },
-      'Одежда': { uz: 'Kiyim-kechak', en: 'Clothes' },
-      'Китай и Карго': { uz: 'Xitoy va Kargo', en: 'China & Cargo' },
-      'Связь и подписки': { uz: 'Aloqa va obunalar', en: 'Telecom & Subs' },
-      'Дом': { uz: 'Uy-joy', en: 'Home' },
-      'Оплата долга': { uz: "Qarz to'lovi", en: 'Debt payment' },
-      'Здоровье': { uz: "Sog'liq", en: 'Health' },
-      'Покупки': { uz: 'Xaridlar', en: 'Shopping' },
-      'Уход и спорт': { uz: 'Parvarish va sport', en: 'Care & Sport' },
-      'Прочее': { uz: 'Boshqa', en: 'Other' },
-      'Зарплата': { uz: 'Oylik maosh', en: 'Salary' },
-      'Аванс': { uz: 'Avans', en: 'Advance' },
-      'Кешбэк': { uz: 'Keshbek', en: 'Cashback' },
-      'Продажи': { uz: 'Sotuvlar', en: 'Sales' },
-      'Подарок': { uz: "Sovg'a", en: 'Gift' },
-      'Возврат': { uz: 'Qaytarish', en: 'Refund' },
-      'Взял в долг': { uz: 'Qarz oldim', en: 'Borrowed debt' },
-      'Возврат долга': { uz: 'Qarz qaytishi', en: 'Debt return' },
-      'Выдача долга': { uz: 'Qarz berish', en: 'Lend money' },
-      'Другое': { uz: 'Boshqa', en: 'Other' },
-      'Переводы': { uz: "O'tkazmalar", en: 'Transfers' }
+      'Еда': { uz: 'Ovqat' },
+      'Транспорт': { uz: 'Transport' },
+      'Цели': { uz: 'Maqsadlar' },
+      'Пожертвования': { uz: 'Xayriya' },
+      'Учёба': { uz: "O'qish" },
+      'Одежда': { uz: 'Kiyim-kechak' },
+      'Китай и Карго': { uz: 'Xitoy va Kargo' },
+      'Связь и подписки': { uz: 'Aloqa va obunalar' },
+      'Дом': { uz: 'Uy-joy' },
+      'Оплата долга': { uz: "Qarz to'lovi" },
+      'Здоровье': { uz: "Sog'liq" },
+      'Покупки': { uz: 'Xaridlar' },
+      'Уход и спорт': { uz: 'Parvarish va sport' },
+      'Прочее': { uz: 'Boshqa' },
+      'Зарплата': { uz: 'Oylik maosh' },
+      'Аванс': { uz: 'Avans' },
+      'Кешбэк': { uz: 'Keshbek' },
+      'Продажи': { uz: 'Sotuvlar' },
+      'Подарок': { uz: "Sovg'a" },
+      'Возврат': { uz: 'Qaytarish' },
+      'Взял в долг': { uz: 'Qarz oldim' },
+      'Возврат долга': { uz: 'Qarz qaytishi' },
+      'Выдача долга': { uz: 'Qarz berish' },
+      'Другое': { uz: 'Boshqa' },
+      'Переводы': { uz: "O'tkazmalar" }
     };
 
     const SUBCAT_TR = {
-      'Закят (Zakot)': { uz: 'Zakot', en: 'Zakat' },
-      'Садака (Sadaqa)': { uz: 'Sadaqa', en: 'Sadaqah' },
-      'Фитр-садака (Fitr)': { uz: 'Fitr sadaqa', en: 'Fitr Sadaqah' },
-      'Помощь / Эхсон (Ehson)': { uz: 'Ehson / Yordam', en: 'Ehson / Help' },
-      'Благотворительность': { uz: 'Xayriya', en: 'Charity' },
-      'Сим-карта / Тариф': { uz: 'SIM-karta / Tarif', en: 'SIM / Mobile plan' },
-      'Интернет / Wi-Fi': { uz: 'Internet / Wi-Fi', en: 'Internet / Wi-Fi' },
-      'Яндекс Плюс': { uz: 'Yandex Plus', en: 'Yandex Plus' },
-      'Кинопоиск': { uz: 'Kinopoisk', en: 'Kinopoisk' },
-      'Netflix': { uz: 'Netflix', en: 'Netflix' },
-      'YouTube / Музыка': { uz: 'YouTube / Musiqa', en: 'YouTube / Music' },
-      'Telegram / AI': { uz: 'Telegram / AI', en: 'Telegram / AI' },
-      'Другая подписка': { uz: 'Boshqa obuna', en: 'Other subscription' },
-      'Контракт': { uz: 'Kontrakt', en: 'Tuition contract' },
-      'Тетрадь и ручка': { uz: 'Daftar va ruchka', en: 'Notebooks & pens' },
-      'Книги / Курсы': { uz: 'Kitoblar / Kurslar', en: 'Books / Courses' },
-      'Товар из Китая': { uz: 'Xitoydan tovar', en: 'Goods from China' },
-      'Оплата карго': { uz: "Kargo to'lovi", en: 'Cargo fee' },
-      'Uzum Bank': { uz: 'Uzum Bank', en: 'Uzum Bank' },
-      'Hamkorbank': { uz: 'Hamkorbank', en: 'Hamkorbank' },
-      'TBC Bank': { uz: 'TBC Bank', en: 'TBC Bank' },
-      'Payme / Click': { uz: 'Payme / Click', en: 'Payme / Click' },
-      'Другой кешбэк': { uz: 'Boshqa keshbek', en: 'Other cashback' }
+      'Закят (Zakot)': { uz: 'Zakot' },
+      'Садака (Sadaqa)': { uz: 'Sadaqa' },
+      'Фитр-садака (Fitr)': { uz: 'Fitr sadaqa' },
+      'Помощь / Эхсон (Ehson)': { uz: 'Ehson / Yordam' },
+      'Благотворительность': { uz: 'Xayriya' },
+      'Сим-карта / Тариф': { uz: 'SIM-karta / Tarif' },
+      'Интернет / Wi-Fi': { uz: 'Internet / Wi-Fi' },
+      'Яндекс Плюс': { uz: 'Yandex Plus' },
+      'Кинопоиск': { uz: 'Kinopoisk' },
+      'Netflix': { uz: 'Netflix' },
+      'YouTube / Музыка': { uz: 'YouTube / Musiqa' },
+      'Telegram / AI': { uz: 'Telegram / AI' },
+      'Другая подписка': { uz: 'Boshqa obuna' },
+      'Контракт': { uz: 'Kontrakt' },
+      'Тетрадь и ручка': { uz: 'Daftar va ruchka' },
+      'Книги / Курсы': { uz: 'Kitoblar / Kurslar' },
+      'Товар из Китая': { uz: 'Xitoydan tovar' },
+      'Оплата карго': { uz: "Kargo to'lovi" },
+      'Uzum Bank': { uz: 'Uzum Bank' },
+      'Hamkorbank': { uz: 'Hamkorbank' },
+      'TBC Bank': { uz: 'TBC Bank' },
+      'Payme / Click': { uz: 'Payme / Click' },
+      'Другой кешбэк': { uz: 'Boshqa keshbek' }
     };
 
     const ACC_TR = {
-      'Наличные UZS': { uz: 'Naqd UZS', en: 'Cash UZS' },
-      'Карта UZS': { uz: 'Karta UZS', en: 'Card UZS' },
-      'Наличные USD': { uz: 'Naqd USD', en: 'Cash USD' },
-      'Наличные RUB': { uz: 'Naqd RUB', en: 'Cash RUB' }
+      'Наличные UZS': { uz: 'Naqd UZS' },
+      'Карта UZS': { uz: 'Karta UZS' },
+      'Наличные USD': { uz: 'Naqd USD' },
+      'Наличные RUB': { uz: 'Naqd RUB' }
     };
 
     let currentLang = localStorage.getItem('gf_lang') || 'ru';
@@ -1900,7 +1535,7 @@
       const topBtn = document.getElementById('topLangBtn');
       if (topBtn) topBtn.textContent = `🌐 ${codeUpper}`;
 
-      ['ru', 'uz', 'en'].forEach(lc => {
+      ['ru', 'uz'].forEach(lc => {
         const drBtn = document.getElementById(`drLang_${lc}`);
         if (drBtn) drBtn.classList.toggle('active', lc === currentLang);
         const optRow = document.getElementById(`langOpt_${lc}`);
@@ -2442,9 +2077,7 @@
       const mGen = I18N[currentLang].months_gen[d.getMonth()];
       const dayPart = currentLang === 'uz'
         ? `${d.getDate()}-${mGen}`
-        : currentLang === 'en'
-          ? `${mGen} ${d.getDate()}`
-          : `${d.getDate()} ${mGen}`;
+        : `${d.getDate()} ${mGen}`;
       const yr = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '';
       if (hasTime) {
         const tm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -2461,13 +2094,61 @@
       state.debts = (state.debts || []).filter(d => liveCreditIds.has(String(d.id)) || !del.has(String(d.id)));
     }
 
-    function showToast(text, undoFn) {
+    function L(ru, uz) { return currentLang === 'uz' ? uz : ru; }
+    function parseLocalDate(v) {
+      const d = new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? v + 'T00:00' : v);
+      return isNaN(d) ? new Date(0) : d;
+    }
+    function dayLabel(d) {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const p = d.toDateString() === new Date().toDateString() ? L('Сегодня', 'Bugun') : d.toDateString() === y.toDateString() ? L('Вчера', 'Kecha') : '';
+      if (!p) return formatLocalizedFullDate(d);
+      return `${p}, ` + L(d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), `${d.getDate()}-${I18N.uz.months_gen[d.getMonth()]}`);
+    }
+    function addTx(t) {
+      state.txs.unshift(t);
+      const d = parseLocalDate(t.date);
+      if (d.getMonth() === selMonth && d.getFullYear() === selYear) return;
+      setTimeout(() => showToast(`${L('Сохранено', 'Saqlandi')}: ${I18N[currentLang].months[d.getMonth()]} ${d.getFullYear()}`, () => {
+        selMonth = d.getMonth(); selYear = d.getFullYear();
+        closeModals(); closeEditModal(); switchTab('history'); resetFilters(); renderAll();
+      }, L('Показать', "Ko'rsatish")), 50);
+    }
+    function openTxEdit(id) {
+      const t = state.txs.find(x => String(x.id) === String(id));
+      if (!t) return;
+      const lock = t.debtId || t.goalId || t.borrowed;
+      const d = parseLocalDate(t.date);
+      const local = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const field = (i, type, val) => `<input id="${i}" type="${type}" value="${escHtml(val)}" style="width:100%;margin-bottom:10px">`;
+      document.getElementById('editTitle').textContent = L('Изменить', 'Tahrirlash');
+      document.getElementById('editBody').innerHTML = (lock ? '' : field('etAmt', 'number', t.amount) + field('etDate', 'datetime-local', local))
+        + field('etNote', 'text', t.note || '')
+        + `<button class="btn-gold" onclick="saveTxEdit('${t.id}')">${L('Сохранить', 'Saqlash')}</button>`;
+      closeModals();
+      openModal('editModal');
+    }
+    function saveTxEdit(id) {
+      const t = state.txs.find(x => String(x.id) === String(id));
+      if (!t) return;
+      const amt = document.getElementById('etAmt');
+      if (amt) {
+        const date = document.getElementById('etDate').value;
+        if (!(Number(amt.value) > 0) || !date) return showToast(L('Проверьте сумму и дату', 'Summa va sanani tekshiring'));
+        t.amount = Number(amt.value); t.date = date;
+      }
+      t.note = document.getElementById('etNote').value.trim();
+      saveData(true); closeEditModal(); renderAll(); renderHistory();
+    }
+
+    function showToast(text, undoFn, label) {
       const bar = document.getElementById('toastBar');
       const txt = document.getElementById('toastText');
       const btn = document.getElementById('toastUndoBtn');
       txt.textContent = text;
       if (undoFn) {
         btn.style.display = 'inline-block';
+        btn.textContent = label || L('↩️ Отменить', '↩️ Bekor qilish');
         btn.onclick = () => {
           bar.classList.remove('show');
           undoFn();
@@ -2577,7 +2258,7 @@
             state = Object.assign(state, cloud);
             state.walletKey = walletKey;
             if (cloud.lang && I18N[cloud.lang] && !localStorage.getItem('gf_lang')) {
-              currentLang = cloud.lang;
+              currentLang = I18N[cloud.lang] ? cloud.lang : 'ru';
               localStorage.setItem('gf_lang', currentLang);
               applyStaticTranslations();
             }
@@ -2763,9 +2444,9 @@
 
     function monthTxs() {
       return state.txs.filter(t => {
-        const d = new Date(t.date);
+        const d = parseLocalDate(t.date);
         return d.getFullYear() === selYear && d.getMonth() === selMonth;
-      });
+      }).sort((a, b) => (parseLocalDate(b.date) - parseLocalDate(a.date)) || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }));
     }
 
     function renderRateRow(flag, title, code) {
@@ -2860,6 +2541,7 @@
             el.className = 'acc-card';
             el.innerHTML = `<div style="font-size:16px">💵</div><div class="acc-name">${escHtml(trAccName(a.name))}</div><div class="acc-sum">${state.hideBal ? '•••' : fmt(b) + ' ' + a.cur}</div>`;
           }
+          el.onclick = () => { switchTab('history'); resetFilters(); document.getElementById('fAcc').value = String(a.id); renderHistory(); };
           car.appendChild(el);
         });
       }
@@ -2958,6 +2640,7 @@
     }
 
     function openTxForm(type) {
+      fillAccSelects(); document.getElementById('txBorrow').value = ''; document.getElementById('txBorrowName').value = '';
       closeModals();
       fillAccSelects();
       document.getElementById('txDate').value = nowLocalIso16();
@@ -3167,6 +2850,7 @@
     }
 
     function updateTxCreditPreview() {
+      updateBorrowBox();
       const cBox = document.getElementById('txCreditPreview');
       if (!cBox) return;
       const fromAcc = state.accounts.find(a => a.id === document.getElementById('txAcc')?.value);
@@ -3302,6 +2986,38 @@
       }
     }
 
+    function updateBorrowBox() {
+      const acc = state.accounts.find(x => String(x.id) === document.getElementById('txAcc').value);
+      const show = txType === 'exp' && !isCreditAcc(acc) && selCat?.n !== 'Цели' && !getDebtCatMeta('exp', selCat?.n);
+      document.getElementById('txBorrowBox').style.display = show ? 'block' : 'none';
+      const sel = document.getElementById('txBorrow');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">${L('Свои деньги', "O'z pulim")}</option>`
+        + state.debts.filter(d => d.dir === 'in' && !d.closed && !isCreditDebt(d)).map(d => {
+          const c = getRecAccCur(d.accId, d);
+          return `<option value="${d.id}">${L('В долг у', 'Qarzga')}: ${escHtml(d.person)} (${fmtCurVal(d.amount, c)} ${c})</option>`;
+        }).join('')
+        + `<option value="__new__">+ ${L('В долг у другого человека', 'Boshqa odamdan qarzga')}</option>`;
+      sel.value = prev;
+      if (sel.selectedIndex < 0) sel.value = '';
+      const nm = document.getElementById('txBorrowName');
+      nm.placeholder = L('Имя', 'Ism');
+      nm.style.display = sel.value === '__new__' ? 'block' : 'none';
+    }
+    function addBorrow(val, name, amt, accId, payCur, date, txId) {
+      let d = val === '__new__' ? findActiveDebtByName(name, 'in') : state.debts.find(x => String(x.id) === val);
+      let cur = payCur;
+      if (d) { ensureDebtHistory(d); cur = getRecAccCur(d.accId, d); }
+      else {
+        d = { id: txId + 5000, dir: 'in', person: name, phone: '', amount: 0, origAmount: 0, accId, from: date.slice(0, 10), to: '', note: '', closed: false, history: [] };
+        state.debts.unshift(d);
+      }
+      const add = roundCurAmt(convertAmt(amt, payCur, cur), cur);
+      d.origAmount = roundCurAmt((Number(d.origAmount) || Number(d.amount) || 0) + add, cur);
+      d.amount = roundCurAmt((Number(d.amount) || 0) + add, cur);
+      d.history.unshift({ id: 'h_' + txId, txId: txId - 1, kind: 'issue', amount: add, payAmount: amt, payCur, accId, date, note: '' });
+      state.txs.unshift({ id: txId - 1, type: 'inc', amount: amt, accId, toAccId: '', ico: CATS.inc.find(c => c.n === 'Взял в долг')?.i || '↙', cat: 'Взял в долг', subcat: d.person, goalId: '', goalOp: '', debtId: d.id, debtOp: 'issue', debtDelta: add, debtCur: cur, note: d.person, date });
+    }
     function saveTx() {
       if (saveLock) return;
       const amt = parseAmt(document.getElementById('txAmt').value);
@@ -3337,6 +3053,10 @@
           }
         }
       }
+
+      const bVal = document.getElementById('txBorrowBox').style.display !== 'none' ? document.getElementById('txBorrow').value : '';
+      const bName = document.getElementById('txBorrowName').value.trim();
+      if (bVal === '__new__' && !bName) return showToast(tr('debt_enter_person'));
 
       saveLock = true;
       const btn = document.getElementById('txSaveBtn');
@@ -3465,7 +3185,7 @@
         finalNote = rawNote ? `${dispSub} • ${rawNote}` : dispSub;
       }
 
-      state.txs.unshift({
+      addTx({
         id: txId,
         type: txType,
         amount: amt,
@@ -3481,8 +3201,10 @@
         debtDelta: linkedDebtDelta,
         debtCur: linkedDebtCur,
         note: finalNote,
-        date: txDate
+        date: txDate,
+        borrowed: Boolean(bVal)
       });
+      if (bVal) addBorrow(bVal, bName, amt, accId, payCur, txDate, txId);
       txDebtPersonDraft = '';
       txDebtToDraft = '';
       saveData(true);
@@ -3509,9 +3231,6 @@
       const dict = I18N[currentLang];
       if (currentLang === 'uz') {
         return `${dObj.getDate()}-${dict.months_gen[dObj.getMonth()]}, ${dObj.getFullYear()}`;
-      }
-      if (currentLang === 'en') {
-        return `${dict.months[dObj.getMonth()]} ${dObj.getDate()}, ${dObj.getFullYear()}`;
       }
       return dObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
     }
@@ -3547,8 +3266,8 @@
         const u = toUZS(Number(t.amount) || 0, getRecAccCur(t.accId, t));
         if (t.type === 'inc') inc += u;
         if (t.type === 'exp') exp += u;
-        const dObj = new Date(t.date);
-        const key = formatLocalizedFullDate(dObj);
+        const dObj = parseLocalDate(t.date);
+        const key = dayLabel(dObj);
         if (!groups[key]) groups[key] = { items: [], sum: 0 };
         groups[key].items.push(t);
         groups[key].sum += (t.type === 'inc' ? u : t.type === 'exp' ? -u : 0);
@@ -3573,7 +3292,7 @@
         g.items.forEach(t => {
           const tCur = getRecAccCur(t.accId, t);
           const tAccLabel = getRecAccName(t.accId, t) || tr('acc_deleted_lbl');
-          const time = new Date(t.date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          const time = parseLocalDate(t.date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
           const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
           const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
           html += `
@@ -3604,7 +3323,7 @@
       const tAccLabel = getRecAccName(t.accId, t) || tr('acc_deleted_lbl');
       const sign = t.type === 'inc' ? '+' : t.type === 'exp' ? '-' : '';
       const cls = t.type === 'inc' ? 'inc' : t.type === 'exp' ? 'exp' : 'gold-txt';
-      const dObj = new Date(t.date);
+      const dObj = parseLocalDate(t.date);
       const timeStr = dObj.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
       const dStr = `${formatLocalizedFullDate(dObj)}, ${timeStr}`;
       document.getElementById('txDetailBody').innerHTML = `
@@ -3625,6 +3344,7 @@
             return `<div class="debt-link-badge">${txt}</div>`;
           })()}
         </div>
+        <button class="btn-gold" onclick="openTxEdit('${t.id}')">✏️ ${L('Изменить', 'Tahrirlash')}</button>
         <button class="btn-danger" onclick="deleteTxNow('${t.id}')">${tr('del_op_btn')}</button>
       `;
       openModal('txDetailModal');
@@ -3862,7 +3582,7 @@
 
       if (createTx && payAcc) {
         const isBorrow = debtDir === 'in';
-        state.txs.unshift({
+        addTx({
           id: txId,
           type: isBorrow ? 'inc' : 'exp',
           amount,
@@ -4117,7 +3837,7 @@
       const rawNote = (document.getElementById('crNote')?.value || '').trim();
       const txDate = document.getElementById('crDate')?.value || nowLocalIso16();
       const txId = Date.now() + Math.floor(Math.random() * 1000);
-      state.txs.unshift({
+      addTx({
         id: txId,
         type: 'trf',
         amount: amt,
@@ -4228,7 +3948,7 @@
 
       if (createTx && payAcc) {
         const isPayingMyDebt = d.dir === 'in';
-        state.txs.unshift({
+        addTx({
           id: txId,
           type: isPayingMyDebt ? 'exp' : 'inc',
           amount: paid,
@@ -4360,7 +4080,6 @@
       if (isNaN(d.getTime())) return '';
       const mGen = I18N[currentLang].months_gen[d.getMonth()];
       if (currentLang === 'uz') return `${d.getDate()}-${mGen}`;
-      if (currentLang === 'en') return `${mGen} ${d.getDate()}`;
       return `${d.getDate()} ${mGen}`;
     }
 
@@ -4409,9 +4128,11 @@
         navRow.style.display = 'none';
       }
 
+      const sa = document.getElementById('stAcc').value;
+      const byStAcc = x => !sa || sa === 'all' || String(x.accId) === sa;
       let rawItems = [];
       if (statsMetric === 'debt') {
-        rawItems = state.debts.map(d => {
+        rawItems = state.debts.filter(byStAcc).map(d => {
           const tag = d.dir === 'out' ? tr('lent_tag').toLowerCase() : tr('borrowed_tag').toLowerCase();
           return {
             dateStr: d.from || new Date().toISOString().slice(0, 10),
@@ -4425,7 +4146,7 @@
         });
       } else {
         rawItems = state.txs
-          .filter(t => t.type === statsMetric)
+          .filter(t => t.type === statsMetric && byStAcc(t))
           .map(t => {
             return {
               dateStr: t.date,
@@ -4459,9 +4180,7 @@
           const dayNum = idx + 1;
           const fullStr = currentLang === 'uz'
             ? `${dayNum}-${dict.months_gen[statsMonth]}, ${statsYear}`
-            : currentLang === 'en'
-              ? `${dict.months[statsMonth]} ${dayNum}, ${statsYear}`
-              : `${dayNum} ${dict.months_gen[statsMonth]} ${statsYear}`;
+            : `${dayNum} ${dict.months_gen[statsMonth]} ${statsYear}`;
           return {
             key: dayNum,
             lbl: String(dayNum),
@@ -4669,7 +4388,8 @@
       selects.forEach(id => {
         const s = document.getElementById(id);
         s.innerHTML = '';
-        state.accounts.forEach(a => {
+        const act = state.accounts.filter(a => a.on !== false);
+        (act.length ? act : state.accounts).forEach(a => {
           const opt = document.createElement('option');
           opt.value = a.id;
           opt.textContent = `${trAccName(a.name)} (${a.cur})`;
@@ -4683,6 +4403,10 @@
         const opt = document.createElement('option');
         opt.value = a.id; opt.textContent = trAccName(a.name); fa.appendChild(opt);
       });
+      const st = document.getElementById('stAcc');
+      const prevSt = st.value;
+      st.innerHTML = fa.innerHTML;
+      st.value = state.accounts.some(a => String(a.id) === prevSt) ? prevSt : 'all';
       fa.value = (prevFa === 'all' || state.accounts.some(a => a.id === prevFa)) ? prevFa : 'all';
     }
 
@@ -4891,7 +4615,7 @@
           <div class="muted" style="margin-top:8px;font-size:12px;line-height:1.45">${noteHtml}</div>
         </div>
         ${hideBtnHtml}
-        <button class="btn-danger" onclick="confirmDeleteAccount('${safeId}')">${tr('acc_del_btn')}</button>
+        <button class="btn-danger" onclick="askDeleteAccount('${safeId}')">${tr('acc_del_btn')}</button>
       `;
       openModal('editModal');
     }
@@ -4906,6 +4630,11 @@
       showToast(tr('t_acc_hidden', { n: trAccName(a.name) }));
     }
 
+    function askDeleteAccount(id) {
+      document.getElementById('editBody').innerHTML = `<div class="card" style="text-align:center">${L('Вы действительно хотите удалить счёт?', "Hisobni rostdan ham o'chirmoqchimisiz?")}</div>
+        <button class="btn-danger" style="margin-bottom:8px" onclick="confirmDeleteAccount('${escHtml(id)}')">${L('Удалить', "O'chirish")}</button>
+        <button class="btn-dark" onclick="closeEditModal()">${L('Отмена', 'Bekor qilish')}</button>`;
+    }
     function confirmDeleteAccount(id) {
       if (state.accounts.length <= 1) {
         return showToast(tr('acc_del_last'));
@@ -4967,7 +4696,7 @@
 
     function toggleAccOn(id) {
       const a = state.accounts.find(x => x.id === id);
-      if (a) { a.on = !a.on; saveData(true); renderAll(); }
+      if (a) { a.on = !a.on; saveData(true); fillAccSelects(); renderAll(); }
     }
 
     function addAccount() {
@@ -5129,13 +4858,13 @@
 
     function renderCalendarTool(body) {
       const daysInMonth = new Date(selYear, selMonth + 1, 0).getDate();
-      const txDays = new Set(monthTxs().map(t => new Date(t.date).getDate()));
+      const txDays = new Set(monthTxs().map(t => parseLocalDate(t.date).getDate()));
       let grid = '<div class="cal-grid">';
       for (let d = 1; d <= daysInMonth; d++) {
         grid += `<div class="cal-day ${txDays.has(d)?'has-tx':''} ${calDay===d?'sel':''}" onclick="calDay=${d};renderCalendarTool(document.getElementById('toolBody'))">${d}</div>`;
       }
       grid += '</div><div style="margin-top:12px">';
-      const dayItems = monthTxs().filter(t => new Date(t.date).getDate() === calDay);
+      const dayItems = monthTxs().filter(t => parseLocalDate(t.date).getDate() === calDay);
       if (!dayItems.length) grid += `<div class="empty">${tr('cal_empty', { d: calDay })}</div>`;
       dayItems.forEach(t => {
         grid += `<div class="list-row"><span>${t.ico} ${trCat(t.cat)} ${t.note?'('+t.note+')':''}</span><strong class="${t.type==='inc'?'inc':'exp'}">${fmt(t.amount)}</strong></div>`;
@@ -5249,7 +4978,7 @@
       const nowLocal = new Date();
       nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
 
-      state.txs.unshift({
+      addTx({
         id: Date.now() + Math.floor(Math.random() * 1000),
         type: 'exp',
         amount: amt,
@@ -5284,7 +5013,7 @@
       const nowLocal = new Date();
       nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
 
-      state.txs.unshift({
+      addTx({
         id: Date.now() + Math.floor(Math.random() * 1000),
         type: 'inc',
         amount: amt,
